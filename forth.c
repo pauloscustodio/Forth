@@ -388,7 +388,6 @@ void do_interpret_next(Word* word) {
             // create continuation to schedule execution
             vm.continuation[0] = xt;
             vm.continuation[1] = xtQUIT_NEXT;
-            xt_push(vm.ip);
             vm.ip = vm.continuation;
             return;
         }
