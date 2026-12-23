@@ -51,6 +51,12 @@ build/%.o: %.c | build
 build:
 	@mkdir -p build
 
+all: README.md
+
+README.md: $(TARGET_EXE)
+	perl -S t/update_words.pl
+	dos2unix README.md
+
 #------------------------------------------------------------------------------
 # test
 #------------------------------------------------------------------------------

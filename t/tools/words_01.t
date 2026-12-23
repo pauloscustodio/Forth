@@ -4,6 +4,8 @@ BEGIN { use lib 't'; require 'testlib.pl'; }
 
 use Modern::Perl;
 
+# check WORDS output
+
 note "Test WORDS";
 my $dir  = path($0)->dirname;
 my $self = path($0)->basename(".t");
