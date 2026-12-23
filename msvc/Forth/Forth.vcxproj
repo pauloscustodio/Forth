@@ -19,58 +19,10 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\block.h" />
-    <ClInclude Include="..\..\control.h" />
-    <ClInclude Include="..\..\dict.h" />
-    <ClInclude Include="..\..\environment.h" />
-    <ClInclude Include="..\..\errors.h" />
-    <ClInclude Include="..\..\facility.h" />
-    <ClInclude Include="..\..\file.h" />
-    <ClInclude Include="..\..\forth.h" />
-    <ClInclude Include="..\..\input.h" />
-    <ClInclude Include="..\..\interp.h" />
-    <ClInclude Include="..\..\kbd_input.h" />
-    <ClInclude Include="..\..\locals.h" />
-    <ClInclude Include="..\..\math.h" />
-    <ClInclude Include="..\..\math96.h" />
-    <ClInclude Include="..\..\memory.h" />
-    <ClInclude Include="..\..\output.h" />
-    <ClInclude Include="..\..\parser.h" />
-    <ClInclude Include="..\..\stack.h" />
-    <ClInclude Include="..\..\strings.h" />
-    <ClInclude Include="..\..\tools.h" />
-    <ClInclude Include="..\..\vm.h" />
-  </ItemGroup>
-  <ItemGroup>
-    <ClCompile Include="..\..\block.cpp" />
-    <ClCompile Include="..\..\control.cpp" />
-    <ClCompile Include="..\..\dict.cpp" />
-    <ClCompile Include="..\..\environment.cpp" />
-    <ClCompile Include="..\..\errors.cpp" />
-    <ClCompile Include="..\..\facility.cpp" />
-    <ClCompile Include="..\..\facility_posix.cpp" />
-    <ClCompile Include="..\..\facility_win32.cpp" />
-    <ClCompile Include="..\..\file.cpp" />
-    <ClCompile Include="..\..\forth.cpp" />
-    <ClCompile Include="..\..\input.cpp" />
-    <ClCompile Include="..\..\interp.cpp" />
-    <ClCompile Include="..\..\kbd_input.cpp" />
-    <ClCompile Include="..\..\kbd_input_posix.cpp" />
-    <ClCompile Include="..\..\kbd_input_win32.cpp" />
-    <ClCompile Include="..\..\locals.cpp" />
-    <ClCompile Include="..\..\main.cpp" />
-    <ClCompile Include="..\..\math.cpp" />
-    <ClCompile Include="..\..\math96.cpp" />
-    <ClCompile Include="..\..\memory.cpp" />
-    <ClCompile Include="..\..\output.cpp" />
-    <ClCompile Include="..\..\parser.cpp" />
-    <ClCompile Include="..\..\strings.cpp" />
-    <ClCompile Include="..\..\tools.cpp" />
-    <ClCompile Include="..\..\vm.cpp" />
-  </ItemGroup>
-  <ItemGroup>
-    <None Include="..\..\errors.def" />
     <None Include="..\..\words.def" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="..\..\forth.c" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>
@@ -82,26 +34,26 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>true</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
     <ConfigurationType>Application</ConfigurationType>
     <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>v143</PlatformToolset>
+    <PlatformToolset>v145</PlatformToolset>
     <WholeProgramOptimization>true</WholeProgramOptimization>
     <CharacterSet>MultiByte</CharacterSet>
   </PropertyGroup>

@@ -21,3 +21,4 @@ msvc/Forth/Release/
 msvc/Forth/x64/
 msvc/Release/
 msvc/x64/
+.tidy-stamp
