@@ -34,7 +34,7 @@ jobs:
 
     - name: Install perl prerequisites
       run: |
-        cpanm --local-lib=~/perl5 App::Prove Modern::Perl Path::Tiny Test::More 
+        cpanm --local-lib=~/perl5 App::Prove Modern::Perl Path::Tiny Test::More Text::Diff
 
     - name: Build
       shell: bash

@@ -24,7 +24,7 @@ jobs:
     - name: Install perl prerequisites
       run: |
         export PATH=/usr/local/bin:$PATH
-        cpan App::Prove Modern::Perl Path::Tiny Test::More 
+        cpan App::Prove Modern::Perl Path::Tiny Test::More Text::Diff
 
     - name: Build
       shell: bash

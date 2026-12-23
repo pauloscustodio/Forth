@@ -40,7 +40,7 @@ jobs:
     - name: Install perl prerequisites
       run: |
         perl -S cpan -f Path::Tiny
-        perl -S cpan App::Prove Modern::Perl Test::More Test::Harness 
+        perl -S cpan App::Prove Modern::Perl Test::More Test::Harness Text::Diff
 
     - name: Build
       run: |
