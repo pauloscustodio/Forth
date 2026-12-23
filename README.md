@@ -3,6 +3,8 @@ ANS Forth interpreter in C
 
 This is the restart of the implementation in C instead of C++, with the following goals:
 - use C instead of C++ for simplicity;
+- keep the interpreter execution model explicit and centralized; Forth control
+  flow must not depend on recursive C calls;
 - focus on script runner instead of interactive usage; no need for 
   complicated buffer handling for printing "ok" conditionally;
 - solve the problem of recursion: in the C++ implementation, each
@@ -13,3 +15,4 @@ This is the restart of the implementation in C instead of C++, with the followin
   VM address space, except when mandated by the ANS standard;
 - organize tests per ANS wordset;
 - pass all the John Hayes test suite.
+- Make it simple. Always.

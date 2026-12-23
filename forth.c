@@ -42,7 +42,16 @@ void die(const char* fmt, ...) {
 //-----------------------------------------------------------------------------
 // memory
 //-----------------------------------------------------------------------------
-char mem[MEM_SZ];
+
+// guarantee alignment of the arena
+typedef union {
+    long double align;
+    void* ptr;
+    char bytes[MEM_SZ];
+} Arena;
+static Arena arena;
+#define mem (arena.bytes)
+
 int mem_bot = 0;
 int mem_top = MEM_SZ;
 
@@ -53,13 +62,24 @@ char* mem_ptr(int addr) {
     return mem + addr;
 }
 
+int mem_addr(const void* p) {
+    int addr = (int)((const char*)p - mem);
+    if (addr < 0 || addr >= MEM_SZ) {
+        die("Invalid address %d", addr);
+    }
+    return addr;
+}
+
 char* alloc_bot(int size) {
-    if (mem_bot + size >= mem_top) {
+    int start = ALIGN(mem_bot);
+    int end = start + ALIGN(size);
+
+    if (size < 0 || end > mem_top) {
         die("Memory overflow");
     }
-    char* ret = mem + ALIGN(mem_bot);
-    mem_bot = ALIGN(mem_bot) + ALIGN(size);
-    return ret;
+
+    mem_bot = end;
+    return mem + start;
 }
 
 void comma(int n) {
@@ -261,6 +281,9 @@ bool input_get_word(void) {
             if (input->fp != NULL &&
                     fgets(input->buffer, BUFFER_SZ, input->fp)
                ) { // got next line
+                if (strlen(input->buffer) == BUFFER_SZ - 1) {
+                    die("Input line too long");
+                }
                 input->p = input->buffer;
                 continue;
             }
@@ -278,8 +301,14 @@ bool input_get_word(void) {
         while (*q && !isspace((unsigned char)*q)) {
             q++;
         }
-        strncpy(vm.wordbuf, input->p, q - input->p);
-        vm.wordbuf[q - input->p] = '\0';
+
+        size_t len = q - input->p;
+        if (len >= sizeof(vm.wordbuf)) {
+            die("Word too long");
+        }
+        memcpy(vm.wordbuf, input->p, len);
+        vm.wordbuf[len] = '\0';
+
         input->p = q;
         return true;
     }
