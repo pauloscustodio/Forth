@@ -249,8 +249,8 @@ bool input_get_word(void) {
         Input* input = &vm.input[vm.input_p - 1];
 
         // skip spaces
-        if (*input->p && isspace(*input->p)) {
-            while (*input->p && isspace(*input->p)) {
+        if (*input->p && isspace((unsigned char)*input->p)) {
+            while (*input->p && isspace((unsigned char)*input->p)) {
                 input->p++;
             }
             continue;
@@ -275,7 +275,7 @@ bool input_get_word(void) {
 
         // find word
         const char* q = input->p;
-        while (*q && !isspace(*q)) {
+        while (*q && !isspace((unsigned char)*q)) {
             q++;
         }
         strncpy(vm.wordbuf, input->p, q - input->p);
