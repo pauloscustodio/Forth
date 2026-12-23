@@ -287,24 +287,6 @@ void do_interpret_next(Word* word) {
 }
 
 //-----------------------------------------------------------------------------
-// input/output
-//-----------------------------------------------------------------------------
-void print_stack(Word* word) {
-    (void)word;
-    for (int i = 0; i < vm.sp; i++) {
-        printf("%d ", vm.stack[i]);
-    }
-}
-
-void print_rstack(Word* word) {
-    (void)word;
-    printf("R:");
-    for (int i = 0; i < vm.rp; i++) {
-        printf("%d ", vm.rstack[i]);
-    }
-}
-
-//-----------------------------------------------------------------------------
 // define fWORDS
 //-----------------------------------------------------------------------------
 #define X(name, ident, immediate, code) \

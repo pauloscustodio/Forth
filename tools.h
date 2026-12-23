@@ -6,6 +6,9 @@
 
 #pragma once
 
+#include "dict.h"
 #include "forth.h"
 
 void die(const char* fmt, ...);
+void do_dot_s(Word* word);
+void do_dot_rs(Word* word);
