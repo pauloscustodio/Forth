@@ -30,6 +30,7 @@ jobs:
           perl-modules
           mingw-w64-x86_64-gcc
           git
+          dos2unix
 
     - name: Install perl prerequisites
       run: |
