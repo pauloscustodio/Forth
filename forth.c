@@ -326,6 +326,9 @@ int main(int argc, char* argv[]) {
     if (argc < 2) {
         input_push_fh(stdin);
     }
+    else if (argc > 2 && strcmp(argv[1], "-e") == 0) {
+        input_push_str(argv[2]);
+    }
     else {
         input_push_file(argv[1]);
     }

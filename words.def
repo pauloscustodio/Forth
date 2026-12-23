@@ -8,8 +8,8 @@
 
 // execution engine
 X("", DOCOL, 0, docol(word))
-X("EXIT", EXIT, 0, do_exit(word))
-X("EXECUTE", EXECUTE, 0, do_execute(word))
+//X("EXIT", EXIT, 0, do_exit(word))
+//X("EXECUTE", EXECUTE, 0, do_execute(word))
 X("", LIT, 0, do_lit(word))
 X("", BRANCH, 0, do_branch(word))
 X("", 0BRANCH, 0, do_0branch(word))
