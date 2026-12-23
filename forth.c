@@ -4,169 +4,20 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
+#include "dict.h"
+#include "forth.h"
+#include "mem.h"
+#include "tools.h"
 #include <ctype.h>
-#include <stdarg.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#ifdef _MSC_VER
-#define case_compare _stricmp
-#else
-#include <strings.h>
-#define case_compare strcasecmp
-#endif
-
-void die(const char* fmt, ...) {
-    va_list args;
-    va_start(args, fmt);
-    vfprintf(stderr, fmt, args);
-    fprintf(stderr, "\n");
-    va_end(args);
-    exit(EXIT_FAILURE);
-}
-
 //-----------------------------------------------------------------------------
-// vm size
+// global VM instance
 //-----------------------------------------------------------------------------
-#define MEM_SZ      (1024*1024)
-#define STACK_CELLS 1024
-#define MAX_WORDS   1024
-#define BUFFER_SZ   1024
-#define INPUT_STACK 16
-
-#define CELL_SZ sizeof(int)
-#define ALIGN(x) ((x + CELL_SZ - 1) & ~(CELL_SZ - 1))
-
-//-----------------------------------------------------------------------------
-// memory
-//-----------------------------------------------------------------------------
-
-// guarantee alignment of the arena
-typedef union {
-    long double align;
-    void* ptr;
-    char bytes[MEM_SZ];
-} Arena;
-static Arena arena;
-#define mem (arena.bytes)
-
-int mem_bot = 0;
-int mem_top = MEM_SZ;
-
-char* mem_ptr(int addr) {
-    if (addr < 0 || addr >= MEM_SZ) {
-        die("Invalid address %d", addr);
-    }
-    return mem + addr;
-}
-
-int mem_addr(const void* p) {
-    int addr = (int)((const char*)p - mem);
-    if (addr < 0 || addr >= MEM_SZ) {
-        die("Invalid address %d", addr);
-    }
-    return addr;
-}
-
-char* alloc_bot(int size) {
-    int start = ALIGN(mem_bot);
-    int end = start + ALIGN(size);
-
-    if (size < 0 || end > mem_top) {
-        die("Memory overflow");
-    }
-
-    mem_bot = end;
-    return mem + start;
-}
-
-void comma(int n) {
-    int* ptr = (int*)alloc_bot(CELL_SZ);
-    *ptr = n;
-}
-
-//-----------------------------------------------------------------------------
-// Input buffer
-//-----------------------------------------------------------------------------
-typedef struct Input {
-    FILE* fp;                       // input stream, NULL for a string
-    char buffer[BUFFER_SZ];         // current input line
-    const char* p;                  // points to next character to be interpreted
-    bool needs_close;               // need to close file handle at end of input
-} Input;
-
-//-----------------------------------------------------------------------------
-// VM
-//-----------------------------------------------------------------------------
-typedef struct VM {
-    int* ip;                        // instruction pointer
-    int* xt_stack[STACK_CELLS];     // call stack of instruction pointers
-    int xt_p;                       // call stack depth
-
-    int stack[STACK_CELLS];         // data stack
-    int sp;                         // stack pointer
-
-    int rstack[STACK_CELLS];        // return stack
-    int rp;                         // return stack pointer
-
-    Input input[INPUT_STACK];       // input stack
-    int input_p;                    // input stack depth
-
-    int pending_xt;                 // xt waiting execution
-    bool has_pending_xt;
-    int continuation[2];            // save continuations
-    char wordbuf[BUFFER_SZ];        // last word retrieved from input
-
-    bool compiling;                 // STATE
-    bool running;                   // set to FALSE to stop run() loop
-} VM;
-
 VM vm;
-
-//-----------------------------------------------------------------------------
-// Dictionary
-//-----------------------------------------------------------------------------
-typedef struct Word Word;
-
-typedef void (*CODE)(Word* word);
-
-struct Word {
-    const char* name;
-    bool immediate;
-    CODE code;
-    int param;
-};
-
-Word* dict[MAX_WORDS];
-int dict_p = 0;
-
-int add_word(const char* name, bool immediate, CODE code) {
-    if (dict_p >= MAX_WORDS) {
-        die("Dictionary overflow");
-    }
-    int xt = dict_p++;                  // new slot in dict[]
-    int name_size = (int)strlen(name) + 1;  // include null terminator
-    char* alloc_name = alloc_bot(name_size);
-    strcpy(alloc_name, name);
-    Word* word = (Word*)alloc_bot(sizeof(Word));
-    dict[xt] = word;                    // fill slot
-    word->name = alloc_name;
-    word->immediate = immediate;
-    word->code = code;
-    word->param = mem_bot;              // point at start of parameter field
-    return xt;
-}
-
-int find_word(const char* name) {
-    for (int i = dict_p - 1; i >= 0; i--) {
-        if (case_compare(name, dict[i]->name) == 0) {
-            return i;
-        }
-    }
-    return -1;
-}
 
 //-----------------------------------------------------------------------------
 // define xtWORDS
@@ -332,7 +183,7 @@ void run(void) {
             xt = *vm.ip++;
         }
 
-        Word* word = dict[xt];
+        Word* word = get_word(xt);
         word->code(word);
     }
 }

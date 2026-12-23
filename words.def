@@ -34,3 +34,5 @@ X("BYE", BYE, 0, vm.running = false)
 X(".", DOT, 0, printf("%d ", pop()))
 X(".S", DOT_STACK, 0, print_stack(word))
 X(".RS", DOT_RSTACK, 0, print_rstack(word))
+
+#include "tools.def"

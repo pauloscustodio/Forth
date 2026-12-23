@@ -19,10 +19,20 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\tools.def" />
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\dict.c" />
     <ClCompile Include="..\..\forth.c" />
+    <ClCompile Include="..\..\mem.c" />
+    <ClCompile Include="..\..\tools.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\dict.h" />
+    <ClInclude Include="..\..\forth.h" />
+    <ClInclude Include="..\..\mem.h" />
+    <ClInclude Include="..\..\tools.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>
