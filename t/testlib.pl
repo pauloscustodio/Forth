@@ -7,35 +7,19 @@
 #------------------------------------------------------------------------------
 
 use Modern::Perl;
-use Test::More;
-use Test::HexDifferences;
-use Config;
-use Capture::Tiny 'capture_merged';
 use Path::Tiny;
+use Test::More;
+use Config;
 use Text::Diff;
-use File::Spec;
-use Text::ParseWords qw(shellwords);
 
-$ENV{PATH} = join( $Config{path_sep}, "." );
+$ENV{PATH} =
+    join( $Config{path_sep}, ".", split( $Config{path_sep}, $ENV{PATH} ) );
 
 use vars '$test', '$null';
 $test = "test_" . ( $0 =~ s/\W/_/gr );
 $null = ( $^O eq 'MSWin32' ) ? 'nul' : '/dev/null';
 
 unlink_testfiles();
-
-#------------------------------------------------------------------------------
-sub check_bin_file {
-    my ( $got_file, $exp_file ) = @_;
-    local $Test::Builder::Level = $Test::Builder::Level + 1;
-
-    my $got_bin = path($got_file)->slurp_raw;
-    my $exp_bin = path($exp_file)->slurp_raw;
-    note "binary diff expected ($exp_file) got ($got_file)";
-    eq_or_dump_diff( $exp_bin, $got_bin, "binary files are equal" );
-
-    ( Test::More->builder->is_passing ) or die;
-}
 
 #------------------------------------------------------------------------------
 sub check_text_file {
@@ -95,7 +79,6 @@ sub run_ok {
     my ($cmd) = @_;
     local $Test::Builder::Level = $Test::Builder::Level + 1;
 
-    $cmd = normalize_command($cmd);
     ok 1,                 "Running: $cmd";
     ok 0 == system($cmd), $cmd;
 }
@@ -105,7 +88,6 @@ sub run_nok {
     my ($cmd) = @_;
     local $Test::Builder::Level = $Test::Builder::Level + 1;
 
-    $cmd = normalize_command($cmd);
     ok 1,                 "Running: $cmd";
     ok 0 != system($cmd), $cmd;
 }
@@ -115,26 +97,6 @@ sub unlink_testfiles {
     my (@additional) = @_;
     unlink( <${test}*>, @additional )
         if Test::More->builder->is_passing;
-}
-
-#------------------------------------------------------------------------------
-# need to normalize slashes in the command only, not in the arguments,
-# so that Strawberry Perl is able to start build/Debug/z88dk-z80asm.exe
-sub normalize_command {
-    my ($cmd) = @_;
-
-    # Split command into tokens safely
-    my @tokens = shellwords($cmd);
-
-    # Normalize only the executable path
-    if ( $^O eq 'MSWin32' ) {
-        my @parts = split( '/', $tokens[0] );
-        $tokens[0] = File::Spec->catfile(@parts);
-    }
-
-    # Reassemble command
-    my $fixed_cmd = join( ' ', @tokens );
-    return $fixed_cmd;
 }
 
 1;

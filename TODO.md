@@ -2,17 +2,6 @@
 
 Putting this together, I would use the following set as a starting point.
 
-Stack operations
-
-DUP
-DROP
-SWAP
-OVER
-ROT
->R
-R>
-R@
-
 Arithmetic and logic
 
 +
