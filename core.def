@@ -9,10 +9,6 @@
 
 
 
-// memory fetch and store
-X("!", STORE, 0, do_store(word))
-X("@", FETCH, 0, do_fetch(word))
-
 // output
 X("SPACE", SPACE, 0, do_space(word))
 X("SPACES", SPACES, 0, do_spaces(word))

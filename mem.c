@@ -8,6 +8,7 @@
 #include "mem.h"
 #include "stack.h"
 #include "tools.h"
+#include <string.h>
 
 // guarantee alignment of the arena
 typedef union {
@@ -53,6 +54,15 @@ void comma(int n) {
     *ptr = n;
 }
 
+void c_comma(char c) {
+    if (mem_bot + 1 > mem_top) {
+        die("Memory overflow");
+    }
+    char* ptr = mem + mem_bot;
+    *ptr = c;
+    mem_bot++;
+}
+
 int here(void) {
     return mem_bot;
 }
@@ -70,4 +80,75 @@ void do_store(Word* word) {
     int value = pop();
     int* ptr = (int*)mem_ptr(addr);
     *ptr = value;
+}
+
+void do_plus_store(Word* word) {
+    (void)word;
+    int addr = pop();
+    int value = pop();
+    int* ptr = (int*)mem_ptr(addr);
+    *ptr += value;
+}
+
+void do_cstore(Word* word) {
+    (void)word;
+    int addr = pop();
+    char value = (char)pop();
+    char* ptr = mem_ptr(addr);
+    *ptr = value;
+}
+
+void do_cfetch(Word* word) {
+    (void)word;
+    int addr = pop();
+    char* ptr = mem_ptr(addr);
+    push((int)(*ptr));
+}
+
+void do_two_store(Word* word) {
+    (void)word;
+    int addr = pop();
+    dint value = dpop();
+    dint* ptr = (dint*)mem_ptr(addr);
+    *ptr = value;
+}
+
+void do_two_fetch(Word* word) {
+    (void)word;
+    int addr = pop();
+    dint* ptr = (dint*)mem_ptr(addr);
+    dpush(*ptr);
+}
+
+void do_fill(Word* word) {
+    (void)word;
+    char value = (char)pop();
+    int len = pop();
+    int addr = pop();
+    char* ptr = mem_ptr(addr);
+    if (len > 0) {
+        memset(ptr, value, len);
+    }
+}
+
+void do_erase(Word* word) {
+    (void)word;
+    int len = pop();
+    int addr = pop();
+    char* ptr = mem_ptr(addr);
+    if (len > 0) {
+        memset(ptr, 0, len);
+    }
+}
+
+void do_move(Word* word) {
+    (void)word;
+    int len = pop();
+    int dest = pop();
+    int src = pop();
+    char* dest_ptr = mem_ptr(dest);
+    char* src_ptr = mem_ptr(src);
+    if (len > 0) {
+        memmove(dest_ptr, src_ptr, len);
+    }
 }

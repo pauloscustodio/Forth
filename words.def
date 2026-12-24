@@ -75,6 +75,17 @@ X("0>", ZERO_GREATER, 0, push(F_BOOL(pop() > 0)))
 X("0<=", ZERO_LESS_EQUAL, 0, push(F_BOOL(pop() <= 0)))
 X("0>=", ZERO_GREATER_EQUAL, 0, push(F_BOOL(pop() >= 0)))
 
+// memory
+X("!", STORE, 0, do_store(word))
+X("@", FETCH, 0, do_fetch(word))
+X("+!", PLUS_STORE, 0, do_plus_store(word))
+X("C!", CSTORE, 0, do_cstore(word))
+X("C@", CFETCH, 0, do_cfetch(word))
+X("2!", TWO_STORE, 0, do_two_store(word))
+X("2@", TWO_FETCH, 0, do_two_fetch(word))
+X("FILL", FILL, 0, do_fill(word))
+X("ERASE", ERASE, 0, do_erase(word))
+X("MOVE", MOVE, 0, do_move(word))
 
 
 
@@ -127,3 +138,7 @@ X("BYE", BYE, 0, vm.running = false)
 #include "core.def"
 #include "double.def"
 #include "tools.def"
+
+X(",", COMMA, 0, comma(pop()))
+X("C,", CCOMMA, 0, c_comma((char)pop()))
+X("HERE", HERE, 0, push(here()))

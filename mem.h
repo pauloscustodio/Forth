@@ -12,7 +12,16 @@ char* mem_ptr(int addr);
 int mem_addr(const void* p);
 char* alloc_bot(int size);
 void comma(int n);
+void c_comma(char c);
 int here(void);
 
 void do_fetch(Word* word);
 void do_store(Word* word);
+void do_plus_store(Word* word);
+void do_cstore(Word* word);
+void do_cfetch(Word* word);
+void do_two_store(Word* word);
+void do_two_fetch(Word* word);
+void do_fill(Word* word);
+void do_erase(Word* word);
+void do_move(Word* word);
