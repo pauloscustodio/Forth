@@ -13,16 +13,20 @@ int pop(void);
 int peek(int depth);
 void roll(int depth);
 
-int stack_depth(void);
-void clear_stack(void);
-
 void dpush(dint d);
 dint dpop(void);
 dint dpeek(int depth);
 
+int stack_depth(void);
+void clear_stack(void);
+
 void rpush(int n);
 int rpop(void);
 int rpeek(int depth);
+
+void rdpush(dint d);
+dint rdpop(void);
+dint rdpeek(int depth);
 
 int rstack_depth(void);
 void clear_rstack(void);

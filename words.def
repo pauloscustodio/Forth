@@ -87,16 +87,6 @@ X("FILL", FILL, 0, do_fill(word))
 X("ERASE", ERASE, 0, do_erase(word))
 X("MOVE", MOVE, 0, do_move(word))
 
-
-
-// execution engine
-X("", DOCOL, 0, docol(word))
-//X("EXIT", EXIT, 0, do_exit(word))
-//X("EXECUTE", EXECUTE, 0, do_execute(word))
-X("", LIT, 0, do_lit(word))
-X("", BRANCH, 0, do_branch(word))
-X("", ZERO_BRANCH, 0, do_0branch(word))
-
 // parameter stack
 X("DROP", DROP, 0, pop())
 X("SWAP", SWAP, 0, int a = pop(); int b = pop(); push(a); push(b))
@@ -119,12 +109,31 @@ X("2OVER", TWO_OVER, 0, push(peek(3)); push(peek(3)))
 X("2ROT", TWO_ROT, 0, dint c = dpop(); dint b = dpop(); dint a = dpop(); dpush(b); dpush(c); dpush(a))
 X("-2ROT", MINUS_2ROT, 0, dint c = dpop(); dint b = dpop(); dint a = dpop(); dpush(c); dpush(a); dpush(b))
 
-
-X(">R", TO_R, 0, int a = pop(); rpush(a))
-X("R>", R_FROM, 0, int a = rpop(); push(a))
-X("R@", R_FETCH, 0, int a = rpop(); rpush(a); push(a))
+// return stack
+X(">R", TO_R, 0, rpush(pop()))
+X("R>", FROM_R, 0, push(rpop()))
+X("R@", R_FETCH, 0, push(rpeek(0)))
 X("I", I, 0, push(rpeek(0)))
 X("J", J, 0, push(rpeek(2)))
+X("2>R", TWO_TO_R, 0, rdpush(dpop()))
+X("2R>", TWO_R_TO, 0, dpush(rdpop()))
+X("2R@", TWO_R_FETCH, 0, dpush(rdpeek(0)))
+X("RDROP", RDROP, 0, rpop())
+
+
+
+
+// execution engine
+X("", DOCOL, 0, docol(word))
+//X("EXIT", EXIT, 0, do_exit(word))
+//X("EXECUTE", EXECUTE, 0, do_execute(word))
+X("", LIT, 0, do_lit(word))
+X("", BRANCH, 0, do_branch(word))
+X("", ZERO_BRANCH, 0, do_0branch(word))
+
+
+
+
 
 
 // main loop

@@ -120,6 +120,27 @@ int rpeek(int depth) {
     return rstack[rp - depth - 1];
 }
 
+void rdpush(dint d) {
+    udint bits = (udint)d;
+    rpush(cell_from_bits((uint32_t)bits));
+    rpush(cell_from_bits((uint32_t)(bits >> 32)));
+}
+
+dint rdpop(void) {
+    int high = rpop();
+    int low = rpop();
+    return double_from_cells(low, high);
+}
+
+dint rdpeek(int depth) {
+    if (depth < 0 || depth >= rp / 2) {
+        die("Stack underflow");
+    }
+    int high = rstack[rp - (depth * 2) - 1];
+    int low = rstack[rp - (depth * 2) - 2];
+    return double_from_cells(low, high);
+}
+
 int rstack_depth(void) {
     return rp;
 }

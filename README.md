@@ -48,11 +48,12 @@ CORE:
     ]
 
 CORE EXT:
-    0<> 0> <> ERASE FALSE HEX HOLDS NIP PAD PICK ROLL TRUE TUCK U> WITHIN
+    0<> 0> 2>R 2R> 2R@ <> ERASE FALSE HEX HOLDS NIP PAD PICK ROLL TRUE TUCK
+    U> WITHIN
   Missing:
-    .( .R 2>R 2R> 2R@ :NONAME ?DO ACTION-OF AGAIN BUFFER: C" CASE COMPILE,
-    DEFER DEFER! DEFER@ ENDCASE ENDOF IS MARKER OF PARSE PARSE-NAME REFILL
-    RESTORE-INPUT SAVE-INPUT SOURCE-ID S\" TO U.R UNUSED VALUE [COMPILE] \
+    .( .R :NONAME ?DO ACTION-OF AGAIN BUFFER: C" CASE COMPILE, DEFER DEFER!
+    DEFER@ ENDCASE ENDOF IS MARKER OF PARSE PARSE-NAME REFILL RESTORE-INPUT
+    SAVE-INPUT SOURCE-ID S\" TO U.R UNUSED VALUE [COMPILE] \
 
 DOUBLE:
     DABS M*/
@@ -159,7 +160,7 @@ XCHAR EXT:
     XCHAR- XHOLD X\STRING- [CHAR]
 
 NOT STANDARD:
-    -2ROT -ROT .RS 0<= 0>= <= >= U<= U>=
+    -2ROT -ROT .RS 0<= 0>= <= >= RDROP U<= U>=
 ```
 
 # Documentation of not standard words
@@ -205,6 +206,11 @@ of the stack, the opposite of ROT.
 
 Rotate the top three cell pairs on the stack bringing cell pair x5 x6 to the 
 bottom of the stack, the opposite of 2ROT.
+
+## RDROP
+(R: x -- )
+
+Eliminate the top item of the return stack.
 
 ## .RS
 ( -- )
