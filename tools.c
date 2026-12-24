@@ -13,9 +13,9 @@
 void die(const char* fmt, ...) {
     va_list args;
     va_start(args, fmt);
+    fprintf(stderr, "\nError: ");
     vfprintf(stderr, fmt, args);
     fprintf(stderr, "\n");
     va_end(args);
     exit(EXIT_FAILURE);
 }
-

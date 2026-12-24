@@ -89,6 +89,12 @@ static InputStream* get_current_stream(void) {
     return &input_stream[input_p - 1];
 }
 
+void clear_input(void) {
+    while (input_p > 0) {
+        free_buffer();
+    }
+}
+
 void input_push_fh(FILE* fp) {
     if (input_p >= INPUT_STACK) {
         die("Input stack overflow");
@@ -135,13 +141,13 @@ void input_push_str(const char* str) {
 //-----------------------------------------------------------------------------
 // parse the next word from the input stream, using the specified delimiter
 //-----------------------------------------------------------------------------
-const char* input_get_word(char delimiter) {
+const char* input_get_word(char delimiter, bool only_current) {
     while (input_p > 0) {
         InputStream* is = get_current_stream();
         InputBuffer* ib = get_current_buffer();
 
         // skip spaces
-        if (delimiter == SPACE &&
+        if (delimiter == BL &&
                 ib->buffer[ib->pos] && isspace((unsigned char)ib->buffer[ib->pos])) {
             while (ib->buffer[ib->pos] && isspace((unsigned char)ib->buffer[ib->pos])) {
                 ib->pos++;
@@ -151,6 +157,11 @@ const char* input_get_word(char delimiter) {
 
         // check for end of buffer
         if (ib->pos >= ib->size) {
+            // no no more input in current buffer
+            if (only_current) {
+                return push_word("", 0);
+            }
+
             if (is->fp != NULL &&
                     fgets(ib->buffer, BUFFER_SZ, is->fp)
                ) { // got next line
@@ -162,14 +173,14 @@ const char* input_get_word(char delimiter) {
                 continue;
             }
 
-            // no input file handle or no more input
+            // no more input in current stream, pop it
             free_buffer();
             continue;
         }
 
         // find word
         const char* q = ib->buffer + ib->pos;
-        if (delimiter == SPACE) {
+        if (delimiter == BL) {
             while (*q && !isspace((unsigned char)*q)) {
                 q++;
             }
@@ -186,12 +197,12 @@ const char* input_get_word(char delimiter) {
         return ret;
     }
 
-    return push_word("", 0); // no more input, return empty string
+    return NULL; // no more input
 }
 
 void do_word(Word* word) {
     (void)word;
     char delimiter = (char)pop();
-    const char* next_word = input_get_word(delimiter);
-    push(mem_addr(next_word) - 1);  // address of counted-string
+    const char* next_word = input_get_word(delimiter, true);
+    push(mem_addr(next_word - 1));  // address of counted-string
 }

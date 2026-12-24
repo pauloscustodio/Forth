@@ -25,6 +25,7 @@
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\core.c" />
     <ClCompile Include="..\..\double.c" />
     <ClCompile Include="..\..\dict.c" />
@@ -37,6 +38,7 @@
     <ClCompile Include="..\..\user.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\core.h" />
     <ClInclude Include="..\..\double.h" />
     <ClInclude Include="..\..\dict.h" />

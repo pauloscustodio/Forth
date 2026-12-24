@@ -1,2 +1,0 @@
-12345 PAD ! .S CR
-PAD @ . .S CR

@@ -37,9 +37,26 @@ int pop(void) {
 
 int peek(int depth) {
     if (depth < 0 || depth >= sp) {
-        die("Invalid stack depth %d", depth);
+        die("Stack underflow");
     }
     return stack[sp - depth - 1];
+}
+
+void roll(int depth) {
+    if (depth < 0 || depth >= sp) {
+        die("Stack underflow");
+    }
+    if (depth == 0) {
+        ; // ignore
+    }
+    else {
+        int idx = sp - 1 - depth;
+        int value = stack[idx];
+        for (int i = idx + 1; i < sp; ++i) {
+            stack[i - 1] = stack[i];
+        }
+        stack[sp - 1] = value;
+    }
 }
 
 int stack_depth(void) {
@@ -74,7 +91,7 @@ dint dpop(void) {
 
 dint dpeek(int depth) {
     if (depth < 0 || depth >= sp / 2) {
-        die("Invalid stack depth %d", depth);
+        die("Stack underflow");
     }
     int high = stack[sp - (depth * 2) - 1];
     int low = stack[sp - (depth * 2) - 2];
@@ -98,7 +115,7 @@ int rpop(void) {
 
 int rpeek(int depth) {
     if (depth < 0 || depth >= rp) {
-        die("Invalid stack depth %d", depth);
+        die("Stack underflow");
     }
     return rstack[rp - depth - 1];
 }
@@ -128,7 +145,7 @@ int* xt_pop(void) {
 
 int* xt_peek(int depth) {
     if (depth < 0 || depth >= xt_p) {
-        die("Invalid stack depth %d", depth);
+        die("Stack underflow");
     }
     return xt_stack[xt_p - depth - 1];
 }

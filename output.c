@@ -67,6 +67,15 @@ void do_hold(Word* word) {
     append_char(c);
 }
 
+void do_holds(Word* word) {
+    (void)word;
+    int len = pop();
+    char* str = mem_ptr(pop());
+    for (int i = len - 1; i >= 0; i--) {
+        append_char(str[i]);
+    }
+}
+
 void do_sign(Word* word) {
     (void)word;
     int n = pop();
@@ -111,7 +120,7 @@ void do_cr(Word* word) {
 
 void do_bl(Word* word) {
     (void)word;
-    push(SPACE);
+    push(BL);
 }
 
 void do_emit(Word* word) {

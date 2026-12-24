@@ -15,6 +15,7 @@ void do_number_sign(Word* word);
 void do_number_sign_s(Word* word);
 void do_number_sign_greater(Word* word);
 void do_hold(Word* word);
+void do_holds(Word* word);
 void do_sign(Word* word);
 
 void do_count(Word* word);

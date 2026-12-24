@@ -9,6 +9,7 @@
 #include "double.h"
 #include "forth.h"
 #include "input.h"
+#include "math.h"
 #include "mem.h"
 #include "output.h"
 #include "stack.h"
@@ -104,6 +105,12 @@ void do_quit(Word* word) {
     clear_rstack();
     clear_xt_stack();
 
+    // clear input buffers
+    clear_input();
+
+    // reset STATE
+    vm.compiling = false;
+
     // start QUIT_NEXT continuation
     vm.pending_xt = xtQUIT_NEXT;
     vm.has_pending_xt = true;
@@ -111,9 +118,13 @@ void do_quit(Word* word) {
 
 void do_quit_next(Word* word) {
     (void)word;
-    vm.next_word = input_get_word(SPACE);
-    if (*vm.next_word == '\0') {
+    vm.next_word = input_get_word(BL, false);
+    if (vm.next_word == NULL) {
         vm.running = false;
+    }
+    else if (vm.next_word[0] == '\0') {
+        vm.pending_xt = xtQUIT_NEXT;
+        vm.has_pending_xt = true;
     }
     else {
         vm.pending_xt = xtINTERPRET_NEXT;
@@ -123,6 +134,18 @@ void do_quit_next(Word* word) {
 
 void do_interpret_next(Word* word) {
     (void)word;
+
+    // check for character constant
+    if (vm.next_word[0] == '\'' &&
+            vm.next_word[1] != '\0' &&
+            vm.next_word[2] == '\'' &&
+            vm.next_word[3] == '\0') {
+        push((int)vm.next_word[1]);
+        vm.pending_xt = xtQUIT_NEXT;
+        vm.has_pending_xt = true;
+        return;
+    }
+
     // search dictionary
     int xt = find_word(vm.next_word);
     if (xt >= 0) {
@@ -144,13 +167,22 @@ void do_interpret_next(Word* word) {
     else {
         // convert to number
         char* end = NULL;
-        long value = strtol(vm.next_word, &end, user->base);
-        if (*end != '\0') {
+        udint value = strtoull(vm.next_word, &end, user->base);
+        if (end[0] == '.' && end[1] == '\0') {
+            // double number
+            dpush(value);
+            vm.pending_xt = xtQUIT_NEXT;
+            vm.has_pending_xt = true;
+        }
+        else if (end[0] == '\0') {
+            // single number
+            push((int)value);
+            vm.pending_xt = xtQUIT_NEXT;
+            vm.has_pending_xt = true;
+        }
+        else {
             die("?%s", end);
         }
-        push((int)value);
-        vm.pending_xt = xtQUIT_NEXT;
-        vm.has_pending_xt = true;
         return;
     }
 }
@@ -189,7 +221,7 @@ int main(int argc, char* argv[]) {
     }
 
     // execute QUIT
-    vm.pending_xt = xtQUIT;
+    vm.pending_xt = xtQUIT_NEXT;
     vm.has_pending_xt = true;
     run();
 }

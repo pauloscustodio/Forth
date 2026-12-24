@@ -17,6 +17,10 @@ This is the restart of the implementation in C instead of C++, with the followin
 - pass all the John Hayes test suite.
 - Make it simple. Always.
 
+# Notes
+
+In non-interactive mode, QUIT terminates script execution rather than switching to interactive input.
+
 # Implemented WORDS
 ```
 BLOCK:
@@ -28,25 +32,25 @@ BLOCK EXT:
     EMPTY-BUFFERS LIST REFILL SCR THRU \
 
 CORE:
-    ! # #> #S . <# >R @ ABS BASE BL COUNT CR DECIMAL DROP DUP EMIT HOLD
-    OVER QUIT R> R@ ROT S>D SIGN SPACE SPACES SWAP TYPE WORD
+    ! # #> #S . 2DROP 2DUP 2OVER 2SWAP <# >R ?DUP @ ABS BASE BL COUNT CR
+    DECIMAL DEPTH DROP DUP EMIT HOLD I J OVER QUIT R> R@ ROT S>D SIGN SPACE
+    SPACES SWAP TYPE WORD
   Missing:
-    ' ( * */ */MOD + +! +LOOP , - ." / /MOD 0< 0= 1+ 1- 2! 2* 2/ 2@ 2DROP
-    2DUP 2OVER 2SWAP : ; < = > >BODY >IN >NUMBER ?DUP ABORT ABORT" ACCEPT
-    ALIGN ALIGNED ALLOT AND BEGIN C! C, C@ CELL+ CELLS CHAR CHAR+ CHARS
-    CONSTANT CREATE DEPTH DO DOES> ELSE ENVIRONMENT? EVALUATE EXECUTE EXIT
-    FILL FIND FM/MOD HERE I IF IMMEDIATE INVERT J KEY LEAVE LITERAL LOOP
-    LSHIFT M* MAX MIN MOD MOVE NEGATE OR POSTPONE RECURSE REPEAT RSHIFT S"
-    SM/REM SOURCE STATE THEN U. U< UM* UM/MOD UNLOOP UNTIL VARIABLE WHILE
-    XOR [ ['] [CHAR] ]
+    ' ( * */ */MOD + +! +LOOP , - ." / /MOD 0< 0= 1+ 1- 2! 2* 2/ 2@ : ; < =
+    > >BODY >IN >NUMBER ABORT ABORT" ACCEPT ALIGN ALIGNED ALLOT AND BEGIN
+    C! C, C@ CELL+ CELLS CHAR CHAR+ CHARS CONSTANT CREATE DO DOES> ELSE
+    ENVIRONMENT? EVALUATE EXECUTE EXIT FILL FIND FM/MOD HERE IF IMMEDIATE
+    INVERT KEY LEAVE LITERAL LOOP LSHIFT M* MAX MIN MOD MOVE NEGATE OR
+    POSTPONE RECURSE REPEAT RSHIFT S" SM/REM SOURCE STATE THEN U. U< UM*
+    UM/MOD UNLOOP UNTIL VARIABLE WHILE XOR [ ['] [CHAR] ]
 
 CORE EXT:
-    HEX PAD
+    FALSE HEX HOLDS NIP PAD PICK ROLL TRUE TUCK
   Missing:
     .( .R 0<> 0> 2>R 2R> 2R@ :NONAME <> ?DO ACTION-OF AGAIN BUFFER: C" CASE
-    COMPILE, DEFER DEFER! DEFER@ ENDCASE ENDOF ERASE FALSE HOLDS IS MARKER
-    NIP OF PARSE PARSE-NAME PICK REFILL RESTORE-INPUT ROLL SAVE-INPUT
-    SOURCE-ID S\" TO TRUE TUCK U.R U> UNUSED VALUE WITHIN [COMPILE] \
+    COMPILE, DEFER DEFER! DEFER@ ENDCASE ENDOF ERASE IS MARKER OF PARSE
+    PARSE-NAME REFILL RESTORE-INPUT SAVE-INPUT SOURCE-ID S\" TO U.R U>
+    UNUSED VALUE WITHIN [COMPILE] \
 
 DOUBLE:
     DABS
@@ -55,8 +59,9 @@ DOUBLE:
     DMAX DMIN DNEGATE M*/ M+
 
 DOUBLE EXT:
+    2ROT
   Missing:
-    2ROT 2VALUE DU<
+    2VALUE DU<
 
 EXCEPTION:
   Missing:
@@ -152,10 +157,22 @@ XCHAR EXT:
     XCHAR- XHOLD X\STRING- [CHAR]
 
 NOT STANDARD:
-    .RS
+    -2ROT -ROT .RS
 ```
 
 # Documentation of not standard words
+
+## -ROT
+( x1 x2 x3 -- x3 x1 x2 )
+
+Rotate the top three stack entries bringing cell x3 to the bottom
+of the stack, the opposite of ROT.
+
+## -2ROT
+( x1 x2 x3 x4 x5 x6 -- x5 x6 x1 x2 x3 x4 )
+
+Rotate the top three cell pairs on the stack bringing cell pair x5 x6 to the 
+bottom of the stack, the opposite of 2ROT.
 
 ## .RS
 ( -- )

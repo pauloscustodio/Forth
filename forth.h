@@ -24,13 +24,15 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 #define MAX_WORDS   1024
 #define BUFFER_SZ   1024
 #define INPUT_STACK 16
-#define NUMBER_SZ   128
-#define PAD_SZ      128
+#define NUMBER_SZ   256
+#define PAD_SZ      256
 
 #define CELL_SZ sizeof(int)
 #define ALIGN(x) ((x + CELL_SZ - 1) & ~(CELL_SZ - 1))
 
-#define SPACE ' '
+#define BL ' '
+#define F_FALSE 0
+#define F_TRUE  -1
 
 //-----------------------------------------------------------------------------
 // VM

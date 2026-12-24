@@ -12,17 +12,37 @@ X("", DOCOL, 0, docol(word))
 //X("EXECUTE", EXECUTE, 0, do_execute(word))
 X("", LIT, 0, do_lit(word))
 X("", BRANCH, 0, do_branch(word))
-X("", 0BRANCH, 0, do_0branch(word))
+X("", ZERO_BRANCH, 0, do_0branch(word))
 
-// stack operations
-X("DUP", DUP, 0, int a = pop(); push(a); push(a))
+// parameter stack
 X("DROP", DROP, 0, pop())
 X("SWAP", SWAP, 0, int a = pop(); int b = pop(); push(a); push(b))
+X("DUP", DUP, 0, push(peek(0)))
+X("?DUP", QUERY_DUP, 0, int a = peek(0); if (a) push(a))
 X("OVER", OVER, 0, int a = pop(); int b = pop(); push(b); push(a); push(b))
 X("ROT", ROT, 0, int c = pop(); int b = pop(); int a = pop(); push(b); push(c); push(a))
+X("-ROT", MINUS_ROT, 0, int c = pop(); int b = pop(); int a = pop(); push(c); push(a); push(b))
+
+X("DEPTH", DEPTH, 0, push(stack_depth()))
+X("NIP", NIP, 0, int a = pop(); pop(); push(a))
+X("PICK", PICK, 0, push(peek(pop())))
+X("ROLL", ROLL, 0, roll(pop()))
+X("TUCK", TUCK, 0, int a = pop(); int b = pop(); push(a); push(b); push(a))
+
+X("2DROP", TWO_DROP, 0, dpop())
+X("2SWAP", TWO_SWAP, 0, dint a = dpop(); dint b = dpop(); dpush(a); dpush(b))
+X("2DUP", TWO_DUP, 0, push(peek(1)); push(peek(1)))
+X("2OVER", TWO_OVER, 0, push(peek(3)); push(peek(3)))
+X("2ROT", TWO_ROT, 0, dint c = dpop(); dint b = dpop(); dint a = dpop(); dpush(b); dpush(c); dpush(a))
+X("-2ROT", MINUS_2ROT, 0, dint c = dpop(); dint b = dpop(); dint a = dpop(); dpush(c); dpush(a); dpush(b))
+
+
 X(">R", TO_R, 0, int a = pop(); rpush(a))
 X("R>", R_FROM, 0, int a = rpop(); push(a))
 X("R@", R_FETCH, 0, int a = rpop(); rpush(a); push(a))
+X("I", I, 0, push(rpeek(0)))
+X("J", J, 0, push(rpeek(2)))
+
 
 // main loop
 X("QUIT", QUIT, 0, do_quit(word))

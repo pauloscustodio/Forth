@@ -1,0 +1,138 @@
+#!/usr/bin/env perl
+
+BEGIN { use lib 't'; require 'testlib.pl'; }
+
+#------------------------------------------------------------------------------
+# check WORDS output
+#------------------------------------------------------------------------------
+
+note "Test WORDS";
+forth_ok( "WORDS", <<'END' );
+WORDS .RS .S DABS WORD . <# # #S #> SIGN HOLDS HOLD TYPE COUNT CR EMIT SPACES 
+SPACE S>D ABS @ ! HEX DECIMAL BASE TRUE FALSE PAD BL BYE QUIT J I R@ R> >R 
+-2ROT 2ROT 2OVER 2DUP 2SWAP 2DROP TUCK ROLL PICK NIP DEPTH -ROT ROT OVER ?DUP 
+DUP SWAP DROP 
+END
+
+#------------------------------------------------------------------------------
+# collect implemented words
+#------------------------------------------------------------------------------
+
+run_ok("forth -e WORDS > ${test}.out");
+my @words = split( ' ', path("${test}.out")->slurp );
+note "Implemented ", scalar(@words), " words: @words";
+
+my %words;
+$words{$_} = 1 for @words;
+
+#------------------------------------------------------------------------------
+# check non-standard words
+#------------------------------------------------------------------------------
+
+my %not_standard_words = %words;
+@ARGV = <t/Forth2012-words.txt>;
+while (<>) {
+    next unless /[0-9.]+\s+(\S+).*?([A-Z]+.*)/;
+    my ( $chapter, $word, $reading, $wordset ) = split( /\t/, $_ );
+    for ( $chapter, $word, $reading, $wordset ) {
+        s/^\s+//;
+        s/\s+$//;
+    }
+    delete $not_standard_words{$word};
+}
+
+note "Non-standard words: ", join( ' ', sort keys %not_standard_words );
+
+#------------------------------------------------------------------------------
+# check not-documented words of the non-standard ones
+#------------------------------------------------------------------------------
+
+@ARGV = <README.md>;
+my %not_documented_words = %not_standard_words;
+while (<>) {
+    next unless /^##\s+(\S+)/;
+    my $word = $1;
+    delete $not_documented_words{$word};
+}
+my @not_documented_words = sort keys %not_documented_words;
+ok @not_documented_words == 0, "Not documented words: @not_documented_words";
+
+#------------------------------------------------------------------------------
+# check not-tested words
+#------------------------------------------------------------------------------
+
+my %untested = %words;
+@ARGV = <t/*.t>;
+while (<>) {
+    next unless /^note ['"]Test (.*)['"];/;
+    my $word = $1;
+    $word =~ s/\\\\/\\/;
+    ok exists $words{$word}, "$word tested";
+    delete $untested{$word};
+}
+
+ok %untested == 0, "all words tested";
+for ( sort keys %untested ) {
+    diag "$_ not tested";
+}
+
+#------------------------------------------------------------------------------
+# show ANS words that are not implemented
+#------------------------------------------------------------------------------
+
+for (
+    [ 'CORE' => 0 ],
+
+    #    [ 'CORE EXT'         => 0 ],
+    #    [ 'BLOCK'            => 0 ],
+    #    [ 'BLOCK EXT'        => 0 ],
+    #    [ 'DOUBLE'           => 0 ],
+    #    [ 'DOUBLE EXT'       => 0 ],
+    #    [ 'EXCEPTION'        => 0 ],
+    #    [ 'EXCEPTION EXT'    => 0 ],
+    #    [ 'FACILITY'         => 0 ],
+    #    [ 'FACILITY EXT'     => 0 ],
+    #    [ 'FILE'             => 0 ],
+    #    [ 'FILE EXT'         => 0 ],
+    #    [ 'FLOATING'         => 0 ],
+    #    [ 'FLOATING EXT'     => 0 ],
+    #    [ 'LOCAL'            => 0 ],
+    #    [ 'LOCAL EXT'        => 0 ],
+    #    [ 'MEMORY'           => 0 ],
+    #    [ 'TOOLS'            => 0 ],
+    #    [ 'TOOLS EXT'        => 0 ],
+    #    [ 'SEARCH-ORDER'     => 0 ],
+    #    [ 'SEARCH-ORDER-EXT' => 0 ],
+    #    [ 'STRING'           => 0 ],
+    #    [ 'STRING-EXT'       => 0 ]
+    )
+{
+    my ( $wordset, $included ) = @$_;
+    my $env_query = $wordset =~ s/ /-/gr;
+
+    my @pending;
+    @ARGV = <t/Forth2012-words.txt>;
+    while (<>) {
+        next unless /[0-9.]+\s+(\S+).*?([A-Z]+.*)/;
+        my ( $chapter, $word, $reading, $word_wordset ) = split( /\t/, $_ );
+        for ( $chapter, $word, $reading, $word_wordset ) {
+            s/^\s+//;
+            s/\s+$//;
+        }
+
+        if ( $word_wordset eq $wordset && !exists $words{$word} ) {
+
+            # these words are not implemented, not portable
+            next if $word eq ';CODE';
+            next if $word eq 'ASSEMBLER';
+            next if $word eq 'CODE';
+            next if $word eq 'EDITOR';
+
+            push( @pending, $word );
+        }
+    }
+
+    note "$wordset not implemented: @pending";
+}
+
+end_test;
