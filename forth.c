@@ -180,7 +180,7 @@ void do_interpret_next(Word* word) {
             vm.has_pending_xt = true;
         }
         else {
-            die("?%s", end);
+            die("?%s", vm.next_word);
         }
         return;
     }

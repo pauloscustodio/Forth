@@ -21,6 +21,8 @@ This is the restart of the implementation in C instead of C++, with the followin
 
 In non-interactive mode, QUIT terminates script execution rather than switching to interactive input.
 
+.S outputs the values in decimal, independently of BASE.
+
 # Implemented WORDS
 ```
 BLOCK:
@@ -32,25 +34,25 @@ BLOCK EXT:
     EMPTY-BUFFERS LIST REFILL SCR THRU \
 
 CORE:
-    ! # #> #S * */ */MOD + - . / /MOD 1+ 1- 2* 2/ 2DROP 2DUP 2OVER 2SWAP <#
-    >R ?DUP @ ABS BASE BL CELL+ CELLS CHAR+ CHARS COUNT CR DECIMAL DEPTH
-    DROP DUP EMIT FM/MOD HOLD I J M* MAX MIN MOD NEGATE OVER QUIT R> R@ ROT
-    S>D SIGN SM/REM SPACE SPACES SWAP TYPE UM* UM/MOD WORD
+    ! # #> #S * */ */MOD + - . / /MOD 0< 0= 1+ 1- 2* 2/ 2DROP 2DUP 2OVER
+    2SWAP < <# = > >R ?DUP @ ABS AND BASE BL CELL+ CELLS CHAR+ CHARS COUNT
+    CR DECIMAL DEPTH DROP DUP EMIT FM/MOD HOLD I INVERT J LSHIFT M* MAX MIN
+    MOD NEGATE OR OVER QUIT R> R@ ROT RSHIFT S>D SIGN SM/REM SPACE SPACES
+    SWAP TYPE U< UM* UM/MOD WORD XOR
   Missing:
-    ' ( +! +LOOP , ." 0< 0= 2! 2@ : ; < = > >BODY >IN >NUMBER ABORT ABORT"
-    ACCEPT ALIGN ALIGNED ALLOT AND BEGIN C! C, C@ CHAR CONSTANT CREATE DO
-    DOES> ELSE ENVIRONMENT? EVALUATE EXECUTE EXIT FILL FIND HERE IF
-    IMMEDIATE INVERT KEY LEAVE LITERAL LOOP LSHIFT MOVE OR POSTPONE RECURSE
-    REPEAT RSHIFT S" SOURCE STATE THEN U. U< UNLOOP UNTIL VARIABLE WHILE
-    XOR [ ['] [CHAR] ]
+    ' ( +! +LOOP , ." 2! 2@ : ; >BODY >IN >NUMBER ABORT ABORT" ACCEPT ALIGN
+    ALIGNED ALLOT BEGIN C! C, C@ CHAR CONSTANT CREATE DO DOES> ELSE
+    ENVIRONMENT? EVALUATE EXECUTE EXIT FILL FIND HERE IF IMMEDIATE KEY
+    LEAVE LITERAL LOOP MOVE POSTPONE RECURSE REPEAT S" SOURCE STATE THEN U.
+    UNLOOP UNTIL VARIABLE WHILE [ ['] [CHAR] ]
 
 CORE EXT:
-    FALSE HEX HOLDS NIP PAD PICK ROLL TRUE TUCK WITHIN
+    0<> 0> <> FALSE HEX HOLDS NIP PAD PICK ROLL TRUE TUCK U> WITHIN
   Missing:
-    .( .R 0<> 0> 2>R 2R> 2R@ :NONAME <> ?DO ACTION-OF AGAIN BUFFER: C" CASE
-    COMPILE, DEFER DEFER! DEFER@ ENDCASE ENDOF ERASE IS MARKER OF PARSE
-    PARSE-NAME REFILL RESTORE-INPUT SAVE-INPUT SOURCE-ID S\" TO U.R U>
-    UNUSED VALUE [COMPILE] \
+    .( .R 2>R 2R> 2R@ :NONAME ?DO ACTION-OF AGAIN BUFFER: C" CASE COMPILE,
+    DEFER DEFER! DEFER@ ENDCASE ENDOF ERASE IS MARKER OF PARSE PARSE-NAME
+    REFILL RESTORE-INPUT SAVE-INPUT SOURCE-ID S\" TO U.R UNUSED VALUE
+    [COMPILE] \
 
 DOUBLE:
     DABS M*/
@@ -157,10 +159,40 @@ XCHAR EXT:
     XCHAR- XHOLD X\STRING- [CHAR]
 
 NOT STANDARD:
-    -2ROT -ROT .RS
+    -2ROT -ROT .RS 0<= 0>= <= >= U<= U>=
 ```
 
 # Documentation of not standard words
+
+## 0<=
+( n -- flag )
+
+flag is true if and only if n is less or equal to zero.
+
+## 0>=
+( n -- flag )
+
+flag is true if and only if n is greater or equal to zero.
+
+## <=
+( n1 n2 -- flag )
+
+flag is true if and only if n1 is less or equal to n2.
+
+## >=
+( n1 n2 -- flag )
+
+flag is true if and only if n1 is greater or equal to n2.
+
+## U<=
+( u1 u2 -- flag )
+
+flag is true if and only if u1 is less or equal than u2.
+
+## U>=
+( u1 u2 -- flag )
+
+flag is true if and only if u1 is greater or equal than u2.
 
 ## -ROT
 ( x1 x2 x3 -- x3 x1 x2 )
