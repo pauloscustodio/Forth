@@ -1,0 +1,42 @@
+//-----------------------------------------------------------------------------
+// C implementation of a Forth interpreter
+// Copyright (c) Paulo Custodio, 2020-2026
+// License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
+//-----------------------------------------------------------------------------
+
+// name, ident, immediate, code
+
+// memory fetch and store
+X("!", STORE, 0, do_store(word))
+X("@", FETCH, 0, do_fetch(word))
+X("PAD", PAD, 0, push(mem_addr(user->pad)))
+
+// arithmetic operations
+X("ABS", ABS, 0, do_abs(word))
+
+// double number operations
+X("S>D", S_TO_D, 0, do_s_to_d(word))
+
+// output
+X("SPACE", SPACE, 0, do_space(word))
+X("SPACES", SPACES, 0, do_spaces(word))
+X("EMIT", EMIT, 0, do_emit(word))
+X("CR", CR, 0, do_cr(word))
+X("BL", BL, 0, do_bl(word))
+X("COUNT", COUNT, 0, do_count(word))
+X("TYPE", TYPE, 0, do_type(word))
+
+// number conversion
+X("BASE", BASE, 0, push(mem_addr(&user->base)))
+X("DECIMAL", DECIMAL, 0, user->base = 10)
+X("HEX", HEX, 0, user->base = 16)
+X("HOLD", HOLD, 0, do_hold(word))
+X("SIGN", SIGN, 0, do_sign(word))
+X("#>", NUMBER_SIGN_GREATER, 0, do_number_sign_greater(word))
+X("#S", NUMBER_SIGN_S, 0, do_number_sign_s(word))
+X("#", NUMBER_SIGN, 0, do_number_sign(word))
+X("<#", LESS_NUMBER_SIGN, 0, do_less_number_sign(word))
+X(".", DOT, 0, do_dot(word))
+
+// input
+X("WORD", WORD, 0, do_word(word))

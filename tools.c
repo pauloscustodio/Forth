@@ -19,20 +19,3 @@ void die(const char* fmt, ...) {
     exit(EXIT_FAILURE);
 }
 
-void do_dot_s(Word* word) {
-    (void)word;
-    printf("( ");
-    for (int i = 0; i < vm.sp; i++) {
-        printf("%d ", vm.stack[i]);
-    }
-    printf(")");
-}
-
-void do_dot_rs(Word* word) {
-    (void)word;
-    printf("(R: ");
-    for (int i = 0; i < vm.rp; i++) {
-        printf("%d ", vm.rstack[i]);
-    }
-    printf(")");
-}

@@ -6,10 +6,13 @@
 
 #pragma once
 
-#include "forth.h"
+#include "dict.h"
 
 char* mem_ptr(int addr);
 int mem_addr(const void* p);
 char* alloc_bot(int size);
 void comma(int n);
 int here(void);
+
+void do_fetch(Word* word);
+void do_store(Word* word);

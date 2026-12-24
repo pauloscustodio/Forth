@@ -6,6 +6,7 @@
 
 #include "forth.h"
 #include "mem.h"
+#include "stack.h"
 #include "tools.h"
 
 // guarantee alignment of the arena
@@ -56,3 +57,17 @@ int here(void) {
     return mem_bot;
 }
 
+void do_fetch(Word* word) {
+    (void)word;
+    int addr = pop();
+    int* ptr = (int*)mem_ptr(addr);
+    push(*ptr);
+}
+
+void do_store(Word* word) {
+    (void)word;
+    int addr = pop();
+    int value = pop();
+    int* ptr = (int*)mem_ptr(addr);
+    *ptr = value;
+}

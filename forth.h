@@ -6,52 +6,42 @@
 
 #pragma once
 
-#include <stdio.h>
 #include <stdbool.h>
+#include <stdint.h>
+#include <stdio.h>
 
 //-----------------------------------------------------------------------------
 // vm size
 //-----------------------------------------------------------------------------
+typedef unsigned int uint;
+typedef int64_t dint;
+typedef uint64_t udint;
+_Static_assert(sizeof(int) == 4, "int must be 4 bytes");
+_Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
+
 #define MEM_SZ      (1024*1024)
 #define STACK_CELLS 1024
 #define MAX_WORDS   1024
 #define BUFFER_SZ   1024
 #define INPUT_STACK 16
+#define NUMBER_SZ   128
+#define PAD_SZ      128
 
 #define CELL_SZ sizeof(int)
 #define ALIGN(x) ((x + CELL_SZ - 1) & ~(CELL_SZ - 1))
 
-//-----------------------------------------------------------------------------
-// Input buffer
-//-----------------------------------------------------------------------------
-typedef struct Input {
-    FILE* fp;                       // input stream, NULL for a string
-    char buffer[BUFFER_SZ];         // current input line
-    const char* p;                  // points to next character to be interpreted
-    bool needs_close;               // need to close file handle at end of input
-} Input;
+#define SPACE ' '
 
 //-----------------------------------------------------------------------------
 // VM
 //-----------------------------------------------------------------------------
 typedef struct VM {
     int* ip;                        // instruction pointer
-    int* xt_stack[STACK_CELLS];     // call stack of instruction pointers
-    int xt_p;                       // call stack depth
-
-    int stack[STACK_CELLS];         // data stack
-    int sp;                         // stack pointer
-
-    int rstack[STACK_CELLS];        // return stack
-    int rp;                         // return stack pointer
-
-    Input input[INPUT_STACK];       // input stack
-    int input_p;                    // input stack depth
 
     int pending_xt;                 // xt waiting execution
     bool has_pending_xt;
     int continuation[2];            // save continuations
-    char wordbuf[BUFFER_SZ];        // last word retrieved from input
+    const char* next_word;          // next word to execute
 
     bool compiling;                 // STATE
     bool running;                   // set to FALSE to stop run() loop

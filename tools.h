@@ -9,6 +9,11 @@
 #include "dict.h"
 #include "forth.h"
 
+#define xassert(cond) \
+    do { \
+        if (!(cond)) { \
+            die("Assertion failed: %s", #cond); \
+        } \
+    } while (0)
+
 void die(const char* fmt, ...);
-void do_dot_s(Word* word);
-void do_dot_rs(Word* word);

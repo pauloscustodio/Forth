@@ -4,10 +4,16 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
+#include "core.h"
 #include "dict.h"
+#include "double.h"
 #include "forth.h"
+#include "input.h"
 #include "mem.h"
+#include "output.h"
+#include "stack.h"
 #include "tools.h"
+#include "user.h"
 #include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
@@ -26,147 +32,6 @@ VM vm;
     int xt##ident;
 #include "words.def"
 #undef X
-
-//-----------------------------------------------------------------------------
-// stacks
-//-----------------------------------------------------------------------------
-void push(int n) {
-    if (vm.sp >= STACK_CELLS) {
-        die("Stack overflow");
-    }
-    vm.stack[vm.sp++] = n;
-}
-
-int pop() {
-    if (vm.sp <= 0) {
-        die("Stack underflow");
-    }
-    return vm.stack[--vm.sp];
-}
-
-void rpush(int n) {
-    if (vm.rp >= STACK_CELLS) {
-        die("Stack overflow");
-    }
-    vm.rstack[vm.rp++] = n;
-}
-
-int rpop() {
-    if (vm.rp <= 0) {
-        die("Stack underflow");
-    }
-    return vm.rstack[--vm.rp];
-}
-
-void xt_push(int* xt) {
-    if (vm.xt_p >= STACK_CELLS) {
-        die("Stack overflow");
-    }
-    vm.xt_stack[vm.xt_p++] = xt;
-}
-
-int* xt_pop() {
-    if (vm.xt_p <= 0) {
-        die("Stack underflow");
-    }
-    return vm.xt_stack[--vm.xt_p];
-}
-
-//-----------------------------------------------------------------------------
-// input buffers
-//-----------------------------------------------------------------------------
-void input_push_fh(FILE* fp) {
-    if (vm.input_p >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-    Input* input = &vm.input[vm.input_p++];
-    input->fp = fp;
-    input->buffer[0] = '\0';
-    input->p = input->buffer;
-    input->needs_close = false;
-}
-
-void input_push_file(const char* filename) {
-    if (vm.input_p >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-    FILE* fp = fopen(filename, "r");
-    if (fp == NULL) {
-        die("Open file %s failed", filename);
-    }
-    Input* input = &vm.input[vm.input_p++];
-    input->fp = fp;
-    input->buffer[0] = '\0';
-    input->p = input->buffer;
-    input->needs_close = true;
-}
-
-void input_push_str(const char* str) {
-    if (vm.input_p >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-    if (strlen(str) + 1 > BUFFER_SZ) {
-        die("Input buffer overflow");
-    }
-    Input* input = &vm.input[vm.input_p++];
-    input->fp = NULL;
-    strcpy(input->buffer, str);
-    input->p = input->buffer;
-    input->needs_close = false;
-}
-
-bool input_get_word(void) {
-    while (vm.input_p > 0) {
-        Input* input = &vm.input[vm.input_p - 1];
-
-        // skip spaces
-        if (*input->p && isspace((unsigned char)*input->p)) {
-            while (*input->p && isspace((unsigned char)*input->p)) {
-                input->p++;
-            }
-            continue;
-        }
-
-        // check for end of buffer
-        if (*input->p == '\0') {
-            if (input->fp != NULL &&
-                    fgets(input->buffer, BUFFER_SZ, input->fp)
-               ) { // got next line
-                if (strlen(input->buffer) == BUFFER_SZ - 1) {
-                    die("Input line too long");
-                }
-                input->p = input->buffer;
-                continue;
-            }
-
-            // no input file handle or no more input
-            if (input->needs_close) {
-                fclose(input->fp);
-            }
-            vm.input_p--;
-            continue;
-        }
-
-        // find word
-        const char* q = input->p;
-        while (*q && !isspace((unsigned char)*q)) {
-            q++;
-        }
-
-        size_t len = q - input->p;
-        if (len >= sizeof(vm.wordbuf)) {
-            die("Word too long");
-        }
-        memcpy(vm.wordbuf, input->p, len);
-        vm.wordbuf[len] = '\0';
-
-        input->p = q;
-        return true;
-    }
-
-    vm.wordbuf[0] = '\0';
-    return false;
-}
 
 //-----------------------------------------------------------------------------
 // execution
@@ -195,7 +60,7 @@ void docol(Word* word) {
 
 void do_exit(Word* word) {
     (void)word;
-    if (vm.xt_p <= 0) {
+    if (xt_stack_depth() <= 0) {
         vm.running = false;
     }
     else {
@@ -233,8 +98,11 @@ void do_0branch(Word* word) {
 //-----------------------------------------------------------------------------
 void do_quit(Word* word) {
     (void)word;
+
     // clear stacks
-    vm.sp = vm.xt_p = vm.rp = 0;
+    clear_stack();
+    clear_rstack();
+    clear_xt_stack();
 
     // start QUIT_NEXT continuation
     vm.pending_xt = xtQUIT_NEXT;
@@ -243,7 +111,8 @@ void do_quit(Word* word) {
 
 void do_quit_next(Word* word) {
     (void)word;
-    if (!input_get_word()) {
+    vm.next_word = input_get_word(SPACE);
+    if (*vm.next_word == '\0') {
         vm.running = false;
     }
     else {
@@ -255,7 +124,7 @@ void do_quit_next(Word* word) {
 void do_interpret_next(Word* word) {
     (void)word;
     // search dictionary
-    int xt = find_word(vm.wordbuf);
+    int xt = find_word(vm.next_word);
     if (xt >= 0) {
         if (vm.compiling) {
             // compile
@@ -275,7 +144,7 @@ void do_interpret_next(Word* word) {
     else {
         // convert to number
         char* end = NULL;
-        long value = strtol(vm.wordbuf, &end, 10);
+        long value = strtol(vm.next_word, &end, user->base);
         if (*end != '\0') {
             die("?%s", end);
         }
@@ -298,6 +167,10 @@ void do_interpret_next(Word* word) {
 // main
 //-----------------------------------------------------------------------------
 int main(int argc, char* argv[]) {
+    // define user variables
+    user = (User*)alloc_bot(sizeof(User));
+    user_init();
+
     // create dictionary
 #define X(name, ident, immediate, code) \
     xt##ident = add_word(name, immediate, f##ident);

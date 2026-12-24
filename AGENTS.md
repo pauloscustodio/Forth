@@ -5,15 +5,19 @@
 For new Forth tests and when converting inline tests, use three files
 per numbered case, sharing the same base name:
 
-- `t/<wordset>/<word>_NN.t`: Perl test driver.
-- `t/<wordset>/input/<word>_NN.asm`: assembler input.
-- `t/<wordset>/expected/<word>_NN.txt`: expected merged output.
+- `t/<wordset>/<word>.t`: Perl test driver.
+- `t/<wordset>/input/<word>.fth`: assembler input.
+- `t/<wordset>/expected/<word>.txt`: expected merged output.
 
 Follow `t/core/dup.t` for the driver. Derive `$dir` and `$self` from `$0`,
-invoke `forth $dir/input/$self.asm`, compare with
+invoke `forth $dir/input/$self.fth`, compare with
 `$dir/expected/$self.txt`, then call `unlink_testfiles()` and `done_testing()`.
 Use `capture_ok` for successful inputs and `capture_nok` for inputs expected to
 fail; both check the exit status and compare the entire captured output.
+
+Each test script testign one or more Forth words must have ```note "Test #S";```
+for each of the words tested, so that the test harness detects which words were
+ not tested.
 
 Preserve all original scenarios and assertions when converting tests, including
 aliases, expression ordering, diagnostics, and recovery after errors. Cases may

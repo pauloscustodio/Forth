@@ -1,0 +1,12 @@
+//-----------------------------------------------------------------------------
+// C implementation of a Forth interpreter
+// Copyright (c) Paulo Custodio, 2020-2026
+// License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
+//-----------------------------------------------------------------------------
+
+#pragma once
+
+#include "dict.h"
+
+void do_s_to_d(Word* word);
+void do_dabs(Word* word);

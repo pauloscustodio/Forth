@@ -31,6 +31,7 @@ X("", INTERPRET_NEXT, 0, do_interpret_next(word))
 X("BYE", BYE, 0, vm.running = false)
 
 // input/output
-X(".", DOT, 0, printf("%d ", pop()))
 
+#include "core.def"
+#include "double.def"
 #include "tools.def"

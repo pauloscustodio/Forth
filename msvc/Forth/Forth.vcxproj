@@ -19,20 +19,34 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\core.def" />
+    <None Include="..\..\double.def" />
     <None Include="..\..\tools.def" />
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\core.c" />
+    <ClCompile Include="..\..\double.c" />
     <ClCompile Include="..\..\dict.c" />
     <ClCompile Include="..\..\forth.c" />
+    <ClCompile Include="..\..\input.c" />
     <ClCompile Include="..\..\mem.c" />
+    <ClCompile Include="..\..\output.c" />
+    <ClCompile Include="..\..\stack.c" />
     <ClCompile Include="..\..\tools.c" />
+    <ClCompile Include="..\..\user.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\core.h" />
+    <ClInclude Include="..\..\double.h" />
     <ClInclude Include="..\..\dict.h" />
     <ClInclude Include="..\..\forth.h" />
+    <ClInclude Include="..\..\input.h" />
     <ClInclude Include="..\..\mem.h" />
+    <ClInclude Include="..\..\output.h" />
+    <ClInclude Include="..\..\stack.h" />
     <ClInclude Include="..\..\tools.h" />
+    <ClInclude Include="..\..\user.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>
