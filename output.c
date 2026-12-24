@@ -4,9 +4,9 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "core.h"
 #include "dict.h"
 #include "double.h"
+#include "math.h"
 #include "mem.h"
 #include "output.h"
 #include "stack.h"

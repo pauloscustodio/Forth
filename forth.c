@@ -4,7 +4,6 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "core.h"
 #include "dict.h"
 #include "double.h"
 #include "forth.h"

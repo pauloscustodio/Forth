@@ -6,6 +6,52 @@
 
 // name, ident, immediate, code
 
+// constants
+X("BL", BL, 0, do_bl(word))
+X("PAD", PAD, 0, push(mem_addr(user->pad)))
+X("FALSE", FALSE, 0, push(F_FALSE))
+X("TRUE", TRUE, 0, push(F_TRUE))
+
+// base conversion
+X("BASE", BASE, 0, push(mem_addr(&user->base)))
+X("DECIMAL", DECIMAL, 0, user->base = 10)
+X("HEX", HEX, 0, user->base = 16)
+
+// arithmetic
+X("+", PLUS, 0, push(pop() + pop()))
+X("*", MULT, 0, push(pop()* pop()))
+X("-", MINUS, 0, int b = pop(); push(pop() - b))
+X("/", DIV, 0, int b = pop(); push(f_div_int(pop(), b)))
+X("MOD", MOD, 0, int b = pop(); push(f_mod(pop(), b)))
+X("/MOD", DIV_MOD, 0, do_div_mod(word))
+X("*/", MULT_DIV, 0, do_mul_div(word))
+X("*/MOD", MULT_DIV_MOD, 0, do_mul_div_mod(word))
+X("FM/MOD", FM_DIV_MOD, 0, do_fm_div_mod(word))
+X("UM/MOD", UM_DIV_MOD, 0, do_um_div_mod(word))
+X("SM/REM", SM_DIV_REM, 0, do_sm_div_rem(word))
+X("M*", M_STAR, 0, do_m_star(word))
+X("M*/", M_STAR_SLASH, 0, do_m_star_slash(word))
+X("1+", ONE_PLUS, 0, push(pop() + 1))
+X("1-", ONE_MINUS, 0, push(pop() - 1))
+X("2*", TWO_MULT, 0, push(pop() * 2))
+X("2/", TWO_DIV, 0, push(f_div_int(pop(), 2)))
+X("NEGATE", NEGATE, 0, push(-pop()))
+X("S>D", S_TO_D, 0, do_s_to_d(word))
+X("UM*", UM_MULT, 0, do_um_mult(word))
+X("ABS", ABS, 0, do_abs(word))
+X("MAX", MAX, 0, do_max(word))
+X("MIN", MIN, 0, do_min(word))
+X("CHAR+", CHAR_PLUS, 0, push(pop() + 1))
+X("CHARS", CHARS, 0, push(pop() * 1))
+X("CELL+", CELL_PLUS, 0, push(pop() + CELL_SZ))
+X("CELLS", CELLS, 0, push(pop()* CELL_SZ))
+X("WITHIN", WITHIN, 0, do_within(word))
+
+
+
+
+
+
 // execution engine
 X("", DOCOL, 0, docol(word))
 //X("EXIT", EXIT, 0, do_exit(word))

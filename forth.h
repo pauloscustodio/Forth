@@ -19,6 +19,8 @@ typedef uint64_t udint;
 _Static_assert(sizeof(int) == 4, "int must be 4 bytes");
 _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 
+#define DINT_MIN INT64_MIN
+
 #define MEM_SZ      (1024*1024)
 #define STACK_CELLS 1024
 #define MAX_WORDS   1024
@@ -33,6 +35,7 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 #define BL ' '
 #define F_FALSE 0
 #define F_TRUE  -1
+#define F_BOOL(b) ((b) ? F_TRUE : F_FALSE)
 
 //-----------------------------------------------------------------------------
 // VM
