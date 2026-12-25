@@ -11,9 +11,16 @@
 char* mem_ptr(int addr);
 int mem_addr(const void* p);
 char* alloc_bot(int size);
+
+int fetch(int addr);
+void store(int addr, int n);
 void comma(int n);
 void c_comma(char c);
 int here(void);
+void set_here(int addr);
+void align(void);
+void allot(int size);
+int unused(void);
 
 void do_fetch(Word* word);
 void do_store(Word* word);

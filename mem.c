@@ -49,6 +49,16 @@ char* alloc_bot(int size) {
     return mem + start;
 }
 
+int fetch(int addr) {
+    int* ptr = (int*)mem_ptr(addr);
+    return *ptr;
+}
+
+void store(int addr, int n) {
+    int* ptr = (int*)mem_ptr(addr);
+    *ptr = n;
+}
+
 void comma(int n) {
     int* ptr = (int*)alloc_bot(CELL_SZ);
     *ptr = n;
@@ -65,6 +75,31 @@ void c_comma(char c) {
 
 int here(void) {
     return mem_bot;
+}
+
+void set_here(int addr) {
+    if (addr < 0 || addr > mem_top) {
+        die("Invalid address %d", addr);
+    }
+    mem_bot = addr;
+}
+
+void align(void) {
+    mem_bot = ALIGN(mem_bot);
+    if (mem_bot > mem_top) {
+        die("Memory overflow");
+    }
+}
+
+void allot(int size) {
+    mem_bot += size;
+    if (mem_bot > mem_top) {
+        die("Memory overflow");
+    }
+}
+
+int unused(void) {
+    return mem_top - mem_bot;
 }
 
 void do_fetch(Word* word) {

@@ -19,9 +19,6 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
-    <None Include="..\..\core.def" />
-    <None Include="..\..\double.def" />
-    <None Include="..\..\tools.def" />
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>

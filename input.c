@@ -28,7 +28,7 @@ static int wordbuf_pos = 0;         // position in word_buffer
 //-----------------------------------------------------------------------------
 // push a word to the word-buffer
 //-----------------------------------------------------------------------------
-static const char* push_word(const char* word, int len) {
+const char* push_word(const char* word, int len) {
     if (len < 0 || len > 255 || (size_t)len + 2 > BUFFER_SZ) {
         die("Word too long: %s", word);
     }
@@ -141,13 +141,18 @@ void input_push_str(const char* str) {
 //-----------------------------------------------------------------------------
 // parse the next word from the input stream, using the specified delimiter
 //-----------------------------------------------------------------------------
-const char* input_get_word(char delimiter, bool only_current) {
+const char* input_get_word(char delimiter,
+                           bool skip_leading, bool only_current,
+                           int* len
+                          ) {
+    *len = 0;
+
     while (input_p > 0) {
         InputStream* is = get_current_stream();
         InputBuffer* ib = get_current_buffer();
 
         // skip spaces
-        if (delimiter == BL &&
+        if ((delimiter == BL || skip_leading) &&
                 ib->buffer[ib->pos] && isspace((unsigned char)ib->buffer[ib->pos])) {
             while (ib->buffer[ib->pos] && isspace((unsigned char)ib->buffer[ib->pos])) {
                 ib->pos++;
@@ -159,7 +164,7 @@ const char* input_get_word(char delimiter, bool only_current) {
         if (ib->pos >= ib->size) {
             // no no more input in current buffer
             if (only_current) {
-                return push_word("", 0);
+                return ib->buffer + ib->pos;
             }
 
             if (is->fp != NULL &&
@@ -191,9 +196,9 @@ const char* input_get_word(char delimiter, bool only_current) {
             }
         }
 
-        int len = (int)(q - (ib->buffer + ib->pos));
-        const char* ret = push_word(ib->buffer + ib->pos, len);
-        ib->pos += len;
+        *len = (int)(q - (ib->buffer + ib->pos));
+        const char* ret = ib->buffer + ib->pos;
+        ib->pos += *len + 1;
         return ret;
     }
 
@@ -203,6 +208,82 @@ const char* input_get_word(char delimiter, bool only_current) {
 void do_word(Word* word) {
     (void)word;
     char delimiter = (char)pop();
-    const char* next_word = input_get_word(delimiter, true);
-    push(mem_addr(next_word - 1));  // address of counted-string
+    int len;
+    const char* next_word = input_get_word(delimiter, true, true, &len);
+    push(mem_addr(push_word(next_word, len) - 1));  // address of counted-string
+}
+
+void do_parse(Word* word) {
+    (void)word;
+    char delimiter = (char)pop();
+    int len;
+    const char* next_word = input_get_word(delimiter, true, true, &len);
+    push(mem_addr(next_word));  // address of string
+    push(len);                  // length of string
+}
+
+void do_parse_name(Word* word) {
+    (void)word;
+    int len;
+    const char* next_word = input_get_word(BL, true, true, &len);
+    push(mem_addr(next_word));  // address of string
+    push(len);                  // length of string
+}
+
+void do_char(Word* word) {
+    (void)word;
+    int len;
+    const char* next_word = input_get_word(BL, true, true, &len);
+    if (len < 1) {
+        die("CHAR requires a word");
+    }
+    push((int)next_word[0]);
+}
+
+void do_bracket_char(Word* word) {
+    do_char(word);
+    comma(xtXLITERAL);
+    comma(pop());
+}
+
+static int digit_value(char c, int base) {
+    if (c >= '0' && c <= '9') {
+        int value = c - '0';
+        if (value < base) {
+            return value;
+        }
+    }
+    else if (c >= 'A' && c <= 'Z') {
+        int value = 10 + (c - 'A');
+        if (value < base) {
+            return value;
+        }
+    }
+    else if (c >= 'a' && c <= 'z') {
+        int value = 10 + (c - 'a');
+        if (value < base) {
+            return value;
+        }
+    }
+    return -1; // invalid digit
+}
+
+void do_to_number(Word* word) {
+    (void)word;
+    int len = pop();
+    char* str = mem_ptr(pop());
+    udint value = dpop();
+    int digit;
+    while (len > 0) {
+        digit = digit_value(*str, user->base);
+        if (digit < 0) {
+            break;
+        }
+        value = value * user->base + digit;
+        str++;
+        len--;
+    }
+    dpush(value);
+    push(mem_addr(str)); // address of first unparsed character
+    push(len);           // number of unparsed characters
 }

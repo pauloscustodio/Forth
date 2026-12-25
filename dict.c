@@ -6,21 +6,42 @@
 
 #include "dict.h"
 #include "forth.h"
+#include "input.h"
 #include "mem.h"
+#include "stack.h"
 #include "tools.h"
 #include <string.h>
-
-#ifdef _MSC_VER
-#define case_compare _stricmp
-#else
-#include <strings.h>
-#define case_compare strcasecmp
-#endif
 
 #define MAX_WIDTH 80
 
 static Word* dict[MAX_WORDS];
 static int dict_p = 0;
+
+static int case_compare_n(const char* s1, const char* s2, int n) {
+    for (int i = 0; i < n; ++i) {
+        char c1 = s1[i];
+        char c2 = s2[i];
+        if (c1 == '\0' && c2 == '\0') {
+            return 0;
+        }
+        if (c1 == '\0') {
+            return -1;
+        }
+        if (c2 == '\0') {
+            return 1;
+        }
+        if (c1 >= 'A' && c1 <= 'Z') {
+            c1 += 'a' - 'A';
+        }
+        if (c2 >= 'A' && c2 <= 'Z') {
+            c2 += 'a' - 'A';
+        }
+        if (c1 != c2) {
+            return (int)(unsigned char)c1 - (int)(unsigned char)c2;
+        }
+    }
+    return 0;
+}
 
 int add_word(const char* name, bool immediate, CODE code) {
     if (dict_p >= MAX_WORDS) {
@@ -39,13 +60,70 @@ int add_word(const char* name, bool immediate, CODE code) {
     return xt;
 }
 
-int find_word(const char* name) {
+int parse_create(bool immediate, CODE code) {
+    int len;
+    const char* name = input_get_word(BL,
+                                      /*skip_leading=*/true, /*only_current=*/true, &len);
+    if (len <= 0) {
+        die("Missing word name");
+    }
+    return add_word(push_word(name, len), immediate, code);
+}
+
+int find_word(const char* name, int len) {
     for (int i = dict_p - 1; i >= 0; i--) {
-        if (case_compare(name, dict[i]->name) == 0) {
+        if ((int)strlen(dict[i]->name) == len &&
+                case_compare_n(name, dict[i]->name, len) == 0) {
             return i;
         }
     }
     return -1;
+}
+
+void do_find(Word* word) {
+    (void)word;
+    int addr = pop();
+    char* name = mem_ptr(addr) + 1;
+    int len = (unsigned char)
+              name[-1]; // length is stored in the first byte of the string
+    int xt = find_word(name, len);
+    if (xt < 0) {
+        push(addr);
+        push(0);
+    }
+    else {
+        Word* found_word = dict[xt];
+        if (found_word->immediate) {
+            push(xt);
+            push(1);
+        }
+        else {
+            push(xt);
+            push(-1);
+        }
+    }
+}
+
+void do_tick(Word* word) {
+    (void)word;
+    int len;
+    const char* name = input_get_word(BL,
+                                      /*skip_leading=*/true, /*only_current=*/true, &len);
+    if (len <= 0) {
+        die("No word found");
+    }
+    int xt = find_word(name, len);
+    if (xt < 0) {
+        die("Undefined word: %.*s", len, name);
+    }
+    push(xt);
+}
+
+void do_to_body(Word* word) {
+    (void)word;
+    int xt = pop();
+    Word* found_word = get_word(xt);
+    push(found_word->param);
 }
 
 void do_words(Word* word) {
@@ -70,4 +148,37 @@ Word* get_word(int xt) {
         die("Invalid xt %d", xt);
     }
     return dict[xt];
+}
+
+void do_marker(Word* word) {
+    (void)word;
+    int save_dict_p = dict_p;
+    int save_mem_bot = here();
+    // TODO: save word lists
+    parse_create(false, do_xmarker);
+    comma(save_dict_p);
+    comma(save_mem_bot);
+}
+
+void do_xmarker(Word* word) {
+    int* param_ptr = (int*)mem_ptr(word->param);
+    int save_dict_p = *param_ptr++;
+    int save_mem_bot = *param_ptr++;
+    dict_p = save_dict_p;
+    set_here(save_mem_bot);
+}
+
+void do_create(Word* word) {
+    (void)word;
+    parse_create(false, do_xdovar);
+}
+
+void do_variable(Word* word) {
+    (void)word;
+    parse_create(false, do_xdovar);
+    comma(0); // allocate space for variable (1 cell)
+}
+
+void do_xdovar(Word* word) {
+    push(word->param);
 }

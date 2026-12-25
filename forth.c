@@ -74,11 +74,6 @@ void do_execute(Word* word) {
     vm.has_pending_xt = true;
 }
 
-void do_lit(Word* word) {
-    (void)word;
-    push(*vm.ip++);
-}
-
 void do_branch(Word* word) {
     (void)word;
     int offset = *vm.ip++;
@@ -117,17 +112,23 @@ void do_quit(Word* word) {
 
 void do_quit_next(Word* word) {
     (void)word;
-    vm.next_word = input_get_word(BL, false);
-    if (vm.next_word == NULL) {
+    int len;
+    const char* next_word = input_get_word(BL,
+                                           /*skip_leading=*/true,
+                                           /*only_current=*/false, &len);
+    if (next_word == NULL) {
         vm.running = false;
     }
-    else if (vm.next_word[0] == '\0') {
-        vm.pending_xt = xtQUIT_NEXT;
-        vm.has_pending_xt = true;
-    }
     else {
-        vm.pending_xt = xtINTERPRET_NEXT;
-        vm.has_pending_xt = true;
+        vm.next_word = push_word(next_word, len);
+        if (vm.next_word[0] == '\0') {
+            vm.pending_xt = xtQUIT_NEXT;
+            vm.has_pending_xt = true;
+        }
+        else {
+            vm.pending_xt = xtINTERPRET_NEXT;
+            vm.has_pending_xt = true;
+        }
     }
 }
 
@@ -146,7 +147,7 @@ void do_interpret_next(Word* word) {
     }
 
     // search dictionary
-    int xt = find_word(vm.next_word);
+    int xt = find_word(vm.next_word, (int)strlen(vm.next_word));
     if (xt >= 0) {
         if (vm.compiling) {
             // compile
@@ -180,7 +181,7 @@ void do_interpret_next(Word* word) {
             vm.has_pending_xt = true;
         }
         else {
-            die("?%s", vm.next_word);
+            die("Undefined word: %s", vm.next_word);
         }
         return;
     }

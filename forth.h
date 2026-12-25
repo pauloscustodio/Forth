@@ -30,7 +30,7 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 #define PAD_SZ      256
 
 #define CELL_SZ sizeof(int)
-#define ALIGN(x) ((x + CELL_SZ - 1) & ~(CELL_SZ - 1))
+#define ALIGN(x) (((x) + CELL_SZ - 1) & ~(CELL_SZ - 1))
 
 #define BL ' '
 #define F_FALSE 0

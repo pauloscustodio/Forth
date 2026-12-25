@@ -120,14 +120,39 @@ X("2R>", TWO_R_TO, 0, dpush(rdpop()))
 X("2R@", TWO_R_FETCH, 0, dpush(rdpeek(0)))
 X("RDROP", RDROP, 0, rpop())
 
+// dictionary
+X(",", COMMA, 0, comma(pop()))
+X("C,", CCOMMA, 0, c_comma((char)pop()))
+X("HERE", HERE, 0, push(here()))
+X("FIND", FIND, 0, do_find(word))
+X(">BODY", TO_BODY, 0, do_to_body(word))
+X("ALIGN", ALIGN, 0, align())
+X("ALIGNED", ALIGNED, 0, push(ALIGN(pop())))
+X("ALLOT", ALLOT, 0, allot(pop()))
+X("UNUSED", UNUSED, 0, push(unused()))
+X("MARKER", MARKER, 0, do_marker(word))
+X("", XMARKER, 0, do_xmarker(word))
+
+// parser
+X("WORD", WORD, 0, do_word(word))
+X("PARSE", PARSE, 0, do_parse(word))
+X("PARSE-NAME", PARSE_NAME, 0, do_parse_name(word))
+
+X("CHAR", CHAR, 0, do_char(word))
+X("[CHAR]", BRACKET_CHAR, true, do_bracket_char(word))
+X(">NUMBER", TO_NUMBER, 0, do_to_number(word))
+
+
+
+
+
+
 
 
 
 // execution engine
 X("", DOCOL, 0, docol(word))
 //X("EXIT", EXIT, 0, do_exit(word))
-//X("EXECUTE", EXECUTE, 0, do_execute(word))
-X("", LIT, 0, do_lit(word))
 X("", BRANCH, 0, do_branch(word))
 X("", ZERO_BRANCH, 0, do_0branch(word))
 
@@ -144,10 +169,37 @@ X("BYE", BYE, 0, vm.running = false)
 
 // input/output
 
-#include "core.def"
-#include "double.def"
-#include "tools.def"
+// output
+X("SPACE", SPACE, 0, do_space(word))
+X("SPACES", SPACES, 0, do_spaces(word))
+X("EMIT", EMIT, 0, do_emit(word))
+X("CR", CR, 0, do_cr(word))
+X("COUNT", COUNT, 0, do_count(word))
+X("TYPE", TYPE, 0, do_type(word))
 
-X(",", COMMA, 0, comma(pop()))
-X("C,", CCOMMA, 0, c_comma((char)pop()))
-X("HERE", HERE, 0, push(here()))
+// number conversion
+X("HOLD", HOLD, 0, do_hold(word))
+X("HOLDS", HOLDS, 0, do_holds(word))
+X("SIGN", SIGN, 0, do_sign(word))
+X("#>", NUMBER_SIGN_GREATER, 0, do_number_sign_greater(word))
+X("#S", NUMBER_SIGN_S, 0, do_number_sign_s(word))
+X("#", NUMBER_SIGN, 0, do_number_sign(word))
+X("<#", LESS_NUMBER_SIGN, 0, do_less_number_sign(word))
+X(".", DOT, 0, do_dot(word))
+
+// input
+
+X("DABS", DABS, 0, do_dabs(word))
+
+X(".S", DOT_S, 0, do_dot_s(word))
+X(".RS", DOT_RS, 0, do_dot_rs(word))
+X("WORDS", WORDS, 0, do_words(word))
+
+X("'", TICK, 0, do_tick(word))
+
+X("LITERAL", LITERAL, true, comma(xtXLITERAL); comma(pop()))
+X("", XLITERAL, 0, push(*vm.ip++))
+X("EXECUTE", EXECUTE, 0, do_execute(word))
+X("CREATE", CREATE, 0, do_create(word))
+X("VARIABLE", VARIABLE, 0, do_variable(word))
+X("", XDOVAR, 0, do_xdovar(word))

@@ -20,6 +20,19 @@ struct Word {
 };
 
 int add_word(const char* name, bool immediate, CODE code);
-int find_word(const char* name);
+int parse_create(bool immediate, CODE code);
+
+// return xt, or -1 if not found
+int find_word(const char* name, int len);
+void do_find(Word* word);
+void do_tick(Word* word);
+void do_to_body(Word* word);
+
 void do_words(Word* word);
 Word* get_word(int xt);
+
+void do_marker(Word* word);
+void do_xmarker(Word* word);
+void do_create(Word* word);
+void do_variable(Word* word);
+void do_xdovar(Word* word);

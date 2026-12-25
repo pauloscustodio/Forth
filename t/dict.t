@@ -13,4 +13,63 @@ note 'Test COUNT';
 note 'Test TYPE';
 forth_ok( "HERE 2 C, 'O' C, 'K' C, COUNT TYPE", "OK" );
 
+note "Test FIND";
+note "Test COUNT";
+note "Test TYPE";
+forth_ok( "BL WORD hello   FIND .S",                       "( 16782 0 )" );
+forth_ok( "BL WORD hello   FIND DROP COUNT TYPE",          "hello" );
+forth_ok( "BL WORD dup     FIND SWAP ' dup     = SWAP .S", "( -1 -1 )" );
+forth_ok( "BL WORD literal FIND SWAP ' literal = SWAP .S", "( -1 1 )" );
+
+note "Test '";
+note "Test EXECUTE";
+forth_nok( "'",       "\nError: No word found\n" );
+forth_nok( "' hello", "\nError: Undefined word: hello\n" );
+forth_ok( "1 2 3 ' .S EXECUTE", "( 1 2 3 )" );
+
+note "Test >BODY";
+forth_ok( "CREATE x 123 , ' x >BODY @ .S", "( 123 )" );
+
+note "Test ALIGN";
+forth_ok( "HERE ALIGN HERE SWAP - .S",      "( 0 )" );
+forth_ok( "1 C, HERE ALIGN HERE SWAP - .S", "( 3 )" );
+
+note "Test ALIGNED";
+forth_ok( "0 ALIGNED .S", "( 0 )" );
+forth_ok( "1 ALIGNED .S", "( 4 )" );
+forth_ok( "2 ALIGNED .S", "( 4 )" );
+forth_ok( "3 ALIGNED .S", "( 4 )" );
+forth_ok( "4 ALIGNED .S", "( 4 )" );
+forth_ok( "5 ALIGNED .S", "( 8 )" );
+
+note "Test ALLOT";
+forth_ok( "HERE  1 ALLOT HERE SWAP - .S", "( 1 )" );
+forth_ok( "HERE -1 ALLOT HERE SWAP - .S", "( -1 )" );
+
+note "Test UNUSED";
+forth_ok( "UNUSED 1 , UNUSED - .S", "( 4 )" );
+
+note "Test CREATE";
+forth_nok( "CREATE", "\nError: Missing word name\n" );
+forth_ok( "CREATE " . ( "x" x 255 ), "" );
+forth_nok( "CREATE " . ( "x" x 256 ),
+    "\nError: Word too long: " . ( "x" x 256 ) . "\n" );
+forth_ok( "CREATE x 123 , x @ .S", "( 123 )" );
+
+note "Test MARKER";
+forth_ok( <<END, "( -1 -1 )" );
+		HERE
+		MARKER mark
+		CREATE x 1 , 2 , 3 , 4 , 5 , 6 , 7 , 8 , 9 , 10 ,
+		CREATE y 1 , 2 , 3 , 4 , 5 , 6 , 7 , 8 , 9 , 10 ,
+		CREATE z 1 , 2 , 3 , 4 , 5 , 6 , 7 , 8 , 9 , 10 ,
+		DUP HERE <> SWAP
+		mark
+		HERE =
+		.S
+END
+
+note "Test VARIABLE";
+forth_ok( "VARIABLE x  123 x !  ' x >BODY @  .S", "( 123 )" );
+
 end_test;

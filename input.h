@@ -17,10 +17,15 @@ void input_push_str(const char* str);
 
 // return address of counted-string+1, with null terminator
 // in VM-addressable memory, and length of string in ret-1
-// ret-1: length of string
-// ret..ret+len-1: string bytes
-// ret+len: null terminator
-// return NULL on end of input stream
-// if only_current is true, do not read from next input buffer
-const char* input_get_word(char delimiter, bool only_current);
+const char* push_word(const char* word, int len);
+
+const char* input_get_word(char delimiter,
+                           bool skip_leading, bool only_current,
+                           int* len);
+
 void do_word(Word* word);
+void do_parse(Word* word);
+void do_parse_name(Word* word);
+void do_char(Word* word);
+void do_bracket_char(Word* word);
+void do_to_number(Word* word);
