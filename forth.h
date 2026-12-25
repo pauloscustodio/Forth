@@ -25,7 +25,7 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 #define STACK_CELLS 1024
 #define MAX_WORDS   1024
 #define BUFFER_SZ   1024
-#define INPUT_STACK 16
+#define INPUT_STACK 64
 #define NUMBER_SZ   256
 #define PAD_SZ      256
 
@@ -41,6 +41,10 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 //-----------------------------------------------------------------------------
 // VM
 //-----------------------------------------------------------------------------
+typedef struct {
+    int* ip;
+} InterpretFrame;
+
 typedef struct VM {
     int* ip;                        // instruction pointer
 
@@ -48,6 +52,9 @@ typedef struct VM {
     bool has_pending_xt;
     int continuation[2];            // save continuations
     const char* next_word;          // next word to execute
+
+    InterpretFrame interpret_stack[INPUT_STACK];
+    int interpret_depth;
 
     bool compiling;                 // STATE
     bool running;                   // set to FALSE to stop run() loop
@@ -60,6 +67,11 @@ typedef struct VM {
     extern int xt##ident;
 #include "words.def"
 #undef X
+
+void interpret_push(InterpretFrame frame);
+InterpretFrame interpret_pop(void);
+int interpret_depth(void);
+void clear_interpret_stack(void);
 
 extern VM vm;
 

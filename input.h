@@ -13,7 +13,8 @@ void clear_input(void);
 
 void input_push_fh(FILE* fp);
 void input_push_file(const char* filename);
-void input_push_str(const char* str);
+void input_push_str(const char* str, int len);
+int get_input_depth(void);
 
 // return address of counted-string+1, with null terminator
 // in VM-addressable memory, and length of string in ret-1

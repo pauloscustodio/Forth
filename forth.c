@@ -44,6 +44,9 @@ void run(void) {
             xt = vm.pending_xt;
             vm.has_pending_xt = false;
         }
+        else if (vm.ip == NULL) {
+            break; // no context to return to
+        }
         else {
             xt = *vm.ip++;
         }
@@ -91,6 +94,29 @@ void do_0branch(Word* word) {
 //-----------------------------------------------------------------------------
 // main Forth loop
 //-----------------------------------------------------------------------------
+void interpret_push(InterpretFrame frame) {
+    if (vm.interpret_depth >= INPUT_STACK) {
+        die("Interpret stack overflow");
+    }
+
+    vm.interpret_stack[vm.interpret_depth++] = frame;
+}
+
+InterpretFrame interpret_pop(void) {
+    if (vm.interpret_depth <= 0) {
+        die("Interpret stack underflow");
+    }
+    return vm.interpret_stack[--vm.interpret_depth];
+}
+
+int interpret_depth(void) {
+    return vm.interpret_depth;
+}
+
+void clear_interpret_stack(void) {
+    vm.interpret_depth = 0;
+}
+
 void do_quit(Word* word) {
     (void)word;
 
@@ -101,11 +127,27 @@ void do_quit(Word* word) {
 
     // clear input buffers
     clear_input();
+    clear_interpret_stack();
 
     // reset STATE
     vm.compiling = false;
 
     // start QUIT_NEXT continuation
+    vm.pending_xt = xtQUIT_NEXT;
+    vm.has_pending_xt = true;
+}
+
+void do_evaluate(Word* word) {
+    (void)word;
+    int len = pop();
+    char* str = mem_ptr(pop());
+
+    // push an interpreter frame
+    InterpretFrame frame;
+    frame.ip = vm.ip;
+    interpret_push(frame);
+    input_push_str(str, len);
+
     vm.pending_xt = xtQUIT_NEXT;
     vm.has_pending_xt = true;
 }
@@ -117,6 +159,12 @@ void do_quit_next(Word* word) {
                                            /*skip_leading=*/true,
                                            /*only_current=*/false, &len);
     if (next_word == NULL) {
+        if (interpret_depth() > 0) {
+            InterpretFrame frame = interpret_pop();
+            vm.ip = frame.ip;
+            return;
+        }
+
         vm.running = false;
     }
     else {
@@ -214,7 +262,7 @@ int main(int argc, char* argv[]) {
         input_push_fh(stdin);
     }
     else if (argc > 2 && strcmp(argv[1], "-e") == 0) {
-        input_push_str(argv[2]);
+        input_push_str(argv[2], (int)strlen(argv[2]));
     }
     else {
         input_push_file(argv[1]);
@@ -225,3 +273,4 @@ int main(int argc, char* argv[]) {
     vm.has_pending_xt = true;
     run();
 }
+

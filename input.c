@@ -22,7 +22,7 @@ typedef struct InputStream {
 } InputStream;
 
 static InputStream input_stream[INPUT_STACK];  // input stack
-static int input_p = 0;             // input stack depth
+static int input_depth = 0;         // input stack depth
 
 static int wordbuf_pos = 0;         // position in word_buffer
 
@@ -49,13 +49,17 @@ const char* push_word(const char* word, int len) {
 //-----------------------------------------------------------------------------
 // push a new input stream onto the input stack
 //-----------------------------------------------------------------------------
+int get_input_depth(void) {
+    return input_depth;
+}
+
 static void alloc_buffer(void) {
-    if (input_p >= INPUT_STACK) {
+    if (input_depth >= INPUT_STACK) {
         die("Input stack overflow");
     }
-    InputStream* is = &input_stream[input_p];
-    InputBuffer* ib = &user->input_buffer[input_p];
-    input_p++;
+    InputStream* is = &input_stream[input_depth];
+    InputBuffer* ib = &user->input_buffer[input_depth];
+    input_depth++;
 
     is->fp = NULL;
     is->needs_close = false;
@@ -65,39 +69,39 @@ static void alloc_buffer(void) {
 }
 
 static void free_buffer(void) {
-    if (input_p <= 0) {
+    if (input_depth <= 0) {
         die("Input stack underflow");
     }
 
-    InputStream* is = &input_stream[input_p - 1];
+    InputStream* is = &input_stream[input_depth - 1];
     if (is->needs_close && is->fp != NULL) {
         fclose(is->fp);
     }
-    input_p--;
+    input_depth--;
 }
 
 static InputBuffer* get_current_buffer(void) {
-    if (input_p <= 0) {
+    if (input_depth <= 0) {
         die("Input stack underflow");
     }
-    return &user->input_buffer[input_p - 1];
+    return &user->input_buffer[input_depth - 1];
 }
 
 static InputStream* get_current_stream(void) {
-    if (input_p <= 0) {
+    if (input_depth <= 0) {
         die("Input stack underflow");
     }
-    return &input_stream[input_p - 1];
+    return &input_stream[input_depth - 1];
 }
 
 void clear_input(void) {
-    while (input_p > 0) {
+    while (input_depth > 0) {
         free_buffer();
     }
 }
 
 void input_push_fh(FILE* fp) {
-    if (input_p >= INPUT_STACK) {
+    if (input_depth >= INPUT_STACK) {
         die("Input stack overflow");
     }
 
@@ -108,7 +112,7 @@ void input_push_fh(FILE* fp) {
 }
 
 void input_push_file(const char* filename) {
-    if (input_p >= INPUT_STACK) {
+    if (input_depth >= INPUT_STACK) {
         die("Input stack overflow");
     }
 
@@ -123,20 +127,21 @@ void input_push_file(const char* filename) {
     is->needs_close = true;
 }
 
-void input_push_str(const char* str) {
-    if (input_p >= INPUT_STACK) {
+void input_push_str(const char* str, int len) {
+    if (input_depth >= INPUT_STACK) {
         die("Input stack overflow");
     }
 
-    if (strlen(str) + 1 > BUFFER_SZ) {
+    if (len + 1 > BUFFER_SZ) {
         die("Input buffer overflow");
     }
 
     alloc_buffer();
     InputBuffer* ib = get_current_buffer();
-    strcpy(ib->buffer, str);
+    strncpy(ib->buffer, str, len);
+    ib->buffer[len] = '\0';
     ib->pos = 0;
-    ib->size = (int)strlen(str);
+    ib->size = len;
 }
 
 // read the next line from the current input stream into the current input buffer
@@ -176,7 +181,7 @@ const char* input_get_word(char delimiter,
                           ) {
     *len = 0;
 
-    while (input_p > 0) {
+    while (input_depth > 0) {
         InputBuffer* ib = get_current_buffer();
 
         // skip spaces
@@ -311,7 +316,7 @@ void do_to_number(Word* word) {
 
 void do_to_in(Word* word) {
     (void)word;
-    if (input_p == 0) {
+    if (input_depth == 0) {
         die("Input stack underflow");
     }
     InputBuffer* ib = get_current_buffer();
@@ -320,7 +325,7 @@ void do_to_in(Word* word) {
 
 void do_nr_in(Word* word) {
     (void)word;
-    if (input_p == 0) {
+    if (input_depth == 0) {
         die("Input stack underflow");
     }
     InputBuffer* ib = get_current_buffer();
@@ -329,7 +334,7 @@ void do_nr_in(Word* word) {
 
 void do_source(Word* word) {
     (void)word;
-    if (input_p == 0) {
+    if (input_depth == 0) {
         die("Input stack underflow");
     }
     InputBuffer* ib = get_current_buffer();
@@ -339,7 +344,7 @@ void do_source(Word* word) {
 
 void do_source_id(Word* word) {
     (void)word;
-    if (input_p == 0) {
+    if (input_depth == 0) {
         die("Input stack underflow");
     }
     InputStream* is = get_current_stream();
@@ -391,7 +396,7 @@ void do_save_input(Word* word) {
     dpush(is->file_offset);
     push(ib->pos);
     push(ib->size);
-    push(input_p);
+    push(input_depth);
 }
 
 void do_restore_input(Word* word) {
@@ -406,7 +411,7 @@ void do_restore_input(Word* word) {
     dint file_offset = dpop();
 
     // if not the same input stack depth, fail
-    if (input_p_state != input_p) {
+    if (input_p_state != input_depth) {
         push(F_FALSE); // failed to restore input
         return;
     }

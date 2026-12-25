@@ -6,7 +6,7 @@ note "Test BL";
 forth_ok( "BL .S", "( 32 )" );
 
 note "Test PAD";
-forth_ok( "PAD .S", "( 17796 )" );
+forth_ok( "PAD .S", "( 67332 )" );
 
 note "Test FALSE";
 forth_ok( "FALSE .S", "( 0 )" );

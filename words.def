@@ -175,6 +175,14 @@ X("U.", U_DOT, 0, print_unsigned_number_space((unsigned int)pop()))
 X(".R", DOT_R, 0, int width = pop(); print_number(pop(), width))
 X("U.R", U_DOT_R, 0, int width = pop(); print_unsigned_number((unsigned int)pop(), width))
 
+// inner interpreter
+X("QUIT", QUIT, 0, do_quit(word))
+X("", QUIT_NEXT, 0, do_quit_next(word))
+X("", INTERPRET_NEXT, 0, do_interpret_next(word))
+X("EVALUATE", EVALUATE, 0, do_evaluate(word))
+X("EXECUTE", EXECUTE, 0, do_execute(word))
+X("EXIT", EXIT, 0, do_exit(word))
+X("BYE", BYE, 0, vm.running = false)
 
 
 #if 0
@@ -189,7 +197,6 @@ X("U.R", U_DOT_R, 0, int width = pop(); print_unsigned_number((unsigned int)pop(
 
 // execution engine
 X("", DOCOL, 0, docol(word))
-//X("EXIT", EXIT, 0, do_exit(word))
 X("", BRANCH, 0, do_branch(word))
 X("", ZERO_BRANCH, 0, do_0branch(word))
 
@@ -199,10 +206,6 @@ X("", ZERO_BRANCH, 0, do_0branch(word))
 
 
 // main loop
-X("QUIT", QUIT, 0, do_quit(word))
-X("", QUIT_NEXT, 0, do_quit_next(word))
-X("", INTERPRET_NEXT, 0, do_interpret_next(word))
-X("BYE", BYE, 0, vm.running = false)
 
 // input/output
 
@@ -221,7 +224,6 @@ X("'", TICK, 0, do_tick(word))
 
 X("LITERAL", LITERAL, true, comma(xtXLITERAL); comma(pop()))
 X("", XLITERAL, 0, push(*vm.ip++))
-X("EXECUTE", EXECUTE, 0, do_execute(word))
 X("CREATE", CREATE, 0, do_create(word))
 X("VARIABLE", VARIABLE, 0, do_variable(word))
 X("", XDOVAR, 0, do_xdovar(word))

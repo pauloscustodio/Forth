@@ -16,7 +16,7 @@ forth_ok( "HERE 2 C, 'O' C, 'K' C, COUNT TYPE", "OK" );
 note "Test FIND";
 note "Test COUNT";
 note "Test TYPE";
-forth_ok( "BL WORD hello   FIND .S",                       "( 16782 0 )" );
+forth_ok( "BL WORD hello   FIND .S",                       "( 66318 0 )" );
 forth_ok( "BL WORD hello   FIND DROP COUNT TYPE",          "hello" );
 forth_ok( "BL WORD dup     FIND SWAP ' dup     = SWAP .S", "( -1 -1 )" );
 forth_ok( "BL WORD literal FIND SWAP ' literal = SWAP .S", "( -1 1 )" );
@@ -47,7 +47,7 @@ forth_ok( "HERE  1 ALLOT HERE SWAP - .S", "( 1 )" );
 forth_ok( "HERE -1 ALLOT HERE SWAP - .S", "( -1 )" );
 
 note "Test UNUSED";
-forth_ok( "UNUSED 1 , UNUSED - .S", "( 4 )" );
+forth_ok( "UNUSED 1 , UNUSED - UNUSED .S", "( 4 974936 )" );
 
 note "Test CREATE";
 forth_nok( "CREATE", "\nError: Missing word name\n" );

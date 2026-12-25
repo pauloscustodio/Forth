@@ -10,9 +10,9 @@ forth_ok( <<'END',                    "hello" );
 		'.' WORD hello
 		COUNT TYPE
 END
-forth_ok( <<'END', "( 16783 0 )" );
+forth_ok( <<'END', "( 0 )" );
         BL WORD 
-        COUNT .S
+        COUNT NIP .S
 END
 
 note "Test PARSE";
