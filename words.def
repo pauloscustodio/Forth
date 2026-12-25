@@ -218,13 +218,13 @@ X("DOES>", DOES, F_IMMEDIATE, do_does(word))
 X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, do_xdoes_define(word))
 X("(DOES>RUN)", XDOES_RUN, F_HIDDEN, do_xdoes_run(word))
 
+X("POSTPONE", POSTPONE, F_IMMEDIATE, do_postpone(word))
 
 
 
 
 #if 0
 
-X("POSTPONE", POSTPONE, F_IMMEDIATE, f_postpone())
 #endif
 
 X("IMMEDIATE", IMMEDIATE, 0, do_immediate(word))
@@ -241,8 +241,14 @@ X("ACTION-OF", ACTION_OF, F_IMMEDIATE, f_action_of())
 X("IS", IS, F_IMMEDIATE, f_is())
 
 X("(", OPEN_PAREN, F_IMMEDIATE, f_open_paren())
-X("\\", BACKSLASH, F_IMMEDIATE, f_backslash())
-X("#!", SHEBANG, F_IMMEDIATE, f_backslash())
+
+#endif
+
+X("\\", BACKSLASH, F_IMMEDIATE, do_backslash(word))
+X("#!", SHEBANG, F_IMMEDIATE, do_backslash(word))
+
+#if 0
+
 
 #endif
 

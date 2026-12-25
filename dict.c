@@ -343,3 +343,29 @@ void do_xdoes_run(Word* word) {
     vm.ip = (int*)mem_ptr(word->does);      // jump to the DOES> code
 }
 
+void do_postpone(Word* word) {
+    (void)word;
+    int len;
+    const char* name = input_get_word(BL,
+                                      /*skip_leading=*/true, /*only_current=*/true, &len);
+    if (len <= 0) {
+        die("No word found");
+    }
+
+    int xt = find_word(name, len);
+    if (xt < 0) {
+        die("Undefined word: %.*s", len, name);
+    }
+
+    Word* found_word = get_word(xt);
+    if (found_word->immediate) {
+        // compile imediate words immediately
+        comma(xt);
+    }
+    else {
+        // make code to compile word later
+        comma(xtXLITERAL);		// xt of word in stack
+        comma(xt);
+        comma(xtCOMMA);
+    }
+}

@@ -43,3 +43,4 @@ void do_refill(Word* word);
 void do_accept(Word* word);
 void do_save_input(Word* word);
 void do_restore_input(Word* word);
+void do_backslash(Word* word);

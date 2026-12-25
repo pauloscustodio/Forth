@@ -455,3 +455,12 @@ void do_restore_input(Word* word) {
     ib->size = size;
     push(F_FALSE);
 }
+
+void do_backslash(Word* word) {
+    (void)word;
+    // TODO: skip lines in blocks
+    InputBuffer* ib = get_current_buffer();
+    while (ib->pos < ib->size && ib->buffer[ib->pos] != '\n') {
+        ib->pos++;
+    }
+}

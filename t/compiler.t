@@ -70,4 +70,34 @@ forth_nok( "1 TO missing", "\nError: Undefined word: missing\n" );
 note "Test DOES>";
 forth_ok( ": x CREATE , DOES> @ 2* ;  2 x a  a .S", "( 4 )" );
 
+note "Test \\";
+forth_ok( <<'END', "( 1 4 )" );
+		1 \ 2 3
+		4 \ 5 6
+		.S
+END
+
+forth_ok( <<'END', "( 1 4 )" );
+		: x
+		  1 \ 2 3
+		  4 \ 5 6 
+		;
+		x .S
+END
+
+note "Test #!";
+forth_ok( <<'END', "( 1 4 )" );
+		1 #! 2 3
+		4 #! 5 6
+		.S
+END
+
+forth_ok( <<'END', "( 1 4 )" );
+		: x
+		  1 #! 2 3
+		  4 #! 5 6 
+		;
+		x .S
+END
+
 end_test;
