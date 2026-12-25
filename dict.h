@@ -18,6 +18,7 @@ struct Word {
     bool hidden;
     bool smudge;
     bool assignable;
+    int does;        // xt of the DOES> code
     CODE code;
     int param;
 };
@@ -39,6 +40,7 @@ void do_to_body(Word* word);
 void do_words(Word* word);
 Word* get_word(int xt);
 Word* get_last_word(void);
+int get_last_word_xt(void);
 
 void do_marker(Word* word);
 void do_xmarker(Word* word);
@@ -53,3 +55,6 @@ void do_2value(Word* word);
 void do_xconst(Word* word);
 void do_x2const(Word* word);
 void do_to(Word* word);
+void do_does(Word* word);
+void do_xdoes_define(Word* word);
+void do_xdoes_run(Word* word);

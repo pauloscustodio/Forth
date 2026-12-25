@@ -67,4 +67,7 @@ forth_nok( "1. 2CONSTANT xx : x 2. TO xx ;",
 forth_nok( "TO",           "\nError: Missing word name\n" );
 forth_nok( "1 TO missing", "\nError: Undefined word: missing\n" );
 
+note "Test DOES>";
+forth_ok( ": x CREATE , DOES> @ 2* ;  2 x a  a .S", "( 4 )" );
+
 end_test;

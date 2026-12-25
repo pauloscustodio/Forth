@@ -206,27 +206,23 @@ X("VALUE", VALUE, 0, do_value(word))
 X("2VALUE", TWO_VALUE, 0, do_2value(word))
 //X("FVALUE", FVALUE, 0, f_fvalue())
 X("TO", TO, F_IMMEDIATE, do_to(word))
-
-#if 0
-
-
-
-#endif
-
 X("CONSTANT", CONSTANT, 0, do_constant(word))
 X("2CONSTANT", 2CONSTANT, 0, do_2constant(word))
 X("(DOCONST)", XDOCONST, F_HIDDEN, do_xconst(word))
 X("(DO2CONST)", XDO2CONST, F_HIDDEN, do_x2const(word))
 
-
 X("LITERAL", LITERAL, F_IMMEDIATE, comma(xtXLITERAL); comma(pop()))
 X("(LITERAL)", XLITERAL, F_HIDDEN, push(*vm.ip++))
 
-#if 0
+X("DOES>", DOES, F_IMMEDIATE, do_does(word))
+X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, do_xdoes_define(word))
+X("(DOES>RUN)", XDOES_RUN, F_HIDDEN, do_xdoes_run(word))
 
-X("DOES>", DOES, F_IMMEDIATE, f_does())
-X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, f_xdoes_define())
-X("(DOES>RUN)", XDOES_RUN, F_HIDDEN, f_xdoes_run(body))
+
+
+
+
+#if 0
 
 X("POSTPONE", POSTPONE, F_IMMEDIATE, f_postpone())
 #endif

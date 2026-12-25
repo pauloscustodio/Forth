@@ -173,6 +173,13 @@ Word* get_last_word(void) {
     return dict[dict_p - 1];
 }
 
+int get_last_word_xt(void) {
+    if (dict_p == 0) {
+        die("No words in dictionary");
+    }
+    return dict_p - 1;
+}
+
 void do_marker(Word* word) {
     (void)word;
     int save_dict_p = dict_p;
@@ -301,3 +308,38 @@ void do_to(Word* word) {
         die("TO requires a VALUE or 2VALUE");
     }
 }
+
+/*
+: VAR CREATE , DOES> @ ;
+10 VAR x
+x .
+*/
+
+// called while VAR is being compiled
+void do_does(Word* word) {
+    (void)word;
+    // TODO: clear locals
+    comma(xtXDOES_DEFINE);                  // set this word as having DOES>
+    // run code starts here: @ EXIT
+}
+
+// called while VAR is running, after CREATE and , have executed
+void do_xdoes_define(Word* word) {
+    (void)word;
+
+    Word* defined_word = get_last_word();
+
+    defined_word->does = mem_addr(vm.ip);   // run-time code starts here
+    defined_word->code = fXDOES_RUN;
+
+    vm.pending_xt = xtEXIT;
+    vm.has_pending_xt = true;
+}
+
+// called when x executes
+void do_xdoes_run(Word* word) {
+    push(word->param);                      // push parameter field address
+    xt_push(vm.ip);                         // enter a stack frame
+    vm.ip = (int*)mem_ptr(word->does);      // jump to the DOES> code
+}
+
