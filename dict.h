@@ -59,3 +59,5 @@ void do_does(Word* word);
 void do_xdoes_define(Word* word);
 void do_xdoes_run(Word* word);
 void do_postpone(Word* word);
+void do_compile_comma(Word* word);
+void do_bracket_compile(Word* word);

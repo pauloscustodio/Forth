@@ -219,6 +219,9 @@ X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, do_xdoes_define(word))
 X("(DOES>RUN)", XDOES_RUN, F_HIDDEN, do_xdoes_run(word))
 
 X("POSTPONE", POSTPONE, F_IMMEDIATE, do_postpone(word))
+X("IMMEDIATE", IMMEDIATE, 0, do_immediate(word))
+X("COMPILE,", COMPILE_COMMA, F_IMMEDIATE, do_compile_comma(word))
+X("[COMPILE]", BRACKET_COMPILE, F_IMMEDIATE, do_bracket_compile(word))
 
 
 
@@ -227,11 +230,8 @@ X("POSTPONE", POSTPONE, F_IMMEDIATE, do_postpone(word))
 
 #endif
 
-X("IMMEDIATE", IMMEDIATE, 0, do_immediate(word))
 
 #if 0
-X("COMPILE,", COMPILE_COMMA, F_IMMEDIATE, f_compile_comma())
-X("[COMPILE]", BRACKET_COMPILE, F_IMMEDIATE, f_bracket_compile())
 
 X("DEFER", DEFER, 0, f_defer())
 X("(DEFER)", XDEFER, F_HIDDEN, f_xdefer(body))

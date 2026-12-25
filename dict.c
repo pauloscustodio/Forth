@@ -369,3 +369,14 @@ void do_postpone(Word* word) {
         comma(xtCOMMA);
     }
 }
+
+void do_compile_comma(Word* word) {
+    (void)word;
+    comma(xtCOMMA);
+}
+
+void do_bracket_compile(Word* word) {
+    do_tick(word);
+    int xt = pop();
+    comma(xt);
+}

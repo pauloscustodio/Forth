@@ -125,4 +125,25 @@ forth_ok( <<'END', "0 ( )" );
 	.S
 END
 
+note "Test COMPILE,";
+
+# from John Hayes
+forth_ok( <<'END', "( 246 )" );
+:NONAME DUP + ; CONSTANT DUP+
+: Q DUP+ COMPILE, ; 
+: AS1 [ Q ] ;
+123 AS1 .S
+END
+
+note "Test [COMPILE]";
+diag "Skip, needs THEN";
+if (0) {
+    my $func = <<END;
+	: ENDIF [COMPILE] THEN ; IMMEDIATE  
+	: x IF 1 . ELSE 2 . ENDIF ;
+END
+    forth_ok( "$func  0 x", "2 " );
+    forth_ok( "$func -1 x", "1 " );
+}
+
 end_test;
