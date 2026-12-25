@@ -223,41 +223,41 @@ X("IMMEDIATE", IMMEDIATE, 0, do_immediate(word))
 X("COMPILE,", COMPILE_COMMA, F_IMMEDIATE, do_compile_comma(word))
 X("[COMPILE]", BRACKET_COMPILE, F_IMMEDIATE, do_bracket_compile(word))
 
-
-
-
-#if 0
-
-#endif
-
-
-#if 0
-
-X("DEFER", DEFER, 0, f_defer())
-X("(DEFER)", XDEFER, F_HIDDEN, f_xdefer(body))
-X("DEFER@", DEFER_FETCH, 0, f_defer_fetch(pop()))
-X("DEFER!", DEFER_STORE, 0, f_defer_store())
-X("ACTION-OF", ACTION_OF, F_IMMEDIATE, f_action_of())
-X("IS", IS, F_IMMEDIATE, f_is())
-
-
-#endif
+X("DEFER", DEFER, 0, do_defer(word))
+X("(DEFER)", XDEFER, F_HIDDEN, do_xdefer(word))
+X("DEFER@", DEFER_FETCH, 0, do_defer_fetch(word))
+X("DEFER!", DEFER_STORE, 0, do_defer_store(word))
+X("ACTION-OF", ACTION_OF, F_IMMEDIATE, do_action_of(word))
+X("IS", IS, F_IMMEDIATE, do_is(word))
 
 X("(", OPEN_PAREN, F_IMMEDIATE, do_open_paren(word))
 X("\\", BACKSLASH, F_IMMEDIATE, do_backslash(word))
 X("#!", SHEBANG, F_IMMEDIATE, do_backslash(word))
 
+
+
+
+
+
+
+
+
+
+
+
+
 #if 0
-
-
+// exceptions
+X("THROW", THROW, 0, f_throw())
+X("CATCH", CATCH, 0, f_catch())
 #endif
 
+X("ABORT", ABORT, 0, do_abort(word))
 
-
-
-
-
-
+#if 0
+X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE, f_abort_quote())
+X("(ABORT\")", XABORT_QUOTE, F_HIDDEN, f_xabort_quote())
+#endif
 
 // execution engine
 X("(BRANCH)", BRANCH, F_HIDDEN, do_branch(word))

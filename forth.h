@@ -39,10 +39,27 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 #define F_BOOL(b) ((b) ? F_TRUE : F_FALSE)
 #define STATE_INTERPRET 0
 #define STATE_COMPILE   1
+#define F_IMMEDIATE 1
+#define F_HIDDEN    2
 
 //-----------------------------------------------------------------------------
 // VM
 //-----------------------------------------------------------------------------
+typedef struct Word Word;
+
+typedef void (*CODE)(Word* word);
+
+struct Word {
+    const char* name;
+    bool immediate;
+    bool hidden;
+    bool smudge;
+    bool assignable;
+    int does;        // xt of the DOES> code
+    CODE code;
+    int param;
+};
+
 typedef struct {
     int* ip;
     int input_depth;
@@ -72,6 +89,45 @@ typedef struct Word Word;
     void f##ident(Word* word);
 #include "words.def"
 #undef X
+
+//-----------------------------------------------------------------------------
+// declare primitives
+//-----------------------------------------------------------------------------
+void do_find(Word* word);
+void do_tick(Word* word);
+void do_bracket_tick(Word* word);
+void do_to_body(Word* word);
+void do_marker(Word* word);
+void do_xmarker(Word* word);
+void do_create(Word* word);
+void do_variable(Word* word);
+void do_xdovar(Word* word);
+void do_buffer_colon(Word* word);
+void do_constant(Word* word);
+void do_2constant(Word* word);
+void do_value(Word* word);
+void do_2value(Word* word);
+void do_xconst(Word* word);
+void do_x2const(Word* word);
+void do_to(Word* word);
+void do_does(Word* word);
+void do_xdoes_define(Word* word);
+void do_xdoes_run(Word* word);
+void do_postpone(Word* word);
+void do_compile_comma(Word* word);
+void do_bracket_compile(Word* word);
+void do_defer(Word* word);
+void do_xdefer(Word* word);
+void do_defer_fetch(Word* word);
+void do_defer_store(Word* word);
+void do_action_of(Word* word);
+void do_is(Word* word);
+void do_abort(Word* word);
+void docol(Word* word);
+void do_exit(Word* word);
+void do_execute(Word* word);
+void do_branch(Word* word);
+void do_0branch(Word* word);
 
 void interpret_push(InterpretFrame frame);
 InterpretFrame interpret_pop(void);
