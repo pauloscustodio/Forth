@@ -8,7 +8,12 @@
 
 #include "dict.h"
 
-void do_dot(Word* word);
+void print_char(char c);
+void print_number_space(dint n);
+void print_unsigned_number_space(udint n);
+void print_number(dint n, int width);
+void print_unsigned_number(udint n, int width);
+void print_string(const char* str, int len);
 
 void do_less_number_sign(Word* word);
 void do_number_sign(Word* word);
@@ -19,9 +24,4 @@ void do_holds(Word* word);
 void do_sign(Word* word);
 
 void do_count(Word* word);
-void do_type(Word* word);
-void do_space(Word* word);
 void do_spaces(Word* word);
-void do_cr(Word* word);
-void do_bl(Word* word);
-void do_emit(Word* word);

@@ -7,7 +7,7 @@
 // name, ident, immediate, code
 
 // constants
-X("BL", BL, 0, do_bl(word))
+X("BL", BL, 0, push(BL))
 X("PAD", PAD, 0, push(mem_addr(user->pad)))
 X("FALSE", FALSE, 0, push(F_FALSE))
 X("TRUE", TRUE, 0, push(F_TRUE))
@@ -142,6 +142,43 @@ X("CHAR", CHAR, 0, do_char(word))
 X("[CHAR]", BRACKET_CHAR, true, do_bracket_char(word))
 X(">NUMBER", TO_NUMBER, 0, do_to_number(word))
 
+// input
+X(">IN", TO_IN, 0, do_to_in(word))
+X("#IN", NR_IN, 0, do_nr_in(word))
+X("SOURCE", SOURCE, 0, do_source(word))
+X("SOURCE-ID", SOURCE_ID, 0, do_source_id(word))
+X("REFILL", REFILL, 0, do_refill(word))
+X("ACCEPT", ACCEPT, 0, do_accept(word))
+X("SAVE-INPUT", SAVE_INPUT, 0, do_save_input(word))
+X("RESTORE-INPUT", RESTORE_INPUT, 0, do_restore_input(word))
+
+// output
+X("TYPE", TYPE, 0, int len = pop(); const char* str = mem_ptr(pop()); print_string(str, len))
+X("EMIT", EMIT, 0, print_char((char)pop()))
+X("CR", CR, 0, print_char(CR))
+X("SPACE", SPACE, 0, print_char(BL))
+X("SPACES", SPACES, 0, do_spaces(word))
+
+X("<#", LESS_NUMBER_SIGN, 0, do_less_number_sign(word))
+X("#", NUMBER_SIGN, 0, do_number_sign(word))
+X("#S", NUMBER_SIGN_S, 0, do_number_sign_s(word))
+X("HOLD", HOLD, 0, do_hold(word))
+X("HOLDS", HOLDS, 0, do_holds(word))
+X("SIGN", SIGN, 0, do_sign(word))
+X("#>", NUMBER_SIGN_GREATER, 0, do_number_sign_greater(word))
+
+X(".", DOT, 0, print_number_space(pop()))
+X("?", Q, 0, print_number_space(peek(0)))
+X("D.", D_DOT, 0, print_number_space(dpop()))
+X("D.R", D_DOT_R, 0, int width = pop(); print_number(dpop(), width))
+X("U.", U_DOT, 0, print_unsigned_number_space((unsigned int)pop()))
+X(".R", DOT_R, 0, int width = pop(); print_number(pop(), width))
+X("U.R", U_DOT_R, 0, int width = pop(); print_unsigned_number((unsigned int)pop(), width))
+
+
+
+#if 0
+#endif
 
 
 
@@ -170,22 +207,7 @@ X("BYE", BYE, 0, vm.running = false)
 // input/output
 
 // output
-X("SPACE", SPACE, 0, do_space(word))
-X("SPACES", SPACES, 0, do_spaces(word))
-X("EMIT", EMIT, 0, do_emit(word))
-X("CR", CR, 0, do_cr(word))
 X("COUNT", COUNT, 0, do_count(word))
-X("TYPE", TYPE, 0, do_type(word))
-
-// number conversion
-X("HOLD", HOLD, 0, do_hold(word))
-X("HOLDS", HOLDS, 0, do_holds(word))
-X("SIGN", SIGN, 0, do_sign(word))
-X("#>", NUMBER_SIGN_GREATER, 0, do_number_sign_greater(word))
-X("#S", NUMBER_SIGN_S, 0, do_number_sign_s(word))
-X("#", NUMBER_SIGN, 0, do_number_sign(word))
-X("<#", LESS_NUMBER_SIGN, 0, do_less_number_sign(word))
-X(".", DOT, 0, do_dot(word))
 
 // input
 

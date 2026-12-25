@@ -29,3 +29,12 @@ void do_parse_name(Word* word);
 void do_char(Word* word);
 void do_bracket_char(Word* word);
 void do_to_number(Word* word);
+
+void do_to_in(Word* word);
+void do_nr_in(Word* word);
+void do_source(Word* word);
+void do_source_id(Word* word);
+void do_refill(Word* word);
+void do_accept(Word* word);
+void do_save_input(Word* word);
+void do_restore_input(Word* word);

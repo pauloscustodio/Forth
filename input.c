@@ -18,6 +18,7 @@
 typedef struct InputStream {
     FILE* fp;                       // input stream, NULL for a string
     bool needs_close;               // need to close file handle at end of input
+    dint file_offset;               // file offset of last string read
 } InputStream;
 
 static InputStream input_stream[INPUT_STACK];  // input stack
@@ -138,6 +139,34 @@ void input_push_str(const char* str) {
     ib->size = (int)strlen(str);
 }
 
+// read the next line from the current input stream into the current input buffer
+static bool refill_buffer(void) {
+    InputStream* is = get_current_stream();
+    InputBuffer* ib = get_current_buffer();
+    if (is->fp == NULL) {
+        return false; // no more input or reading string
+    }
+
+    // collect file offset before reading the next line
+    if (is->fp != NULL && fileno(is->fp) > 0) { // not for stdin
+        is->file_offset = ftell(is->fp);
+    }
+
+    if (fgets(ib->buffer, BUFFER_SZ, is->fp) == NULL) {
+        ib->pos = 0;
+        ib->size = 0;
+        return false; // no more input
+    }
+
+    if (strlen(ib->buffer) == BUFFER_SZ - 1) {
+        die("Input line too long");
+    }
+
+    ib->pos = 0;
+    ib->size = (int)strlen(ib->buffer);
+    return true;
+}
+
 //-----------------------------------------------------------------------------
 // parse the next word from the input stream, using the specified delimiter
 //-----------------------------------------------------------------------------
@@ -148,7 +177,6 @@ const char* input_get_word(char delimiter,
     *len = 0;
 
     while (input_p > 0) {
-        InputStream* is = get_current_stream();
         InputBuffer* ib = get_current_buffer();
 
         // skip spaces
@@ -167,14 +195,7 @@ const char* input_get_word(char delimiter,
                 return ib->buffer + ib->pos;
             }
 
-            if (is->fp != NULL &&
-                    fgets(ib->buffer, BUFFER_SZ, is->fp)
-               ) { // got next line
-                if (strlen(ib->buffer) == BUFFER_SZ - 1) {
-                    die("Input line too long");
-                }
-                ib->pos = 0;
-                ib->size = (int)strlen(ib->buffer);
+            if (refill_buffer()) { // got next line
                 continue;
             }
 
@@ -286,4 +307,128 @@ void do_to_number(Word* word) {
     dpush(value);
     push(mem_addr(str)); // address of first unparsed character
     push(len);           // number of unparsed characters
+}
+
+void do_to_in(Word* word) {
+    (void)word;
+    if (input_p == 0) {
+        die("Input stack underflow");
+    }
+    InputBuffer* ib = get_current_buffer();
+    push(mem_addr(&ib->pos));
+}
+
+void do_nr_in(Word* word) {
+    (void)word;
+    if (input_p == 0) {
+        die("Input stack underflow");
+    }
+    InputBuffer* ib = get_current_buffer();
+    push(mem_addr(&ib->size));
+}
+
+void do_source(Word* word) {
+    (void)word;
+    if (input_p == 0) {
+        die("Input stack underflow");
+    }
+    InputBuffer* ib = get_current_buffer();
+    push(mem_addr(ib->buffer));
+    push(ib->size);
+}
+
+void do_source_id(Word* word) {
+    (void)word;
+    if (input_p == 0) {
+        die("Input stack underflow");
+    }
+    InputStream* is = get_current_stream();
+    if (is->fp == NULL) {
+        push(-1);       // string input
+    }
+    else if (is->fp == stdin) {
+        push(0);        // stdin input
+    }
+    else {
+        push(fileno(is->fp)); // file input
+    }
+}
+
+void do_refill(Word* word) {
+    (void)word;
+    if (refill_buffer()) { // got next line
+        push(F_TRUE);
+    }
+    else {
+        push(F_FALSE);      // no more input
+    }
+}
+
+void do_accept(Word* word) {
+    (void)word;
+    int max_size = pop();
+    char* buffer = mem_ptr(pop());
+    if (fgets(buffer, max_size, stdin)) {
+        int len = (int)strlen(buffer);
+        while (len > 0 &&
+                (buffer[len - 1] == '\n' || buffer[len - 1] == '\r')) {
+            buffer[len - 1] = '\0'; // remove newline
+            len--;
+        }
+        push(len);
+    }
+    else {
+        push(0); // no input
+    }
+}
+
+void do_save_input(Word* word) {
+    (void)word;
+    InputStream* is = get_current_stream();
+    InputBuffer* ib = get_current_buffer();
+
+    // push state
+    dpush(is->file_offset);
+    push(ib->pos);
+    push(ib->size);
+    push(input_p);
+}
+
+void do_restore_input(Word* word) {
+    (void)word;
+    InputStream* is = get_current_stream();
+    InputBuffer* ib = get_current_buffer();
+
+    // pop state
+    int input_p_state = pop();
+    int size = pop();
+    int pos = pop();
+    dint file_offset = dpop();
+
+    // if not the same input stack depth, fail
+    if (input_p_state != input_p) {
+        push(F_FALSE); // failed to restore input
+        return;
+    }
+
+    // restore state
+    if (is->fp != NULL && fileno(is->fp) > 0) { // not for stdin
+        if (fseek(is->fp, (long)file_offset, SEEK_SET) != 0) {
+            push(F_FALSE); // failed to seek file
+            return;
+        }
+
+        if (!refill_buffer()) {
+            push(F_FALSE); // failed to refill buffer
+            return;
+        }
+
+        push(F_TRUE); // success
+        return;
+    }
+
+    // restore buffer state
+    ib->pos = pos;
+    ib->size = size;
+    push(F_TRUE); // success
 }
