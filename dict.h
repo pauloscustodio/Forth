@@ -29,8 +29,10 @@ int parse_create(uint flags, CODE code);
 
 // return xt, or -1 if not found
 int find_word(const char* name, int len);
+
 void do_find(Word* word);
 void do_tick(Word* word);
+void do_bracket_tick(Word* word);
 void do_to_body(Word* word);
 
 void do_words(Word* word);
@@ -42,3 +44,4 @@ void do_xmarker(Word* word);
 void do_create(Word* word);
 void do_variable(Word* word);
 void do_xdovar(Word* word);
+void do_buffer_colon(Word* word);

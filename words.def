@@ -194,15 +194,16 @@ X("(DOCOL)", DOCOL, F_HIDDEN, docol(word))
 X("[", L_BRACKET, F_IMMEDIATE, user->state = STATE_INTERPRET)
 X("]", R_BRACKET, 0, user->state = STATE_COMPILE)
 
+X("'", TICK, 0, do_tick(word))
+X("[']", BRACKET_TICK, F_IMMEDIATE, do_bracket_tick(word))
+
+X("CREATE", CREATE, 0, do_create(word))
+X("VARIABLE", VARIABLE, 0, do_variable(word))
+X("BUFFER:", BUFFER_COLON, 0, do_buffer_colon(word))
+X("(DOVAR)", XDOVAR, F_HIDDEN, do_xdovar(word))
+
 #if 0
 
-X("'", TICK, 0, push(f_tick()))
-X("[']", BRACKET_TICK, F_IMMEDIATE, f_bracket_tick())
-
-X("CREATE", CREATE, 0, f_create())
-X("VARIABLE", VARIABLE, 0, f_variable())
-X("(DOVAR)", XDOVAR, F_HIDDEN, push(body))
-X("BUFFER:", BUFFER_COLON, 0, f_buffer_colon())
 
 X("VALUE", VALUE, 0, f_value())
 X("2VALUE", TWO_VALUE, 0, f_two_value())
@@ -276,11 +277,6 @@ X(".S", DOT_S, 0, do_dot_s(word))
 X(".RS", DOT_RS, 0, do_dot_rs(word))
 X("WORDS", WORDS, 0, do_words(word))
 
-X("'", TICK, 0, do_tick(word))
-
-X("CREATE", CREATE, 0, do_create(word))
-X("VARIABLE", VARIABLE, 0, do_variable(word))
-X("(DOVAR)", XDOVAR, F_HIDDEN, do_xdovar(word))
 
 // strings
 X("(S\")", XSLITERAL, F_HIDDEN, do_xsliteral(word))

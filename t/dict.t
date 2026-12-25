@@ -27,6 +27,11 @@ forth_nok( "'",       "\nError: No word found\n" );
 forth_nok( "' hello", "\nError: Undefined word: hello\n" );
 forth_ok( "1 2 3 ' .S EXECUTE", "( 1 2 3 )" );
 
+note "Test [']";
+note "Test EXECUTE";
+forth_nok( ": x ['] hello ; x", "\nError: Undefined word: hello\n" );
+forth_ok( ": x ['] .S EXECUTE ; 1 2 3 x", "( 1 2 3 )" );
+
 note "Test >BODY";
 forth_ok( "CREATE x 123 , ' x >BODY @ .S", "( 123 )" );
 
@@ -84,5 +89,13 @@ forth_ok( ": x DUP ; 1 x .S", "( 1 1 )" );
 
 note "Test :NONAME";
 forth_ok( ":NONAME 1 . ; EXECUTE .S", "1 ( )" );
+
+# do not find entries with empty names
+forth_ok( '               0 PAD C! PAD FIND NIP 0= .S', "( -1 )" );
+forth_ok( ':NONAME ; DROP 0 PAD C! PAD FIND NIP 0= .S', "( -1 )" );
+
+note "Test BUFFER:";
+forth_ok( "127 BUFFER: buf1  127 BUFFER: buf2  buf1 buf2 - ABS 127 > .S",
+    "( -1 )" );
 
 end_test;

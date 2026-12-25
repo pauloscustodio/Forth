@@ -73,6 +73,10 @@ int parse_create(uint flags, CODE code) {
 }
 
 int find_word(const char* name, int len) {
+    if (len == 0) {
+        return -1;
+    }
+
     for (int i = dict_p - 1; i >= 0; i--) {
         if (!dict[i]->smudge &&
                 !dict[i]->hidden &&
@@ -121,6 +125,12 @@ void do_tick(Word* word) {
         die("Undefined word: %.*s", len, name);
     }
     push(xt);
+}
+
+void do_bracket_tick(Word* word) {
+    do_tick(word);
+    comma(xtXLITERAL);
+    comma(pop());
 }
 
 void do_to_body(Word* word) {
@@ -192,4 +202,11 @@ void do_variable(Word* word) {
 
 void do_xdovar(Word* word) {
     push(word->param);
+}
+
+void do_buffer_colon(Word* word) {
+    (void)word;
+    int size = pop();
+    parse_create(false, do_xdovar);
+    alloc_bot(size);
 }
