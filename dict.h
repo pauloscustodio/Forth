@@ -17,6 +17,7 @@ struct Word {
     bool immediate;
     bool hidden;
     bool smudge;
+    bool assignable;
     CODE code;
     int param;
 };
@@ -45,3 +46,10 @@ void do_create(Word* word);
 void do_variable(Word* word);
 void do_xdovar(Word* word);
 void do_buffer_colon(Word* word);
+void do_constant(Word* word);
+void do_2constant(Word* word);
+void do_value(Word* word);
+void do_2value(Word* word);
+void do_xconst(Word* word);
+void do_x2const(Word* word);
+void do_to(Word* word);

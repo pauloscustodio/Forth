@@ -13,8 +13,11 @@ int mem_addr(const void* p);
 char* alloc_bot(int size);
 
 int fetch(int addr);
+dint dfetch(int addr);
 void store(int addr, int n);
+void dstore(int addr, dint n);
 void comma(int n);
+void dcomma(dint n);
 void c_comma(char c);
 char* str_comma(const char* str, int len);
 

@@ -37,4 +37,34 @@ END
 note "Test IMMEDIATE";
 forth_ok( ": x 33 EMIT ; IMMEDIATE : y x ;", "!" );
 
+note "Test VALUE";
+note "Test TO";
+forth_ok( "10 VALUE ten .S ten .S",                    "( )( 10 )" );
+forth_ok( "10 VALUE ten      20 TO ten     .S ten .S", "( )( 20 )" );
+forth_ok( "10 VALUE ten  : x 20 TO ten ; x .S ten .S", "( )( 20 )" );
+forth_nok( "10 CONSTANT ten 20 TO ten",
+    "\nError: TO requires a VALUE or 2VALUE\n" );
+forth_nok(
+    "10 CONSTANT ten : x 20 TO ten ;",
+    "\nError: TO requires a VALUE or 2VALUE\n"
+);
+
+note "Test 2VALUE";
+note "Test TO";
+forth_ok( "HEX 123456712345678. 2VALUE xx .S xx .S",
+    "( )( 305419896 19088743 )" );
+forth_ok( "HEX 123456712345678. 2VALUE xx 1111111122222222. TO xx .S xx .S",
+    "( )( 572662306 286331153 )" );
+forth_ok(
+    "HEX 123456712345678. 2VALUE xx : x 1111111122222222. TO xx ; x .S xx .S",
+    "( )( 572662306 286331153 )" );
+forth_ok( "-1. 2VALUE xx : set TO xx ; 123 0. set xx .S -1. TO xx xx .S",
+    "( 123 0 0 )( 123 0 0 -1 -1 )" );
+forth_nok( "1. 2CONSTANT xx 2. TO xx",
+    "\nError: TO requires a VALUE or 2VALUE\n" );
+forth_nok( "1. 2CONSTANT xx : x 2. TO xx ;",
+    "\nError: TO requires a VALUE or 2VALUE\n" );
+forth_nok( "TO",           "\nError: Missing word name\n" );
+forth_nok( "1 TO missing", "\nError: Undefined word: missing\n" );
+
 end_test;

@@ -202,18 +202,22 @@ X("VARIABLE", VARIABLE, 0, do_variable(word))
 X("BUFFER:", BUFFER_COLON, 0, do_buffer_colon(word))
 X("(DOVAR)", XDOVAR, F_HIDDEN, do_xdovar(word))
 
+X("VALUE", VALUE, 0, do_value(word))
+X("2VALUE", TWO_VALUE, 0, do_2value(word))
+//X("FVALUE", FVALUE, 0, f_fvalue())
+X("TO", TO, F_IMMEDIATE, do_to(word))
+
 #if 0
 
 
-X("VALUE", VALUE, 0, f_value())
-X("2VALUE", TWO_VALUE, 0, f_two_value())
-X("FVALUE", FVALUE, 0, f_fvalue())
-X("TO", TO, F_IMMEDIATE, f_to())
-
-X("CONSTANT", CONSTANT, 0, f_constant())
-X("(DOCONST)", XDOCONST, F_HIDDEN, push(fetch(body)))
 
 #endif
+
+X("CONSTANT", CONSTANT, 0, do_constant(word))
+X("2CONSTANT", 2CONSTANT, 0, do_2constant(word))
+X("(DOCONST)", XDOCONST, F_HIDDEN, do_xconst(word))
+X("(DO2CONST)", XDO2CONST, F_HIDDEN, do_x2const(word))
+
 
 X("LITERAL", LITERAL, F_IMMEDIATE, comma(xtXLITERAL); comma(pop()))
 X("(LITERAL)", XLITERAL, F_HIDDEN, push(*vm.ip++))

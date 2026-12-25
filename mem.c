@@ -54,14 +54,28 @@ int fetch(int addr) {
     return *ptr;
 }
 
+dint dfetch(int addr) {
+    dint value;
+    memcpy(&value, mem_ptr(addr), sizeof(value));
+    return value;
+}
+
 void store(int addr, int n) {
     int* ptr = (int*)mem_ptr(addr);
     *ptr = n;
 }
 
+void dstore(int addr, dint n) {
+    memcpy(mem_ptr(addr), &n, sizeof(n));
+}
+
 void comma(int n) {
     int* ptr = (int*)alloc_bot(CELL_SZ);
     *ptr = n;
+}
+
+void dcomma(dint n) {
+    dstore(mem_addr(alloc_bot(sizeof(dint))), n);
 }
 
 void c_comma(char c) {
@@ -151,15 +165,13 @@ void do_two_store(Word* word) {
     (void)word;
     int addr = pop();
     dint value = dpop();
-    dint* ptr = (dint*)mem_ptr(addr);
-    *ptr = value;
+    dstore(addr, value);
 }
 
 void do_two_fetch(Word* word) {
     (void)word;
     int addr = pop();
-    dint* ptr = (dint*)mem_ptr(addr);
-    dpush(*ptr);
+    dpush(dfetch(addr));
 }
 
 void do_fill(Word* word) {

@@ -74,6 +74,13 @@ forth_ok( <<END, "( -1 -1 )" );
 		.S
 END
 
+note "Test CONSTANT";
+forth_ok( "123 CONSTANT x  x  .S", "( 123 )" );
+
+note "Test 2CONSTANT";
+forth_ok( "1. .S 2CONSTANT xx .S xx .S",  "( 1 0 )( )( 1 0 )" );
+forth_ok( "-1. .S 2CONSTANT xx .S xx .S", "( -1 -1 )( )( -1 -1 )" );
+
 note "Test VARIABLE";
 forth_ok( "VARIABLE x  123 x !  ' x >BODY @  .S", "( 123 )" );
 

@@ -10,6 +10,7 @@
 #include "mem.h"
 #include "stack.h"
 #include "tools.h"
+#include "user.h"
 #include <string.h>
 
 #define MAX_WIDTH 80
@@ -57,6 +58,7 @@ int add_word(const char* name, uint flags, CODE code) {
     word->immediate = (flags & F_IMMEDIATE) != 0;
     word->hidden = (flags & F_HIDDEN) != 0;
     word->smudge = false;
+    word->assignable = false;
     word->code = code;
     word->param = here();               // point at start of parameter field
     return xt;
@@ -209,4 +211,93 @@ void do_buffer_colon(Word* word) {
     int size = pop();
     parse_create(false, do_xdovar);
     alloc_bot(size);
+}
+
+static void create_constant(CODE code) {
+    int value = pop();
+    parse_create(false, code);
+    comma(value);
+}
+
+static void create_2constant(CODE code) {
+    dint value = dpop();
+    parse_create(false, code);
+    dcomma(value);
+}
+
+void do_constant(Word* word) {
+    (void)word;
+    create_constant(do_xconst);
+}
+
+void do_2constant(Word* word) {
+    (void)word;
+    create_2constant(do_x2const);
+}
+
+void do_value(Word* word) {
+    (void)word;
+    create_constant(do_xconst);
+    get_last_word()->assignable = true;
+}
+
+void do_2value(Word* word) {
+    (void)word;
+    create_2constant(do_x2const);
+    get_last_word()->assignable = true;
+}
+
+void do_xconst(Word* word) {
+    push(fetch(word->param));
+}
+
+void do_x2const(Word* word) {
+    dpush(dfetch(word->param));
+}
+
+void do_to(Word* word) {
+    (void)word;
+    int len;
+    const char* name = input_get_word(BL,
+                                      /*skip_leading=*/true, /*only_current=*/true, &len);
+    if (len <= 0) {
+        die("Missing word name");
+    }
+
+    // TODO: search locals
+
+    int xt = find_word(name, len);
+    if (xt < 0) {
+        die("Undefined word: %.*s", len, name);
+    }
+
+    Word* found_word = get_word(xt);
+    if (!found_word->assignable) {
+        die("TO requires a VALUE or 2VALUE");
+    }
+    if (found_word->code == do_xconst) {
+        // single cell value
+        if (user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(found_word->param);
+            comma(xtSTORE);
+        }
+        else {
+            store(found_word->param, pop());
+        }
+    }
+    else if (found_word->code == do_x2const) {
+        // double cell value
+        if (user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(found_word->param);
+            comma(xtTWO_STORE);
+        }
+        else {
+            dstore(found_word->param, dpop());
+        }
+    }
+    else {
+        die("TO requires a VALUE or 2VALUE");
+    }
 }
