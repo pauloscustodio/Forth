@@ -53,7 +53,7 @@ build:
 
 all: README.md
 
-README.md: $(TARGET_EXE)
+README.md: $(TARGET_EXE) t/update_words.pl
 	perl -S t/update_words.pl
 	dos2unix README.md
 

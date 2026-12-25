@@ -12,7 +12,7 @@ use Text::Wrap;
 $Text::Wrap::columns = 76;
 
 # get implemented words
-my $words = `forth -e words`;
+my $words = `./forth -e words`;
 my @words = sort split ' ', $words;
 my %words;
 $words{$_} = 1 for @words;
