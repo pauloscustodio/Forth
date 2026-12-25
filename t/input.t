@@ -14,11 +14,11 @@ forth_ok( "1 2 3 100 >IN ! .S", "" );
 
 note "Test SOURCE-ID";
 capture_ok( "echo SOURCE-ID .S | forth", "( 0 )" );
-capture_ok( "forth -e 'SOURCE-ID .S'",   "( -1 )" );
+capture_ok( 'forth -e "SOURCE-ID .S"',   "( -1 )" );
 forth_ok( "SOURCE-ID .S", "( 3 )" ); # 0=stdin, 1=stdout, 2=stderr, 3=first file
 
 note "Test REFILL";
-capture_ok( "forth -e 'REFILL .S'", "( 0 )" );
+capture_ok( 'forth -e "REFILL .S"', "( 0 )" );
 forth_ok( "REFILL .S", "" );
 forth_ok( <<'END',     "( 1 2 3 )" );
     1 2 3
