@@ -37,12 +37,15 @@ _Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 #define F_FALSE 0
 #define F_TRUE  -1
 #define F_BOOL(b) ((b) ? F_TRUE : F_FALSE)
+#define STATE_INTERPRET 0
+#define STATE_COMPILE   1
 
 //-----------------------------------------------------------------------------
 // VM
 //-----------------------------------------------------------------------------
 typedef struct {
     int* ip;
+    int input_depth;
 } InterpretFrame;
 
 typedef struct VM {
@@ -56,15 +59,17 @@ typedef struct VM {
     InterpretFrame interpret_stack[INPUT_STACK];
     int interpret_depth;
 
-    bool compiling;                 // STATE
     bool running;                   // set to FALSE to stop run() loop
+    bool trace;                     // set to TRUE to trace execution
 } VM;
 
 //-----------------------------------------------------------------------------
-// declare xtWORDS
+// declare xtWORDS and their functions
 //-----------------------------------------------------------------------------
-#define X(name, ident, immediate, code) \
-    extern int xt##ident;
+typedef struct Word Word;
+#define X(name, ident, flags, code) \
+    extern int xt##ident; \
+    void f##ident(Word* word);
 #include "words.def"
 #undef X
 

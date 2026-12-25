@@ -20,6 +20,10 @@ static int rp = 0;
 static int* xt_stack[STACK_CELLS];
 static int xt_p = 0;
 
+// control stack
+static int cs_stack[STACK_CELLS];
+static int cs_p = 0;
+
 //-----------------------------------------------------------------------------
 void push(int n) {
     if (sp >= STACK_CELLS) {
@@ -177,6 +181,36 @@ int xt_stack_depth(void) {
 
 void clear_xt_stack(void) {
     xt_p = 0;
+}
+
+//-----------------------------------------------------------------------------
+void cs_push(int n) {
+    if (cs_p >= STACK_CELLS) {
+        die("Stack overflow");
+    }
+    cs_stack[cs_p++] = n;
+}
+
+int cs_pop(void) {
+    if (cs_p <= 0) {
+        die("Stack underflow");
+    }
+    return cs_stack[--cs_p];
+}
+
+int cs_peek(int depth) {
+    if (depth < 0 || depth >= cs_p) {
+        die("Stack underflow");
+    }
+    return cs_stack[cs_p - depth - 1];
+}
+
+int cs_stack_depth(void) {
+    return cs_p;
+}
+
+void clear_cs_stack(void) {
+    cs_p = 0;
 }
 
 //-----------------------------------------------------------------------------

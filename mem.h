@@ -16,6 +16,8 @@ int fetch(int addr);
 void store(int addr, int n);
 void comma(int n);
 void c_comma(char c);
+char* str_comma(const char* str, int len);
+
 int here(void);
 void set_here(int addr);
 void align(void);

@@ -38,5 +38,11 @@ int* xt_peek(int depth);
 int xt_stack_depth(void);
 void clear_xt_stack(void);
 
+void cs_push(int n);
+int cs_pop(void);
+int cs_peek(int depth);
+int cs_stack_depth(void);
+void clear_cs_stack(void);
+
 void do_dot_s(Word* word);
 void do_dot_rs(Word* word);

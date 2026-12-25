@@ -63,12 +63,13 @@ static void alloc_buffer(void) {
 
     is->fp = NULL;
     is->needs_close = false;
+    is->file_offset = 0;
     ib->buffer[0] = '\0';
     ib->size = 0;
     ib->pos = 0;
 }
 
-static void free_buffer(void) {
+void input_pop(void) {
     if (input_depth <= 0) {
         die("Input stack underflow");
     }
@@ -96,7 +97,7 @@ static InputStream* get_current_stream(void) {
 
 void clear_input(void) {
     while (input_depth > 0) {
-        free_buffer();
+        input_pop();
     }
 }
 
@@ -145,7 +146,7 @@ void input_push_str(const char* str, int len) {
 }
 
 // read the next line from the current input stream into the current input buffer
-static bool refill_buffer(void) {
+bool refill_buffer(void) {
     InputStream* is = get_current_stream();
     InputBuffer* ib = get_current_buffer();
     if (is->fp == NULL) {
@@ -175,10 +176,9 @@ static bool refill_buffer(void) {
 //-----------------------------------------------------------------------------
 // parse the next word from the input stream, using the specified delimiter
 //-----------------------------------------------------------------------------
-const char* input_get_word(char delimiter,
-                           bool skip_leading, bool only_current,
-                           int* len
-                          ) {
+static const char* input_get_word_impl(char delimiter,
+                                       bool skip_leading, bool only_current,
+                                       int min_depth, int* len) {
     *len = 0;
 
     while (input_depth > 0) {
@@ -204,8 +204,12 @@ const char* input_get_word(char delimiter,
                 continue;
             }
 
+            if (input_depth <= min_depth) {
+                return NULL;
+            }
+
             // no more input in current stream, pop it
-            free_buffer();
+            input_pop();
             continue;
         }
 
@@ -224,11 +228,24 @@ const char* input_get_word(char delimiter,
 
         *len = (int)(q - (ib->buffer + ib->pos));
         const char* ret = ib->buffer + ib->pos;
-        ib->pos += *len + 1;
+        ib->pos += *len;
+        if (ib->pos < ib->size) {
+            ib->pos++;
+        }
         return ret;
     }
 
     return NULL; // no more input
+}
+
+const char* input_get_word(char delimiter, bool skip_leading, bool only_current,
+                           int* len) {
+    return input_get_word_impl(delimiter, skip_leading, only_current, 0, len);
+}
+
+const char* input_get_word_to_depth(char delimiter, bool skip_leading,
+                                    int min_depth, int* len) {
+    return input_get_word_impl(delimiter, skip_leading, false, min_depth, len);
 }
 
 void do_word(Word* word) {
@@ -397,43 +414,44 @@ void do_save_input(Word* word) {
     push(ib->pos);
     push(ib->size);
     push(input_depth);
+    push(5);
 }
 
 void do_restore_input(Word* word) {
     (void)word;
-    InputStream* is = get_current_stream();
-    InputBuffer* ib = get_current_buffer();
+    int count = pop();
+    if (count < 0 || count > stack_depth()) {
+        die("Invalid RESTORE-INPUT state");
+    }
+    if (count != 5) {
+        while (count-- > 0) {
+            (void)pop();
+        }
+        push(F_TRUE);
+        return;
+    }
 
-    // pop state
     int input_p_state = pop();
     int size = pop();
     int pos = pop();
     dint file_offset = dpop();
 
-    // if not the same input stack depth, fail
-    if (input_p_state != input_depth) {
-        push(F_FALSE); // failed to restore input
+    if (input_p_state != input_depth || input_depth == 0) {
+        push(F_TRUE);
         return;
     }
 
-    // restore state
+    InputStream* is = get_current_stream();
+    InputBuffer* ib = get_current_buffer();
     if (is->fp != NULL && fileno(is->fp) > 0) { // not for stdin
-        if (fseek(is->fp, (long)file_offset, SEEK_SET) != 0) {
-            push(F_FALSE); // failed to seek file
+        if (fseek(is->fp, (long)file_offset, SEEK_SET) != 0 ||
+                !refill_buffer()) {
+            push(F_TRUE);
             return;
         }
-
-        if (!refill_buffer()) {
-            push(F_FALSE); // failed to refill buffer
-            return;
-        }
-
-        push(F_TRUE); // success
-        return;
     }
 
-    // restore buffer state
     ib->pos = pos;
     ib->size = size;
-    push(F_TRUE); // success
+    push(F_FALSE);
 }

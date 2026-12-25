@@ -15,12 +15,17 @@ typedef void (*CODE)(Word* word);
 struct Word {
     const char* name;
     bool immediate;
+    bool hidden;
+    bool smudge;
     CODE code;
     int param;
 };
 
-int add_word(const char* name, bool immediate, CODE code);
-int parse_create(bool immediate, CODE code);
+#define F_IMMEDIATE 1
+#define F_HIDDEN    2
+
+int add_word(const char* name, uint flags, CODE code);
+int parse_create(uint flags, CODE code);
 
 // return xt, or -1 if not found
 int find_word(const char* name, int len);
@@ -30,6 +35,7 @@ void do_to_body(Word* word);
 
 void do_words(Word* word);
 Word* get_word(int xt);
+Word* get_last_word(void);
 
 void do_marker(Word* word);
 void do_xmarker(Word* word);

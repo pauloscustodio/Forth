@@ -4,6 +4,7 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
+#include "control.h"
 #include "dict.h"
 #include "double.h"
 #include "forth.h"
@@ -12,9 +13,9 @@
 #include "mem.h"
 #include "output.h"
 #include "stack.h"
+#include "strings.h"
 #include "tools.h"
 #include "user.h"
-#include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,7 +29,7 @@ VM vm;
 //-----------------------------------------------------------------------------
 // define xtWORDS
 //-----------------------------------------------------------------------------
-#define X(name, ident, immediate, code) \
+#define X(name, ident, flags, code) \
     int xt##ident;
 #include "words.def"
 #undef X
@@ -52,6 +53,11 @@ void run(void) {
         }
 
         Word* word = get_word(xt);
+        if (vm.trace) {
+            do_dot_s(word);
+            printf(" %s\n", word->name);
+        }
+
         word->code(word);
     }
 }
@@ -124,13 +130,14 @@ void do_quit(Word* word) {
     clear_stack();
     clear_rstack();
     clear_xt_stack();
+    clear_cs_stack();
 
     // clear input buffers
     clear_input();
     clear_interpret_stack();
 
     // reset STATE
-    vm.compiling = false;
+    user->state = STATE_INTERPRET;
 
     // start QUIT_NEXT continuation
     vm.pending_xt = xtQUIT_NEXT;
@@ -145,6 +152,7 @@ void do_evaluate(Word* word) {
     // push an interpreter frame
     InterpretFrame frame;
     frame.ip = vm.ip;
+    frame.input_depth = get_input_depth() + 1;
     interpret_push(frame);
     input_push_str(str, len);
 
@@ -155,11 +163,13 @@ void do_evaluate(Word* word) {
 void do_quit_next(Word* word) {
     (void)word;
     int len;
-    const char* next_word = input_get_word(BL,
-                                           /*skip_leading=*/true,
-                                           /*only_current=*/false, &len);
+    int min_depth = interpret_depth() > 0
+                    ? vm.interpret_stack[interpret_depth() - 1].input_depth : 0;
+    const char* next_word = input_get_word_to_depth(BL,
+                            /*skip_leading=*/true, min_depth, &len);
     if (next_word == NULL) {
         if (interpret_depth() > 0) {
+            input_pop();
             InterpretFrame frame = interpret_pop();
             vm.ip = frame.ip;
             return;
@@ -197,7 +207,8 @@ void do_interpret_next(Word* word) {
     // search dictionary
     int xt = find_word(vm.next_word, (int)strlen(vm.next_word));
     if (xt >= 0) {
-        if (vm.compiling) {
+        Word* found_word = get_word(xt);
+        if (user->state == STATE_COMPILE && !found_word->immediate) {
             // compile
             comma(xt);
             vm.pending_xt = xtQUIT_NEXT;
@@ -218,13 +229,27 @@ void do_interpret_next(Word* word) {
         udint value = strtoull(vm.next_word, &end, user->base);
         if (end[0] == '.' && end[1] == '\0') {
             // double number
-            dpush(value);
+            if (user->state == STATE_COMPILE) {
+                comma(xtXLITERAL);
+                comma(value & 0xFFFFFFFF);
+                comma(xtXLITERAL);
+                comma(value >> 32);
+            }
+            else {
+                dpush(value);
+            }
             vm.pending_xt = xtQUIT_NEXT;
             vm.has_pending_xt = true;
         }
         else if (end[0] == '\0') {
             // single number
-            push((int)value);
+            if (user->state == STATE_COMPILE) {
+                comma(xtXLITERAL);
+                comma(value & 0xFFFFFFFF);
+            }
+            else {
+                push((int)value);
+            }
             vm.pending_xt = xtQUIT_NEXT;
             vm.has_pending_xt = true;
         }
@@ -238,7 +263,7 @@ void do_interpret_next(Word* word) {
 //-----------------------------------------------------------------------------
 // define fWORDS
 //-----------------------------------------------------------------------------
-#define X(name, ident, immediate, code) \
+#define X(name, ident, flags, code) \
     void f##ident(Word* word) { (void)word; code; }
 #include "words.def"
 #undef X
@@ -252,20 +277,32 @@ int main(int argc, char* argv[]) {
     user_init();
 
     // create dictionary
-#define X(name, ident, immediate, code) \
-    xt##ident = add_word(name, immediate, f##ident);
+#define X(name, ident, flags, code) \
+    xt##ident = add_word(name, flags, f##ident);
 #include "words.def"
 #undef X
 
     // init input
-    if (argc < 2) {
+    argc--;
+    argv++;
+    if (argc > 0 && strcmp(argv[0], "-t") == 0) {
+        vm.trace = true;
+        argc--;
+        argv++;
+    }
+
+    if (argc >= 2 && strcmp(argv[0], "-e") == 0) {
+        input_push_str(argv[1], (int)strlen(argv[1]));
+        argc -= 2;
+        argv += 2;
+    }
+    else if (argc > 0) {
+        input_push_file(argv[0]);
+        argc--;
+        argv++;
+    }
+    else  {
         input_push_fh(stdin);
-    }
-    else if (argc > 2 && strcmp(argv[1], "-e") == 0) {
-        input_push_str(argv[2], (int)strlen(argv[2]));
-    }
-    else {
-        input_push_file(argv[1]);
     }
 
     // execute QUIT

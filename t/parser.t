@@ -35,8 +35,8 @@ forth_ok( "PARSE-NAME  abc TYPE '!' EMIT PARSE-NAME def TYPE .S",
 note "Test CHAR";
 forth_ok( "CHAR ! .S", "( 33 )" );
 
-#note "Test ##[CHAR]";
-#forth_ok( ": x [CHAR] ! ; x .S", "( 33 )" );
+note "Test [CHAR]";
+forth_ok( ": x [CHAR] ! ; x .S", "( 33 )" );
 
 note "Test >NUMBER";
 note "Test BASE";

@@ -73,6 +73,13 @@ void c_comma(char c) {
     mem_bot++;
 }
 
+char* str_comma(const char* str, int len) {
+    char* alloc_ptr = alloc_bot(len + 1);
+    memcpy(alloc_ptr, str, len);
+    alloc_ptr[len] = '\0'; // null terminator
+    return alloc_ptr;
+}
+
 int here(void) {
     return mem_bot;
 }

@@ -16,7 +16,8 @@ typedef struct InputBuffer {
 } InputBuffer;
 
 typedef struct User {
-    int base;
+    int base;                               // BASE
+    int state;                              // STATE
     char numbuf[NUMBER_SZ];                 // buffer for number conversion
     InputBuffer input_buffer[INPUT_STACK];  // stack of input buffers
     char word_buffer[BUFFER_SZ];            // buffer to collect words from input

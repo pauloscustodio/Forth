@@ -16,7 +16,7 @@ forth_ok( "HERE 2 C, 'O' C, 'K' C, COUNT TYPE", "OK" );
 note "Test FIND";
 note "Test COUNT";
 note "Test TYPE";
-forth_ok( "BL WORD hello   FIND .S",                       "( 66318 0 )" );
+forth_ok( "BL WORD hello   FIND NIP .S",                   "( 0 )" );
 forth_ok( "BL WORD hello   FIND DROP COUNT TYPE",          "hello" );
 forth_ok( "BL WORD dup     FIND SWAP ' dup     = SWAP .S", "( -1 -1 )" );
 forth_ok( "BL WORD literal FIND SWAP ' literal = SWAP .S", "( -1 1 )" );
@@ -47,7 +47,7 @@ forth_ok( "HERE  1 ALLOT HERE SWAP - .S", "( 1 )" );
 forth_ok( "HERE -1 ALLOT HERE SWAP - .S", "( -1 )" );
 
 note "Test UNUSED";
-forth_ok( "UNUSED 1 , UNUSED - UNUSED .S", "( 4 974936 )" );
+forth_ok( "UNUSED 1 , UNUSED - .S", "( 4 )" );
 
 note "Test CREATE";
 forth_nok( "CREATE", "\nError: Missing word name\n" );
@@ -71,5 +71,18 @@ END
 
 note "Test VARIABLE";
 forth_ok( "VARIABLE x  123 x !  ' x >BODY @  .S", "( 123 )" );
+
+note "Test :";
+note "Test ;";
+forth_nok( ":", "\nError: Missing word name\n" );
+forth_ok( ": " . ( "x" x 255 ) . " ;", "" );
+forth_nok( ": " . ( "x" x 256 ),
+    "\nError: Word too long: " . ( "x" x 256 ) . "\n" );
+forth_nok( ": x [ :", "\nError: Compiler nesting\n" );
+forth_nok( ";",       "\nError: Compiler nesting\n" );
+forth_ok( ": x DUP ; 1 x .S", "( 1 1 )" );
+
+note "Test :NONAME";
+forth_ok( ":NONAME 1 . ; EXECUTE .S", "1 ( )" );
 
 end_test;

@@ -28,9 +28,27 @@ END
 note "Test ACCEPT";
 capture_ok( 'echo hello | forth -e "PAD 255 ACCEPT PAD SWAP TYPE"', "hello" );
 
-note "Test ##SAVE-INPUT";
-note "Test ##RESTORE-INPUT";
-##forth_ok( ': x SAVE-INPUT S" .S" EVALUATE RESTORE-INPUT ; x .S', "( )( 0 )" );
-##forth_ok( 'RESTORE-INPUT .S',                                    "( -1 )" );
+note "Test SAVE-INPUT";
+note "Test RESTORE-INPUT";
+forth_ok( ': x SAVE-INPUT S" .S" EVALUATE RESTORE-INPUT ; x .S',
+    '( 0 0 49 51 1 5 )( 0 )' );
+forth_ok( ': x SAVE-INPUT S" 123" EVALUATE DROP RESTORE-INPUT ; x .S',
+    '( 0 )' );
+forth_ok( '0 RESTORE-INPUT .S',                               '( -1 )' );
+forth_ok( ': x SAVE-INPUT S" RESTORE-INPUT" EVALUATE ; x .S', '( -1 )' );
+forth_ok( <<'END',                                            '( 0 )( 0 42 )' );
+: x SAVE-INPUT REFILL DROP RESTORE-INPUT ; x .S
+42 .S
+END
+
+note "Test EVALUATE";
+forth_ok( ': x S" 1" EVALUATE 2 ; x 3 .S', '( 1 2 3 )' );
+forth_ok( ': x S" " EVALUATE 2 ; x 3 .S',  '( 2 3 )' );
+forth_ok(
+    ': inner S" 1" EVALUATE 2 ; : outer S" inner 3" EVALUATE 4 ; outer 5 .S',
+    '( 1 2 3 4 5 )' );
+forth_ok(
+    ': x SAVE-INPUT S" 1" EVALUATE DROP RESTORE-INPUT ; S" x" EVALUATE .S',
+    '( 0 )' );
 
 end_test;

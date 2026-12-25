@@ -43,36 +43,40 @@ static int case_compare_n(const char* s1, const char* s2, int n) {
     return 0;
 }
 
-int add_word(const char* name, bool immediate, CODE code) {
+int add_word(const char* name, uint flags, CODE code) {
     if (dict_p >= MAX_WORDS) {
         die("Dictionary overflow");
     }
     int xt = dict_p++;                  // new slot in dict[]
     int name_size = (int)strlen(name) + 1;  // include null terminator
     char* alloc_name = alloc_bot(name_size);
-    strcpy(alloc_name, name);
+    memcpy(alloc_name, name, name_size);
     Word* word = (Word*)alloc_bot(sizeof(Word));
     dict[xt] = word;                    // fill slot
     word->name = alloc_name;
-    word->immediate = immediate;
+    word->immediate = (flags & F_IMMEDIATE) != 0;
+    word->hidden = (flags & F_HIDDEN) != 0;
+    word->smudge = false;
     word->code = code;
     word->param = here();               // point at start of parameter field
     return xt;
 }
 
-int parse_create(bool immediate, CODE code) {
+int parse_create(uint flags, CODE code) {
     int len;
     const char* name = input_get_word(BL,
                                       /*skip_leading=*/true, /*only_current=*/true, &len);
     if (len <= 0) {
         die("Missing word name");
     }
-    return add_word(push_word(name, len), immediate, code);
+    return add_word(push_word(name, len), flags, code);
 }
 
 int find_word(const char* name, int len) {
     for (int i = dict_p - 1; i >= 0; i--) {
-        if ((int)strlen(dict[i]->name) == len &&
+        if (!dict[i]->smudge &&
+                !dict[i]->hidden &&
+                (int)strlen(dict[i]->name) == len &&
                 case_compare_n(name, dict[i]->name, len) == 0) {
             return i;
         }
@@ -130,7 +134,7 @@ void do_words(Word* word) {
     (void)word;
     int width = 0;
     for (int i = dict_p - 1; i >= 0; i--) {
-        if (dict[i]->name[0] != '\0') {
+        if (!dict[i]->hidden) {
             int len = (int)strlen(dict[i]->name);
             if (width + len + 1 > MAX_WIDTH) {
                 printf("\n");
@@ -148,6 +152,13 @@ Word* get_word(int xt) {
         die("Invalid xt %d", xt);
     }
     return dict[xt];
+}
+
+Word* get_last_word(void) {
+    if (dict_p == 0) {
+        die("No words in dictionary");
+    }
+    return dict[dict_p - 1];
 }
 
 void do_marker(Word* word) {

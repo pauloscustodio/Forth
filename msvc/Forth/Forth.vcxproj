@@ -22,6 +22,7 @@
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\control.c" />
     <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\double.c" />
     <ClCompile Include="..\..\dict.c" />
@@ -30,10 +31,12 @@
     <ClCompile Include="..\..\mem.c" />
     <ClCompile Include="..\..\output.c" />
     <ClCompile Include="..\..\stack.c" />
+    <ClCompile Include="..\..\strings.c" />
     <ClCompile Include="..\..\tools.c" />
     <ClCompile Include="..\..\user.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\control.h" />
     <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\double.h" />
     <ClInclude Include="..\..\dict.h" />
@@ -42,6 +45,7 @@
     <ClInclude Include="..\..\mem.h" />
     <ClInclude Include="..\..\output.h" />
     <ClInclude Include="..\..\stack.h" />
+    <ClInclude Include="..\..\strings.h" />
     <ClInclude Include="..\..\tools.h" />
     <ClInclude Include="..\..\user.h" />
   </ItemGroup>

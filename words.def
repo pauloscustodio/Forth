@@ -4,7 +4,7 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-// name, ident, immediate, code
+// name, ident, flags, code
 
 // constants
 X("BL", BL, 0, push(BL))
@@ -131,7 +131,7 @@ X("ALIGNED", ALIGNED, 0, push(ALIGN(pop())))
 X("ALLOT", ALLOT, 0, allot(pop()))
 X("UNUSED", UNUSED, 0, push(unused()))
 X("MARKER", MARKER, 0, do_marker(word))
-X("", XMARKER, 0, do_xmarker(word))
+X("(MARKER)", XMARKER, F_HIDDEN, do_xmarker(word))
 
 // parser
 X("WORD", WORD, 0, do_word(word))
@@ -139,7 +139,7 @@ X("PARSE", PARSE, 0, do_parse(word))
 X("PARSE-NAME", PARSE_NAME, 0, do_parse_name(word))
 
 X("CHAR", CHAR, 0, do_char(word))
-X("[CHAR]", BRACKET_CHAR, true, do_bracket_char(word))
+X("[CHAR]", BRACKET_CHAR, F_IMMEDIATE, do_bracket_char(word))
 X(">NUMBER", TO_NUMBER, 0, do_to_number(word))
 
 // input
@@ -177,15 +177,72 @@ X("U.R", U_DOT_R, 0, int width = pop(); print_unsigned_number((unsigned int)pop(
 
 // inner interpreter
 X("QUIT", QUIT, 0, do_quit(word))
-X("", QUIT_NEXT, 0, do_quit_next(word))
-X("", INTERPRET_NEXT, 0, do_interpret_next(word))
+X("(QUIT_NEXT)", QUIT_NEXT, F_HIDDEN, do_quit_next(word))
+X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN, do_interpret_next(word))
 X("EVALUATE", EVALUATE, 0, do_evaluate(word))
 X("EXECUTE", EXECUTE, 0, do_execute(word))
 X("EXIT", EXIT, 0, do_exit(word))
 X("BYE", BYE, 0, vm.running = false)
 
+// compiler
+X("STATE", STATE, 0, push(mem_addr(&user->state)))
+X(":", COLON, 0, do_colon(word))
+X(":NONAME", COLON_NONAME, 0, do_colon_no_name(word))
+X(";", SEMICOLON, F_IMMEDIATE, do_semicolon(word))
+X("(DOCOL)", DOCOL, F_HIDDEN, docol(word))
+
+X("[", L_BRACKET, F_IMMEDIATE, user->state = STATE_INTERPRET)
+X("]", R_BRACKET, 0, user->state = STATE_COMPILE)
 
 #if 0
+
+X("'", TICK, 0, push(f_tick()))
+X("[']", BRACKET_TICK, F_IMMEDIATE, f_bracket_tick())
+
+X("CREATE", CREATE, 0, f_create())
+X("VARIABLE", VARIABLE, 0, f_variable())
+X("(DOVAR)", XDOVAR, F_HIDDEN, push(body))
+X("BUFFER:", BUFFER_COLON, 0, f_buffer_colon())
+
+X("VALUE", VALUE, 0, f_value())
+X("2VALUE", TWO_VALUE, 0, f_two_value())
+X("FVALUE", FVALUE, 0, f_fvalue())
+X("TO", TO, F_IMMEDIATE, f_to())
+
+X("CONSTANT", CONSTANT, 0, f_constant())
+X("(DOCONST)", XDOCONST, F_HIDDEN, push(fetch(body)))
+
+#endif
+
+X("LITERAL", LITERAL, F_IMMEDIATE, comma(xtXLITERAL); comma(pop()))
+X("(LITERAL)", XLITERAL, F_HIDDEN, push(*vm.ip++))
+
+#if 0
+
+X("DOES>", DOES, F_IMMEDIATE, f_does())
+X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, f_xdoes_define())
+X("(DOES>RUN)", XDOES_RUN, F_HIDDEN, f_xdoes_run(body))
+
+X("POSTPONE", POSTPONE, F_IMMEDIATE, f_postpone())
+#endif
+
+X("IMMEDIATE", IMMEDIATE, 0, do_immediate(word))
+
+#if 0
+X("COMPILE,", COMPILE_COMMA, F_IMMEDIATE, f_compile_comma())
+X("[COMPILE]", BRACKET_COMPILE, F_IMMEDIATE, f_bracket_compile())
+
+X("DEFER", DEFER, 0, f_defer())
+X("(DEFER)", XDEFER, F_HIDDEN, f_xdefer(body))
+X("DEFER@", DEFER_FETCH, 0, f_defer_fetch(pop()))
+X("DEFER!", DEFER_STORE, 0, f_defer_store())
+X("ACTION-OF", ACTION_OF, F_IMMEDIATE, f_action_of())
+X("IS", IS, F_IMMEDIATE, f_is())
+
+X("(", OPEN_PAREN, F_IMMEDIATE, f_open_paren())
+X("\\", BACKSLASH, F_IMMEDIATE, f_backslash())
+X("#!", SHEBANG, F_IMMEDIATE, f_backslash())
+
 #endif
 
 
@@ -196,9 +253,8 @@ X("BYE", BYE, 0, vm.running = false)
 
 
 // execution engine
-X("", DOCOL, 0, docol(word))
-X("", BRANCH, 0, do_branch(word))
-X("", ZERO_BRANCH, 0, do_0branch(word))
+X("(BRANCH)", BRANCH, F_HIDDEN, do_branch(word))
+X("(0BRANCH)", 0BRANCH, F_HIDDEN, do_0branch(word))
 
 
 
@@ -222,8 +278,10 @@ X("WORDS", WORDS, 0, do_words(word))
 
 X("'", TICK, 0, do_tick(word))
 
-X("LITERAL", LITERAL, true, comma(xtXLITERAL); comma(pop()))
-X("", XLITERAL, 0, push(*vm.ip++))
 X("CREATE", CREATE, 0, do_create(word))
 X("VARIABLE", VARIABLE, 0, do_variable(word))
-X("", XDOVAR, 0, do_xdovar(word))
+X("(DOVAR)", XDOVAR, F_HIDDEN, do_xdovar(word))
+
+// strings
+X("(S\")", XSLITERAL, F_HIDDEN, do_xsliteral(word))
+X("S\"", S_QUOTE, F_IMMEDIATE, do_s_quote(word))
