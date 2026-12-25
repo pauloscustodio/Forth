@@ -70,6 +70,29 @@ forth_nok( "1 TO missing", "\nError: Undefined word: missing\n" );
 note "Test DOES>";
 forth_ok( ": x CREATE , DOES> @ 2* ;  2 x a  a .S", "( 4 )" );
 
+note "Test (";
+forth_ok( "1 ( 2 3)4 .S", "( 1 4 )" );
+forth_ok( <<'END',        "( 1 7 )" );
+		1 ( 2 3
+		4   5 6 ) 7
+		.S
+END
+
+diag "Skip, needs INCLUDED support";
+if (0) {
+    path("$test.inc")->spew(<<'END');
+21 (
+22
+23
+END
+    forth_ok( <<END, "( 1 21 )" );
+		1 S" $test.inc" INCLUDED
+		.S
+END
+}
+
+forth_ok( ": x 1 ( 2 3)4 ; x .S", "( 1 4 )" );
+
 note "Test \\";
 forth_ok( <<'END', "( 1 4 )" );
 		1 \ 2 3

@@ -456,6 +456,28 @@ void do_restore_input(Word* word) {
     push(F_FALSE);
 }
 
+void do_open_paren(Word* word) {
+    (void)word;
+    while (true) {
+        InputBuffer* ib = get_current_buffer();
+        if (ib->pos >= ib->size) {
+            if (!refill_buffer()) {
+                break;
+            }
+            continue;
+        }
+
+        while (ib->pos < ib->size && ib->buffer[ib->pos] != ')') {
+            ib->pos++;
+        }
+
+        if (ib->pos < ib->size && ib->buffer[ib->pos] == ')') {
+            ib->pos++;  // skip ')'
+            break;
+        }
+    }
+}
+
 void do_backslash(Word* word) {
     (void)word;
     // TODO: skip lines in blocks

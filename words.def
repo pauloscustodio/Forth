@@ -240,10 +240,10 @@ X("DEFER!", DEFER_STORE, 0, f_defer_store())
 X("ACTION-OF", ACTION_OF, F_IMMEDIATE, f_action_of())
 X("IS", IS, F_IMMEDIATE, f_is())
 
-X("(", OPEN_PAREN, F_IMMEDIATE, f_open_paren())
 
 #endif
 
+X("(", OPEN_PAREN, F_IMMEDIATE, do_open_paren(word))
 X("\\", BACKSLASH, F_IMMEDIATE, do_backslash(word))
 X("#!", SHEBANG, F_IMMEDIATE, do_backslash(word))
 
