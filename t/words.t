@@ -8,7 +8,7 @@ BEGIN { use lib 't'; require 'testlib.pl'; }
 
 note "Test WORDS";
 forth_ok( "WORDS", <<'END' );
-. WORDS . S 2 LITERAL LITERAL TRUE FALSE PAD BL
+@ ! . WORDS .S 2LITERAL LITERAL HEX DECIMAL BASE TRUE FALSE PAD BL 
 END
 
 #------------------------------------------------------------------------------

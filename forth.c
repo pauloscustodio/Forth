@@ -759,6 +759,20 @@ void fTRUE(Word* word) {
     PUSH(F_TRUE);
 }
 
+void fBASE(Word* word) {
+    (void)word;
+    PUSH(mem_addr(&vm.user->base));
+}
+
+void fDECIMAL(Word* word) {
+    (void)word;
+    vm.user->base = 10;
+}
+
+void fHEX(Word* word) {
+    (void)word;
+    vm.user->base = 16;
+}
 
 //-----------------------------------------------------------------------------
 
@@ -877,7 +891,7 @@ void fINTERPRET_NEXT(Word* word) {
             }
         }
         else {
-            die("Undefined word: %s", vm.next_word);
+            die("Undefined word: %.*s", vm.next_word_len, vm.next_word);
         }
         xfree(num);
         vm.pending_xt = xtQUIT_NEXT;
@@ -944,6 +958,20 @@ void fDOT(Word* word) {
     (void)word;
     int value = POP();
     print_number_space(value);
+}
+
+void fSTORE(Word* word) {
+    (void)word;
+    int addr = POP();
+    int value = POP();
+    store(addr, value);
+}
+
+void fFETCH(Word* word) {
+    (void)word;
+    int addr = POP();
+    int value = fetch(addr);
+    PUSH(value);
 }
 
 //-----------------------------------------------------------------------------

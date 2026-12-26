@@ -12,14 +12,14 @@ X("PAD", PAD, 0)
 X("FALSE", FALSE, 0)
 X("TRUE", TRUE, 0)
 
+// base conversion
+X("BASE", BASE, 0)
+X("DECIMAL", DECIMAL, 0)
+X("HEX", HEX, 0)
+
 
 
 #if 0
-
-// base conversion
-X("BASE", BASE, 0, PUSH(mem_addr(&user->base)))
-X("DECIMAL", DECIMAL, 0, user->base = 10)
-X("HEX", HEX, 0, user->base = 16)
 
 // arithmetic
 X("+", PLUS, 0, PUSH(POP() + POP()))
@@ -342,3 +342,5 @@ X("(LITERAL)", XLITERAL, F_HIDDEN)
 X(".S", DOT_S, 0)
 X("WORDS", WORDS, 0)
 X(".", DOT, 0)
+X("!", STORE, 0)
+X("@", FETCH, 0)
