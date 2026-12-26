@@ -10,16 +10,16 @@
 
 void do_s_to_d(Word* word) {
     (void)word;
-    int n = pop();
+    int n = POP();
     dint d = (dint)n;
-    dpush(d);
+    DPUSH(d);
 }
 
 void do_dabs(Word* word) {
     (void)word;
-    dint d = dpop();
+    dint d = DPOP();
     if (d < 0) {
         d = -d;
     }
-    dpush(d);
+    DPUSH(d);
 }

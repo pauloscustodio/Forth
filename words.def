@@ -4,25 +4,29 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-// name, ident, flags, code
+// name, ident, flags
 
 // constants
-X("BL", BL, 0, push(BL))
-X("PAD", PAD, 0, push(mem_addr(user->pad)))
-X("FALSE", FALSE, 0, push(F_FALSE))
-X("TRUE", TRUE, 0, push(F_TRUE))
+X("BL", BL, 0)
+X("PAD", PAD, 0)
+X("FALSE", FALSE, 0)
+X("TRUE", TRUE, 0)
+
+
+
+#if 0
 
 // base conversion
-X("BASE", BASE, 0, push(mem_addr(&user->base)))
+X("BASE", BASE, 0, PUSH(mem_addr(&user->base)))
 X("DECIMAL", DECIMAL, 0, user->base = 10)
 X("HEX", HEX, 0, user->base = 16)
 
 // arithmetic
-X("+", PLUS, 0, push(pop() + pop()))
-X("*", MULT, 0, push(pop()* pop()))
-X("-", MINUS, 0, int b = pop(); push(pop() - b))
-X("/", DIV, 0, int b = pop(); push(f_div_int(pop(), b)))
-X("MOD", MOD, 0, int b = pop(); push(f_mod(pop(), b)))
+X("+", PLUS, 0, PUSH(POP() + POP()))
+X("*", MULT, 0, PUSH(POP()* POP()))
+X("-", MINUS, 0, int b = POP(); PUSH(POP() - b))
+X("/", DIV, 0, int b = POP(); PUSH(f_div_int(POP(), b)))
+X("MOD", MOD, 0, int b = POP(); PUSH(f_mod(POP(), b)))
 X("/MOD", DIV_MOD, 0, do_div_mod(word))
 X("*/", MULT_DIV, 0, do_mul_div(word))
 X("*/MOD", MULT_DIV_MOD, 0, do_mul_div_mod(word))
@@ -31,49 +35,49 @@ X("UM/MOD", UM_DIV_MOD, 0, do_um_div_mod(word))
 X("SM/REM", SM_DIV_REM, 0, do_sm_div_rem(word))
 X("M*", M_STAR, 0, do_m_star(word))
 X("M*/", M_STAR_SLASH, 0, do_m_star_slash(word))
-X("1+", ONE_PLUS, 0, push(pop() + 1))
-X("1-", ONE_MINUS, 0, push(pop() - 1))
-X("2*", TWO_MULT, 0, push(pop() * 2))
-X("2/", TWO_DIV, 0, push(f_div_int(pop(), 2)))
-X("NEGATE", NEGATE, 0, push(-pop()))
+X("1+", ONE_PLUS, 0, PUSH(POP() + 1))
+X("1-", ONE_MINUS, 0, PUSH(POP() - 1))
+X("2*", TWO_MULT, 0, PUSH(POP() * 2))
+X("2/", TWO_DIV, 0, PUSH(f_div_int(POP(), 2)))
+X("NEGATE", NEGATE, 0, PUSH(-POP()))
 X("S>D", S_TO_D, 0, do_s_to_d(word))
 X("UM*", UM_MULT, 0, do_um_mult(word))
 X("ABS", ABS, 0, do_abs(word))
 X("MAX", MAX, 0, do_max(word))
 X("MIN", MIN, 0, do_min(word))
-X("CHAR+", CHAR_PLUS, 0, push(pop() + 1))
-X("CHARS", CHARS, 0, push(pop() * 1))
-X("CELL+", CELL_PLUS, 0, push(pop() + CELL_SZ))
-X("CELLS", CELLS, 0, push(pop()* CELL_SZ))
+X("CHAR+", CHAR_PLUS, 0, PUSH(POP() + 1))
+X("CHARS", CHARS, 0, PUSH(POP() * 1))
+X("CELL+", CELL_PLUS, 0, PUSH(POP() + CELL_SZ))
+X("CELLS", CELLS, 0, PUSH(POP()* CELL_SZ))
 X("WITHIN", WITHIN, 0, do_within(word))
 
 // logical
-X("AND", AND, 0, push(pop()& pop()))
-X("OR", OR, 0, push(pop() | pop()))
-X("XOR", XOR, 0, push(pop() ^ pop()))
-X("INVERT", INVERT, 0, push(~pop()))
-X("LSHIFT", LSHIFT, 0, uint count = pop(); uint n = pop(); push(n << count))
-X("RSHIFT", RSHIFT, 0, uint count = pop(); uint n = pop(); push(n >> count))
+X("AND", AND, 0, PUSH(POP()& POP()))
+X("OR", OR, 0, PUSH(POP() | POP()))
+X("XOR", XOR, 0, PUSH(POP() ^ POP()))
+X("INVERT", INVERT, 0, PUSH(~POP()))
+X("LSHIFT", LSHIFT, 0, uint count = POP(); uint n = POP(); PUSH(n << count))
+X("RSHIFT", RSHIFT, 0, uint count = POP(); uint n = POP(); PUSH(n >> count))
 
 // comparison
-X("=", EQUAL, 0, push(F_BOOL(pop() == pop())))
-X("<>", DIFFERENT, 0, push(F_BOOL(pop() != pop())))
-X("<", LESS, 0, int b = pop(); push(F_BOOL(pop() < b)))
-X(">", GREATER, 0, int b = pop(); push(F_BOOL(pop() > b)))
-X("<=", LESS_EQUAL, 0, int b = pop(); push(F_BOOL(pop() <= b)))
-X(">=", GREATER_EQUAL, 0, int b = pop(); push(F_BOOL(pop() >= b)))
+X("=", EQUAL, 0, PUSH(F_BOOL(POP() == POP())))
+X("<>", DIFFERENT, 0, PUSH(F_BOOL(POP() != POP())))
+X("<", LESS, 0, int b = POP(); PUSH(F_BOOL(POP() < b)))
+X(">", GREATER, 0, int b = POP(); PUSH(F_BOOL(POP() > b)))
+X("<=", LESS_EQUAL, 0, int b = POP(); PUSH(F_BOOL(POP() <= b)))
+X(">=", GREATER_EQUAL, 0, int b = POP(); PUSH(F_BOOL(POP() >= b)))
 
-X("U<", U_LESS, 0, unsigned int b = pop(); push(F_BOOL((unsigned)pop() < b)))
-X("U>", U_GREATER, 0, unsigned int b = pop(); push(F_BOOL((unsigned)pop() > b)))
-X("U<=", U_LESS_EQUAL, 0, unsigned int b = pop(); push(F_BOOL((unsigned)pop() <= b)))
-X("U>=", U_GREATER_EQUAL, 0, unsigned int b = pop(); push(F_BOOL((unsigned)pop() >= b)))
+X("U<", U_LESS, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() < b)))
+X("U>", U_GREATER, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() > b)))
+X("U<=", U_LESS_EQUAL, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() <= b)))
+X("U>=", U_GREATER_EQUAL, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() >= b)))
 
-X("0=", ZERO_EQUAL, 0, push(F_BOOL(pop() == 0)))
-X("0<>", ZERO_DIFFERENT, 0, push(F_BOOL(pop() != 0)))
-X("0<", ZERO_LESS, 0, push(F_BOOL(pop() < 0)))
-X("0>", ZERO_GREATER, 0, push(F_BOOL(pop() > 0)))
-X("0<=", ZERO_LESS_EQUAL, 0, push(F_BOOL(pop() <= 0)))
-X("0>=", ZERO_GREATER_EQUAL, 0, push(F_BOOL(pop() >= 0)))
+X("0=", ZERO_EQUAL, 0, PUSH(F_BOOL(POP() == 0)))
+X("0<>", ZERO_DIFFERENT, 0, PUSH(F_BOOL(POP() != 0)))
+X("0<", ZERO_LESS, 0, PUSH(F_BOOL(POP() < 0)))
+X("0>", ZERO_GREATER, 0, PUSH(F_BOOL(POP() > 0)))
+X("0<=", ZERO_LESS_EQUAL, 0, PUSH(F_BOOL(POP() <= 0)))
+X("0>=", ZERO_GREATER_EQUAL, 0, PUSH(F_BOOL(POP() >= 0)))
 
 // memory
 X("!", STORE, 0, do_store(word))
@@ -88,48 +92,48 @@ X("ERASE", ERASE, 0, do_erase(word))
 X("MOVE", MOVE, 0, do_move(word))
 
 // parameter stack
-X("DROP", DROP, 0, pop())
-X("SWAP", SWAP, 0, int a = pop(); int b = pop(); push(a); push(b))
-X("DUP", DUP, 0, push(peek(0)))
-X("?DUP", QUERY_DUP, 0, int a = peek(0); if (a) push(a))
-X("OVER", OVER, 0, int a = pop(); int b = pop(); push(b); push(a); push(b))
-X("ROT", ROT, 0, int c = pop(); int b = pop(); int a = pop(); push(b); push(c); push(a))
-X("-ROT", MINUS_ROT, 0, int c = pop(); int b = pop(); int a = pop(); push(c); push(a); push(b))
+X("DROP", DROP, 0, POP())
+X("SWAP", SWAP, 0, int a = POP(); int b = POP(); PUSH(a); PUSH(b))
+X("DUP", DUP, 0, PUSH(peek(0)))
+X("?DUP", QUERY_DUP, 0, int a = peek(0); if (a) PUSH(a))
+X("OVER", OVER, 0, int a = POP(); int b = POP(); PUSH(b); PUSH(a); PUSH(b))
+X("ROT", ROT, 0, int c = POP(); int b = POP(); int a = POP(); PUSH(b); PUSH(c); PUSH(a))
+X("-ROT", MINUS_ROT, 0, int c = POP(); int b = POP(); int a = POP(); PUSH(c); PUSH(a); PUSH(b))
 
-X("DEPTH", DEPTH, 0, push(stack_depth()))
-X("NIP", NIP, 0, int a = pop(); pop(); push(a))
-X("PICK", PICK, 0, push(peek(pop())))
-X("ROLL", ROLL, 0, roll(pop()))
-X("TUCK", TUCK, 0, int a = pop(); int b = pop(); push(a); push(b); push(a))
+X("DEPTH", DEPTH, 0, PUSH(stack_depth()))
+X("NIP", NIP, 0, int a = POP(); POP(); PUSH(a))
+X("PICK", PICK, 0, PUSH(peek(POP())))
+X("ROLL", ROLL, 0, roll(POP()))
+X("TUCK", TUCK, 0, int a = POP(); int b = POP(); PUSH(a); PUSH(b); PUSH(a))
 
-X("2DROP", TWO_DROP, 0, dpop())
-X("2SWAP", TWO_SWAP, 0, dint a = dpop(); dint b = dpop(); dpush(a); dpush(b))
-X("2DUP", TWO_DUP, 0, push(peek(1)); push(peek(1)))
-X("2OVER", TWO_OVER, 0, push(peek(3)); push(peek(3)))
-X("2ROT", TWO_ROT, 0, dint c = dpop(); dint b = dpop(); dint a = dpop(); dpush(b); dpush(c); dpush(a))
-X("-2ROT", MINUS_2ROT, 0, dint c = dpop(); dint b = dpop(); dint a = dpop(); dpush(c); dpush(a); dpush(b))
+X("2DROP", TWO_DROP, 0, DPOP())
+X("2SWAP", TWO_SWAP, 0, dint a = DPOP(); dint b = DPOP(); DPUSH(a); DPUSH(b))
+X("2DUP", TWO_DUP, 0, PUSH(peek(1)); PUSH(peek(1)))
+X("2OVER", TWO_OVER, 0, PUSH(peek(3)); PUSH(peek(3)))
+X("2ROT", TWO_ROT, 0, dint c = DPOP(); dint b = DPOP(); dint a = DPOP(); DPUSH(b); DPUSH(c); DPUSH(a))
+X("-2ROT", MINUS_2ROT, 0, dint c = DPOP(); dint b = DPOP(); dint a = DPOP(); DPUSH(c); DPUSH(a); DPUSH(b))
 
 // return stack
-X(">R", TO_R, 0, rpush(pop()))
-X("R>", FROM_R, 0, push(rpop()))
-X("R@", R_FETCH, 0, push(rpeek(0)))
-X("I", I, 0, push(rpeek(0)))
-X("J", J, 0, push(rpeek(2)))
-X("2>R", TWO_TO_R, 0, rdpush(dpop()))
-X("2R>", TWO_R_TO, 0, dpush(rdpop()))
-X("2R@", TWO_R_FETCH, 0, dpush(rdpeek(0)))
+X(">R", TO_R, 0, rpush(POP()))
+X("R>", FROM_R, 0, PUSH(rpop()))
+X("R@", R_FETCH, 0, PUSH(rpeek(0)))
+X("I", I, 0, PUSH(rpeek(0)))
+X("J", J, 0, PUSH(rpeek(2)))
+X("2>R", TWO_TO_R, 0, rdpush(DPOP()))
+X("2R>", TWO_R_TO, 0, DPUSH(rdpop()))
+X("2R@", TWO_R_FETCH, 0, DPUSH(rdpeek(0)))
 X("RDROP", RDROP, 0, rpop())
 
 // dictionary
-X(",", COMMA, 0, comma(pop()))
-X("C,", CCOMMA, 0, c_comma((char)pop()))
-X("HERE", HERE, 0, push(here()))
+X(",", COMMA, 0, comma(POP()))
+X("C,", CCOMMA, 0, c_comma((char)POP()))
+X("HERE", HERE, 0, PUSH(here()))
 X("FIND", FIND, 0, do_find(word))
 X(">BODY", TO_BODY, 0, do_to_body(word))
 X("ALIGN", ALIGN, 0, align())
-X("ALIGNED", ALIGNED, 0, push(ALIGN(pop())))
-X("ALLOT", ALLOT, 0, allot(pop()))
-X("UNUSED", UNUSED, 0, push(unused()))
+X("ALIGNED", ALIGNED, 0, PUSH(ALIGN(POP())))
+X("ALLOT", ALLOT, 0, allot(POP()))
+X("UNUSED", UNUSED, 0, PUSH(unused()))
 X("MARKER", MARKER, 0, do_marker(word))
 X("(MARKER)", XMARKER, F_HIDDEN, do_xmarker(word))
 
@@ -153,8 +157,8 @@ X("SAVE-INPUT", SAVE_INPUT, 0, do_save_input(word))
 X("RESTORE-INPUT", RESTORE_INPUT, 0, do_restore_input(word))
 
 // output
-X("TYPE", TYPE, 0, int len = pop(); const char* str = mem_ptr(pop()); print_string(str, len))
-X("EMIT", EMIT, 0, print_char((char)pop()))
+X("TYPE", TYPE, 0, int len = POP(); const char* str = mem_ptr(POP()); print_string(str, len))
+X("EMIT", EMIT, 0, print_char((char)POP()))
 X("CR", CR, 0, print_char(CR))
 X("SPACE", SPACE, 0, print_char(BL))
 X("SPACES", SPACES, 0, do_spaces(word))
@@ -167,25 +171,22 @@ X("HOLDS", HOLDS, 0, do_holds(word))
 X("SIGN", SIGN, 0, do_sign(word))
 X("#>", NUMBER_SIGN_GREATER, 0, do_number_sign_greater(word))
 
-X(".", DOT, 0, print_number_space(pop()))
+X(".", DOT, 0, print_number_space(POP()))
 X("?", Q, 0, print_number_space(peek(0)))
-X("D.", D_DOT, 0, print_number_space(dpop()))
-X("D.R", D_DOT_R, 0, int width = pop(); print_number(dpop(), width))
-X("U.", U_DOT, 0, print_unsigned_number_space((unsigned int)pop()))
-X(".R", DOT_R, 0, int width = pop(); print_number(pop(), width))
-X("U.R", U_DOT_R, 0, int width = pop(); print_unsigned_number((unsigned int)pop(), width))
+X("D.", D_DOT, 0, print_number_space(DPOP()))
+X("D.R", D_DOT_R, 0, int width = POP(); print_number(DPOP(), width))
+X("U.", U_DOT, 0, print_unsigned_number_space((unsigned int)POP()))
+X(".R", DOT_R, 0, int width = POP(); print_number(POP(), width))
+X("U.R", U_DOT_R, 0, int width = POP(); print_unsigned_number((unsigned int)POP(), width))
 
 // inner interpreter
-X("QUIT", QUIT, 0, do_quit(word))
-X("(QUIT_NEXT)", QUIT_NEXT, F_HIDDEN, do_quit_next(word))
 X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN, do_interpret_next(word))
 X("EVALUATE", EVALUATE, 0, do_evaluate(word))
 X("EXECUTE", EXECUTE, 0, do_execute(word))
 X("EXIT", EXIT, 0, do_exit(word))
-X("BYE", BYE, 0, vm.running = false)
 
 // compiler
-X("STATE", STATE, 0, push(mem_addr(&user->state)))
+X("STATE", STATE, 0, PUSH(mem_addr(&user->state)))
 X(":", COLON, 0, do_colon(word))
 X(":NONAME", COLON_NONAME, 0, do_colon_no_name(word))
 X(";", SEMICOLON, F_IMMEDIATE, do_semicolon(word))
@@ -211,8 +212,8 @@ X("2CONSTANT", 2CONSTANT, 0, do_2constant(word))
 X("(DOCONST)", XDOCONST, F_HIDDEN, do_xconst(word))
 X("(DO2CONST)", XDO2CONST, F_HIDDEN, do_x2const(word))
 
-X("LITERAL", LITERAL, F_IMMEDIATE, comma(xtXLITERAL); comma(pop()))
-X("(LITERAL)", XLITERAL, F_HIDDEN, push(*vm.ip++))
+X("LITERAL", LITERAL, F_IMMEDIATE, comma(xtXLITERAL); comma(POP()))
+X("(LITERAL)", XLITERAL, F_HIDDEN, PUSH(*vm.ip++))
 
 X("DOES>", DOES, F_IMMEDIATE, do_does(word))
 X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, do_xdoes_define(word))
@@ -235,6 +236,45 @@ X("\\", BACKSLASH, F_IMMEDIATE, do_backslash(word))
 X("#!", SHEBANG, F_IMMEDIATE, do_backslash(word))
 
 
+
+
+
+
+#if 0
+// control flow
+X("BRANCH", BRANCH, F_HIDDEN, vm.ip += fetch(vm.ip))
+X("0BRANCH", ZBRANCH, F_HIDDEN, if (!POP()) vm.ip += fetch(vm.ip); else vm.ip += CELL_SZ)
+
+X("IF", IF, F_IMMEDIATE, f_if())
+X("ELSE", ELSE, F_IMMEDIATE, f_else())
+X("THEN", THEN, F_IMMEDIATE, f_then())
+
+X("DO", DO, F_IMMEDIATE, f_do())
+X("(DO)", XDO, F_HIDDEN, f_xdo())
+X("?DO", QUERY_DO, F_IMMEDIATE, f_query_do())
+X("(?DO)", XQUERY_DO, F_HIDDEN, f_xquery_do())
+X("LOOP", LOOP, F_IMMEDIATE, f_loop())
+X("(LOOP)", XLOOP, F_HIDDEN, f_xloop())
+X("+LOOP", PLUS_LOOP, F_IMMEDIATE, f_plus_loop())
+X("(+LOOP)", XPLUS_LOOP, F_HIDDEN, f_xplus_loop())
+X("LEAVE", LEAVE, F_IMMEDIATE, f_leave())
+X("(LEAVE)", XLEAVE, F_HIDDEN, f_xleave())
+X("UNLOOP", UNLOOP, F_IMMEDIATE, f_unloop())
+X("(UNLOOP)", XUNLOOP, F_HIDDEN, f_xunloop())
+
+X("BEGIN", BEGIN, F_IMMEDIATE, f_begin())
+X("AGAIN", AGAIN, F_IMMEDIATE, f_again())
+X("UNTIL", UNTIL, F_IMMEDIATE, f_until())
+X("WHILE", WHILE, F_IMMEDIATE, f_while())
+X("REPEAT", REPEAT, F_IMMEDIATE, f_repeat())
+X("RECURSE", RECURSE, F_IMMEDIATE, f_recurse())
+
+X("CASE", CASE, F_IMMEDIATE, f_case())
+X("OF", OF, F_IMMEDIATE, f_of())
+X("(OF)", XOF, F_HIDDEN, f_xof())
+X("ENDOF", ENDOF, F_IMMEDIATE, f_endof())
+X("ENDCASE", ENDCASE, F_IMMEDIATE, f_endcase())
+#endif
 
 
 
@@ -287,3 +327,18 @@ X("WORDS", WORDS, 0, do_words(word))
 // strings
 X("(S\")", XSLITERAL, F_HIDDEN, do_xsliteral(word))
 X("S\"", S_QUOTE, F_IMMEDIATE, do_s_quote(word))
+
+X("QUIT", QUIT, 0, do_quit(word))
+X("BYE", BYE, 0, vm.running = false)
+
+#endif
+
+// minimum set of words to run the interpreter
+X("(QUIT_NEXT)", QUIT_NEXT, F_HIDDEN)
+X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN)
+X("LITERAL", LITERAL, F_IMMEDIATE)
+X("2LITERAL", 2LITERAL, F_IMMEDIATE)
+X("(LITERAL)", XLITERAL, F_HIDDEN)
+X(".S", DOT_S, 0)
+X("WORDS", WORDS, 0)
+X(".", DOT, 0)

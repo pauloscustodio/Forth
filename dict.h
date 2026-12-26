@@ -8,14 +8,9 @@
 
 #include "forth.h"
 
-int add_word(const char* name, uint flags, CODE code);
-int parse_create(uint flags, CODE code);
-// return xt, or -1 if not found
-int find_word(const char* name, int len);
+Word* parse_create(int flags, CODE code);
 Word* get_word(int xt);
 Word* get_last_word(void);
 int get_last_word_xt(void);
 int get_dict_depth(void);
 void set_dict_depth(int count);
-
-void do_words(Word* word);

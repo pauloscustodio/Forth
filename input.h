@@ -9,18 +9,6 @@
 #include "dict.h"
 #include <stdio.h>
 
-void clear_input(void);
-
-void input_push_fh(FILE* fp);
-void input_push_file(const char* filename);
-void input_push_str(const char* str, int len);
-void input_pop(void);
-bool refill_buffer(void);
-int get_input_depth(void);
-
-// return address of counted-string+1, with null terminator
-// in VM-addressable memory, and length of string in ret-1
-const char* push_word(const char* word, int len);
 
 const char* input_get_word(char delimiter,
                            bool skip_leading, bool only_current,

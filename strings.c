@@ -9,9 +9,9 @@
 #include "mem.h"
 #include "stack.h"
 #include "strings.h"
-#include "user.h"
 #include <stdbool.h>
 
+#if 0
 void do_s_quote(Word* word) {
     (void)word;
     int len;
@@ -22,18 +22,20 @@ void do_s_quote(Word* word) {
         str_comma(message, len);
     }
     else {
-        push(mem_addr(message));
-        push(len);
+        PUSH(mem_addr(message));
+        PUSH(len);
     }
 }
+#endif
 
 void do_xsliteral(Word* word) {
     (void)word;
     int len = *vm.ip++;
     char* message = (char*)vm.ip;
-    vm.ip += ALIGN(len + 1) / CELL_SZ;  // allocation was aligned to CELL_SZ
+    vm.ip += ALIGN(len + 1, CELL_SZ) /
+             CELL_SZ;  // allocation was aligned to CELL_SZ
 
-    push(mem_addr(message));
-    push(len);
+    PUSH(mem_addr(message));
+    PUSH(len);
 }
 

@@ -14,55 +14,970 @@
 #include "output.h"
 #include "stack.h"
 #include "strings.h"
-#include "tools.h"
-#include "user.h"
+#include "utils.h"
+#include "utils.h"
+#include "utlist.h"
+#include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 //-----------------------------------------------------------------------------
-// global VM instance
+// global variables
 //-----------------------------------------------------------------------------
 VM vm;
-
-//-----------------------------------------------------------------------------
-// define xtWORDS
-//-----------------------------------------------------------------------------
-#define X(name, ident, flags, code) \
+#define X(name, ident, flags) \
     int xt##ident;
 #include "words.def"
 #undef X
 
 //-----------------------------------------------------------------------------
-// define primitives
+// stacks
 //-----------------------------------------------------------------------------
-void do_find(Word* word) {
-    (void)word;
-    int addr = pop();
-    char* name = mem_ptr(addr) + 1;
-    int len = (unsigned char)
-              name[-1]; // length is stored in the first byte of the string
-    int xt = find_word(name, len);
-    if (xt < 0) {
-        push(addr);
-        push(0);
+void int_stack_clear(IntStack* stack) {
+    stack->size = 0;
+}
+
+void int_stack_push(IntStack* stack, int elem) {
+    VECTOR_GROW(stack->data, stack->size + 1, stack->capacity, int);
+    stack->data[stack->size++] = elem;
+}
+
+int int_stack_pop(IntStack* stack) {
+    if (stack->size <= 0) {
+        die("Stack underflow");
+    }
+    return stack->data[--stack->size];
+}
+
+int int_stack_peek(IntStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    return stack->data[stack->size - depth - 1];
+}
+
+void int_stack_dpush(IntStack* stack, dint elem) {
+    VECTOR_GROW(stack->data, stack->size + 2, stack->capacity, int);
+    stack->data[stack->size++] = (int)UDINT_LOW(elem);
+    stack->data[stack->size++] = (int)UDINT_HIGH(elem);
+}
+
+dint int_stack_dpop(IntStack* stack) {
+    if (stack->size < 2) {
+        die("Stack underflow");
+    }
+    dint low = (dint)stack->data[--stack->size];
+    dint high = (dint)stack->data[--stack->size];
+    return UDINT_MAKE(high, low);
+}
+
+dint int_stack_dpeek(IntStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size / 2) {
+        die("Stack underflow");
+    }
+    dint low = (dint)stack->data[stack->size - (depth * 2) - 1];
+    dint high = (dint)stack->data[stack->size - (depth * 2) - 2];
+    return UDINT_MAKE(high, low);
+}
+
+void int_stack_roll(IntStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    if (depth == 0) {
+        ; // ignore
     }
     else {
-        Word* found_word = get_word(xt);
-        if (found_word->immediate) {
-            push(xt);
-            push(1);
+        int idx = stack->size - 1 - depth;
+        int value = stack->data[idx];
+        for (int i = idx + 1; i < stack->size; ++i) {
+            stack->data[i - 1] = stack->data[i];
+        }
+        stack->data[stack->size - 1] = value;
+    }
+}
+
+int int_stack_depth(IntStack* stack) {
+    return stack->size;
+}
+
+void int_stack_print(IntStack* stack, const char* name) {
+    printf("(%s ", name);
+    for (int i = 0; i < stack->size; ++i) {
+        printf("%d ", stack->data[i]);
+    }
+    printf(")");
+}
+
+void float_stack_clear(FloatStack* stack) {
+    stack->size = 0;
+}
+
+void float_stack_push(FloatStack* stack, double elem) {
+    VECTOR_GROW(stack->data, stack->size + 1, stack->capacity, double);
+    stack->data[stack->size++] = elem;
+}
+
+double float_stack_pop(FloatStack* stack) {
+    if (stack->size <= 0) {
+        die("Stack underflow");
+    }
+    return stack->data[--stack->size];
+}
+
+double float_stack_peek(FloatStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    return stack->data[stack->size - depth - 1];
+}
+
+void float_stack_roll(FloatStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    if (depth == 0) {
+        ; // ignore
+    }
+    else {
+        int idx = stack->size - 1 - depth;
+        double value = stack->data[idx];
+        for (int i = idx + 1; i < stack->size; ++i) {
+            stack->data[i - 1] = stack->data[i];
+        }
+        stack->data[stack->size - 1] = value;
+    }
+}
+
+int float_stack_depth(FloatStack* stack) {
+    return stack->size;
+}
+
+void float_stack_print(FloatStack* stack, const char* name) {
+    printf("(%s ", name);
+    for (int i = 0; i < stack->size; ++i) {
+        printf("%g ", stack->data[i]);
+    }
+    printf(")");
+}
+
+void ptr_stack_clear(PtrStack* stack) {
+    stack->size = 0;
+}
+
+void ptr_stack_push(PtrStack* stack, void* elem) {
+    VECTOR_GROW(stack->data, stack->size + 1, stack->capacity, void*);
+    stack->data[stack->size++] = elem;
+}
+
+void* ptr_stack_pop(PtrStack* stack) {
+    if (stack->size <= 0) {
+        die("Stack underflow");
+    }
+    return stack->data[--stack->size];
+}
+
+void* ptr_stack_peek(PtrStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    return stack->data[stack->size - depth - 1];
+}
+
+int ptr_stack_depth(PtrStack* stack) {
+    return stack->size;
+}
+
+void ptr_stack_print(PtrStack* stack, const char* name) {
+    printf("(%s ", name);
+    for (int i = 0; i < stack->size; ++i) {
+        printf("%p ", stack->data[i]);
+    }
+    printf(")");
+}
+
+void control_stack_clear(ControlStack* stack) {
+    stack->size = 0;
+}
+
+void control_stack_push(ControlStack* stack, ControlStackElem elem) {
+    VECTOR_GROW(stack->data, stack->size + 1, stack->capacity, ControlStackElem);
+    stack->data[stack->size++] = elem;
+}
+
+ControlStackElem control_stack_pop(ControlStack* stack) {
+    if (stack->size <= 0) {
+        die("Stack underflow");
+    }
+    return stack->data[--stack->size];
+}
+
+ControlStackElem control_stack_peek(ControlStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    return stack->data[stack->size - depth - 1];
+}
+
+int control_stack_depth(ControlStack* stack) {
+    return stack->size;
+}
+
+void interpret_stack_clear(InterpretStack* stack) {
+    stack->size = 0;
+}
+
+void interpret_stack_push(InterpretStack* stack, InterpretStackElem elem) {
+    VECTOR_GROW(stack->data, stack->size + 1, stack->capacity, InterpretStackElem);
+    stack->data[stack->size++] = elem;
+}
+
+InterpretStackElem interpret_stack_pop(InterpretStack* stack) {
+    if (stack->size <= 0) {
+        die("Stack underflow");
+    }
+    return stack->data[--stack->size];
+}
+
+InterpretStackElem interpret_stack_peek(InterpretStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    return stack->data[stack->size - depth - 1];
+}
+
+int interpret_stack_depth(InterpretStack* stack) {
+    return stack->size;
+}
+
+//-----------------------------------------------------------------------------
+// memory
+//-----------------------------------------------------------------------------
+void* mem_ptr(int addr) {
+    if (addr < 0 || addr >= MEM_SZ) {
+        die("Invalid address %d", addr);
+    }
+    return vm.mem + addr;
+}
+
+int mem_addr(const void* p) {
+    int addr = (int)((const char*)p - vm.mem);
+    if (addr < 0 || addr >= MEM_SZ) {
+        die("Invalid address %d", addr);
+    }
+    return addr;
+}
+
+void* alloc_bot(int size, int align) {
+    int start = ALIGN(vm.mem_bot, align);
+    int end = start + ALIGN(size, align);
+
+    if (size < 0 || end > vm.mem_top) {
+        die("Memory overflow");
+    }
+
+    vm.mem_bot = end;
+    return vm.mem + start;
+}
+
+void* alloc_top(int size, int align) {
+    int end = vm.mem_top;
+    int start = end - ALIGN(size, align);
+    if (size < 0 || start < vm.mem_bot) {
+        die("Memory overflow");
+    }
+    vm.mem_top = start;
+    return vm.mem + start;
+}
+
+int fetch(int addr) {
+    int* ptr = (int*)mem_ptr(addr);
+    return *ptr;
+}
+
+dint dfetch(int addr) {
+    dint value;
+    memcpy(&value, mem_ptr(addr), sizeof(value));
+    return value;
+}
+
+void store(int addr, int n) {
+    int* ptr = (int*)mem_ptr(addr);
+    *ptr = n;
+}
+
+void dstore(int addr, dint n) {
+    // memcpy because of alignment issues on some platforms
+    memcpy(mem_ptr(addr), &n, DCELL_SZ);
+}
+
+void comma(int n) {
+    int* ptr = (int*)alloc_bot(CELL_SZ, CELL_SZ);
+    *ptr = n;
+}
+
+void dcomma(dint n) {
+    // memcpy because of alignment issues on some platforms
+    // align on 4-byte boundary, because this is the dictionary standard cell size
+    dstore(mem_addr(alloc_bot(DCELL_SZ, CELL_SZ)), n);
+}
+
+void c_comma(char c) {
+    char* ptr = (char*)alloc_bot(CHAR_SZ, CHAR_SZ);
+    *ptr = c;
+    vm.mem_bot++;
+}
+
+char* str_comma(const char* str, int len) {
+    char* alloc_ptr = (char*)alloc_bot(len + 1, CELL_SZ);
+    memcpy(alloc_ptr, str, len);
+    alloc_ptr[len] = '\0'; // null terminator
+    return alloc_ptr;
+}
+
+int here(void) {
+    return vm.mem_bot;
+}
+
+void set_here(int addr) {
+    if (addr < 0 || addr > vm.mem_top) {
+        die("Invalid address %d", addr);
+    }
+    vm.mem_bot = addr;
+}
+
+void align(void) {
+    vm.mem_bot = ALIGN(vm.mem_bot, CELL_SZ);
+    if (vm.mem_bot > vm.mem_top) {
+        die("Memory overflow");
+    }
+}
+
+void allot(int size) {
+    vm.mem_bot += size;
+    if (vm.mem_bot > vm.mem_top) {
+        die("Memory overflow");
+    }
+}
+
+int unused(void) {
+    return vm.mem_top - vm.mem_bot;
+}
+
+//-----------------------------------------------------------------------------
+// dictionary
+//-----------------------------------------------------------------------------
+Word* add_word(const char* name, int len, int flags, CODE code) {
+    char* alloc_name = str_comma(name, len);
+    Word* word = (Word*)alloc_bot(sizeof(Word), DCELL_SZ);
+
+    word->name = alloc_name;
+    word->immediate = (flags & F_IMMEDIATE) != 0;
+    word->hidden = (flags & F_HIDDEN) != 0;
+    word->smudge = false;
+    word->assignable = false;
+
+    word->code = code;
+    word->param = here();               // point at start of parameter field
+
+    DL_PREPEND(vm.words,
+               word);         // link the new word into the dictionary list
+    return word;
+}
+
+Word* find_word(const char* name, int len) {
+    if (len == 0) {
+        return NULL;
+    }
+
+    Word* word;
+    DL_FOREACH(vm.words, word) {
+        if (!word->smudge &&
+                !word->hidden &&
+                (int)strlen(word->name) == len &&
+                case_compare_n(name, word->name, len) == 0) {
+            return word;
+        }
+    }
+
+    return NULL;
+}
+
+int word_xt(Word* word) {
+    if (word == NULL) {
+        die("Invalid word address");
+    }
+    return mem_addr(word);
+}
+
+//-----------------------------------------------------------------------------
+// WORD buffer
+//-----------------------------------------------------------------------------
+
+// returns pointer to counted string in word_buffer
+char* add_word_buffer(const char* word, int len) {
+    if (len < 0 || len > 255) {
+        die("Invalid word length: %d", len);
+    }
+    if (vm.user->word_buffer_pos + len + 2 > BUFFER_SZ) {
+        vm.user->word_buffer_pos = 0;   // overwrite from start of buffer
+    }
+
+    char* ptr = vm.user->word_buffer + vm.user->word_buffer_pos;
+    ptr[0] = (char)len; // store length in first byte
+    memcpy(ptr + 1, word, len);
+    ptr[len + 1] = '\0'; // null terminator
+    vm.user->word_buffer_pos += len + 2;
+    return ptr;
+}
+
+//-----------------------------------------------------------------------------
+// Number buffer
+//-----------------------------------------------------------------------------
+void numout_start(void) {
+    vm.user->number_buffer_pos = NUMBER_SZ;
+    vm.user->number_buffer[--vm.user->number_buffer_pos] = '\0';  // null terminator
+}
+
+void numout_add_char(char c) {
+    if (vm.user->number_buffer_pos == 0) {
+        die("Number buffer overflow");
+    }
+    vm.user->number_buffer[--vm.user->number_buffer_pos] = c;
+}
+
+void numout_add_digit(int digit) {
+    char c = (digit < 10) ? (char)('0' + digit) : (char)('A' + digit - 10);
+    numout_add_char(c);
+}
+
+void numout_add_sign(int sign) {
+    if (sign < 0) {
+        numout_add_char('-');
+    }
+}
+
+void numout_add_string(const char* str, int len) {
+    // add in reverse order because the number buffer is built backwards
+    for (int i = len - 1; i >= 0; i--) {
+        numout_add_char(str[i]);
+    }
+}
+
+void numout_convert_digit(udint* n, int base) {
+    int digit = (int)(*n % base);
+    numout_add_digit(digit);
+    *n /= (unsigned int)base;
+}
+
+void numout_convert_all_digits(udint* n, int base) {
+    do {
+        numout_convert_digit(n, base);
+    }
+    while (*n != 0);
+}
+
+const char* numout_finish(int* len) {
+    *len = NUMBER_SZ - vm.user->number_buffer_pos - 1; // exclude null terminator
+    return vm.user->number_buffer + vm.user->number_buffer_pos;
+}
+
+void print_number_space(dint n) {
+    int sign = (n < 0) ? -1 : 1;
+    udint abs_n = (udint)(n * sign);
+    numout_start();
+    numout_convert_all_digits(&abs_n, vm.user->base);
+    numout_add_sign(sign);
+    int len;
+    const char* str = numout_finish(&len);
+    printf("%.*s ", len, str);
+}
+
+void print_unsigned_number_space(udint n) {
+    numout_start();
+    numout_convert_all_digits(&n, vm.user->base);
+    int len;
+    const char* str = numout_finish(&len);
+    printf("%.*s ", len, str);
+}
+
+void print_number_width(dint n, int width) {
+    int sign = (n < 0) ? -1 : 1;
+    udint abs_n = (udint)(n * sign);
+    numout_start();
+    numout_convert_all_digits(&abs_n, vm.user->base);
+    numout_add_sign(sign);
+    int len;
+    const char* str = numout_finish(&len);
+    for (int i = 0; i < width - len; i++) {
+        putchar(BL);
+    }
+    printf("%.*s", len, str);
+}
+
+void print_unsigned_number_width(udint n, int width) {
+    numout_start();
+    numout_convert_all_digits(&n, vm.user->base);
+    int len;
+    const char* str = numout_finish(&len);
+    for (int i = 0; i < width - len; i++) {
+        putchar(BL);
+    }
+    printf("%.*s", len, str);
+}
+
+void print_string(const char* str, int len) {
+    printf("%.*s", len, str);
+}
+
+//-----------------------------------------------------------------------------
+// Input buffers
+//-----------------------------------------------------------------------------
+static void alloc_buffer(void) {
+    if (vm.user->input_depth >= INPUT_STACK) {
+        die("Input stack overflow");
+    }
+    InputBuffer* ib = &vm.user->input_buffer[vm.user->input_depth];
+    vm.user->input_depth++;
+
+    ib->fp = NULL;
+    ib->needs_close = false;
+    ib->file_offset = 0;
+    ib->buffer[0] = '\0';
+    ib->size = 0;
+    ib->pos = 0;
+}
+
+static InputBuffer* get_current_buffer(void) {
+    if (vm.user->input_depth <= 0) {
+        die("Input stack underflow");
+    }
+    return &vm.user->input_buffer[vm.user->input_depth - 1];
+}
+
+void clear_input(void) {
+    while (vm.user->input_depth > 0) {
+        input_pop();
+    }
+}
+
+void input_push_fh(FILE* fp) {
+    if (vm.user->input_depth >= INPUT_STACK) {
+        die("Input stack overflow");
+    }
+
+    alloc_buffer();
+    InputBuffer* ib = get_current_buffer();
+    ib->fp = fp;
+    ib->needs_close = false;
+}
+
+void input_push_file(const char* filename) {
+    if (vm.user->input_depth >= INPUT_STACK) {
+        die("Input stack overflow");
+    }
+
+    FILE* fp = fopen(filename, "r");
+    if (fp == NULL) {
+        die("Open file %s failed", filename);
+    }
+
+    alloc_buffer();
+    InputBuffer* ib = get_current_buffer();
+    ib->fp = fp;
+    ib->needs_close = true;
+}
+
+void input_push_str(const char* str, int len) {
+    if (vm.user->input_depth >= INPUT_STACK) {
+        die("Input stack overflow");
+    }
+
+    if (len + 1 > BUFFER_SZ) {
+        die("Input buffer overflow");
+    }
+
+    alloc_buffer();
+    InputBuffer* ib = get_current_buffer();
+    strncpy(ib->buffer, str, len);
+    ib->buffer[len] = '\0';
+    ib->pos = 0;
+    ib->size = len;
+}
+
+void input_pop(void) {
+    if (vm.user->input_depth <= 0) {
+        die("Input stack underflow");
+    }
+
+    InputBuffer* ib = &vm.user->input_buffer[vm.user->input_depth - 1];
+    if (ib->needs_close && ib->fp != NULL) {
+        fclose(ib->fp);
+    }
+    vm.user->input_depth--;
+}
+
+// read the next line from the current input stream into the current input buffer
+bool refill_buffer(void) {
+    InputBuffer* ib = get_current_buffer();
+    if (ib->fp == NULL) {
+        return false; // no more input or reading string
+    }
+
+    // collect file offset before reading the next line
+    if (ib->fp != NULL && fileno(ib->fp) > 0) { // not for stdin
+        ib->file_offset = ftell(ib->fp);
+    }
+
+    if (fgets(ib->buffer, BUFFER_SZ, ib->fp) == NULL) {
+        ib->pos = 0;
+        ib->size = 0;
+        return false; // no more input
+    }
+
+    if (strlen(ib->buffer) == BUFFER_SZ - 1) {
+        die("Input line too long");
+    }
+
+    ib->pos = 0;
+    ib->size = (int)strlen(ib->buffer);
+    return true;
+}
+
+int get_input_depth(void) {
+    return vm.user->input_depth;
+}
+
+static bool skip_leading_spaces(InputBuffer* ib, char delimiter) {
+    bool skipped = false;
+    while (delimiter == BL &&
+            ib->pos < ib->size &&
+            isspace((unsigned char)ib->buffer[ib->pos])
+          ) {
+        ib->pos++;
+        skipped = true;
+    }
+    return skipped;
+}
+
+static const char* collect_word(InputBuffer* ib, char delimiter, int* len) {
+    *len = 0;
+
+    // check for end of buffer
+    if (ib->pos >= ib->size) {
+        return &ib->buffer[ib->pos];    // *len = 0, return pointer to end of buffer
+    }
+
+    // find word
+    const char* ret = ib->buffer + ib->pos;
+    const char* end = ib->buffer + ib->size;
+    const char* q = ret;
+    if (delimiter == BL) {
+        while (q < end && !isspace((unsigned char)*q)) {
+            q++;
+        }
+    }
+    else {
+        while (q < end && *q != delimiter) {
+            q++;
+        }
+    }
+
+    *len = (int)(q - ret);
+    ib->pos += *len;
+    if (ib->pos < ib->size) {
+        ib->pos++;
+    }
+
+    return ret;
+}
+
+const char* parse_word(char delimiter, int* len) {
+    *len = 0;
+
+    InputBuffer* ib = get_current_buffer();
+    skip_leading_spaces(ib, delimiter);
+    return collect_word(ib, delimiter, len);
+}
+
+const char* parse_word_to_depth(char delimiter, int min_depth, int* len) {
+    *len = 0;
+
+    while (vm.user->input_depth > 0) {
+        InputBuffer* ib = get_current_buffer();
+
+        // skip spaces
+        if (skip_leading_spaces(ib, delimiter)) {
+            continue;
+        }
+
+        // check for end of buffer
+        if (ib->pos >= ib->size) {
+            if (refill_buffer()) { // got next line
+                continue;
+            }
+
+            // do not go below min_depth, return NULL to indicate no more input
+            if (vm.user->input_depth <= min_depth) {
+                return NULL;
+            }
+
+            // no more input in current stream, pop it
+            input_pop();
+            continue;
+        }
+
+        // find word
+        return collect_word(ib, delimiter, len);
+    }
+
+    return NULL; // no more input
+}
+
+//-----------------------------------------------------------------------------
+// define primitives
+//-----------------------------------------------------------------------------
+void fBL(Word* word) {
+    (void)word;
+    PUSH(BL);
+}
+
+void fPAD(Word* word) {
+    (void)word;
+    PUSH(mem_addr(vm.user->pad));
+}
+
+void fFALSE(Word* word) {
+    (void)word;
+    PUSH(F_FALSE);
+}
+
+void fTRUE(Word* word) {
+    (void)word;
+    PUSH(F_TRUE);
+}
+
+
+//-----------------------------------------------------------------------------
+
+
+void fQUIT(Word* word) {
+    (void)word;
+    // clear stacks
+    int_stack_clear(&vm.data_stack);
+    float_stack_clear(&vm.float_stack);
+    int_stack_clear(&vm.return_stack);
+    ptr_stack_clear(&vm.xt_stack);
+    control_stack_clear(&vm.control_stack);
+    interpret_stack_clear(&vm.interpret_stack);
+
+    // clear input buffers
+    clear_input();
+
+    // reset STATE
+    vm.user->state = STATE_INTERPRET;
+
+    // start QUIT_NEXT continuation
+    vm.pending_xt = xtQUIT_NEXT;
+}
+
+void fQUIT_NEXT(Word* word) {
+    (void)word;
+    int min_depth = IS_DEPTH() > 0 ? IS_PEEK(0).input_depth : 0;
+    int len;
+    const char* next_word = parse_word_to_depth(BL, min_depth, &len);
+    if (next_word == NULL) {
+        if (IS_DEPTH() > 0) {
+            input_pop();
+            InterpretStackElem frame = IS_POP();
+            vm.ip = frame.ip;
+            return;
+        }
+
+        vm.running = false;
+    }
+    else {
+        vm.next_word = next_word;
+        vm.next_word_len = len;
+        if (len <= 0) {
+            vm.pending_xt = xtQUIT_NEXT;
         }
         else {
-            push(xt);
-            push(-1);
+            vm.pending_xt = xtINTERPRET_NEXT;
         }
     }
 }
 
+void fINTERPRET_NEXT(Word* word) {
+    (void)word;
+
+    // check for character constant
+    // TODO: integrate this in the number parser
+    if (vm.next_word_len == 3 &&
+            vm.next_word[0] == '\'' &&
+            vm.next_word[2] == '\''
+       ) {
+        int value = (unsigned char)vm.next_word[1];
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(value);
+        }
+        else {
+            PUSH(value);
+        }
+        vm.pending_xt = xtQUIT_NEXT;
+        return;
+    }
+
+    // search dictionary
+    Word* found_word = find_word(vm.next_word, vm.next_word_len);
+    if (found_word != NULL) {
+        int xt = word_xt(found_word);
+        if (vm.user->state == STATE_COMPILE && !found_word->immediate) {
+            // compile
+            comma(xt);
+            vm.pending_xt = xtQUIT_NEXT;
+            return;
+        }
+        else {
+            // create continuation to schedule execution
+            vm.continuation[0] = xt;
+            vm.continuation[1] = xtQUIT_NEXT;
+            vm.ip = vm.continuation;
+            return;
+        }
+    }
+    else {
+        // convert to number
+        char* num = xstrndup(vm.next_word, vm.next_word_len);
+        char* end = NULL;
+        udint value = strtoull(num, &end, vm.user->base);
+        if (end[0] == '.' && end[1] == '\0') {
+            // double number
+            if (vm.user->state == STATE_COMPILE) {
+                comma(xtXLITERAL);
+                comma(value & 0xFFFFFFFF);
+                comma(xtXLITERAL);
+                comma(value >> 32);
+            }
+            else {
+                DPUSH(value);
+            }
+        }
+        else if (end[0] == '\0') {
+            // single number
+            if (vm.user->state == STATE_COMPILE) {
+                comma(xtXLITERAL);
+                comma(value & 0xFFFFFFFF);
+            }
+            else {
+                PUSH((int)value);
+            }
+        }
+        else {
+            die("Undefined word: %s", vm.next_word);
+        }
+        xfree(num);
+        vm.pending_xt = xtQUIT_NEXT;
+        return;
+    }
+}
+
+void fLITERAL(Word* word) {
+    (void)word;
+    int value = POP();
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXLITERAL);
+        comma(value);
+    }
+    else {
+        PUSH(value);
+    }
+}
+
+void f2LITERAL(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXLITERAL);
+        comma(value & 0xFFFFFFFF);
+        comma(xtXLITERAL);
+        comma(value >> 32);
+    }
+    else {
+        DPUSH(value);
+    }
+}
+
+void fXLITERAL(Word* word) {
+    (void)word;
+    int value = *vm.ip++;
+    PUSH(value);
+}
+
+void fDOT_S(Word* word) {
+    (void)word;
+    int_stack_print(&vm.data_stack, "");
+}
+
+void fWORDS(Word* word) {
+    (void)word;
+    int width = 0;
+    Word* w;
+    DL_FOREACH(vm.words, w) {
+        if (!w->hidden) {
+            int name_len = (int)strlen(w->name);
+            if (width + name_len + 1 > MAX_WIDTH) {
+                printf("\n");
+                width = 0;
+            }
+            printf("%s ", w->name);
+            width += name_len + 1;
+        }
+    }
+    printf("\n");
+}
+
+void fDOT(Word* word) {
+    (void)word;
+    int value = POP();
+    print_number_space(value);
+}
+
+//-----------------------------------------------------------------------------
+// old code
+//-----------------------------------------------------------------------------
+void do_find(Word* word) {
+    (void)word;
+#if 0
+    int addr = POP();
+    char* name = (char*)mem_ptr(addr) + 1;
+    int len = (unsigned char)
+              name[-1]; // length is stored in the first byte of the string
+    int xt = find_word(name, len);
+    if (xt < 0) {
+        PUSH(addr);
+        PUSH(0);
+    }
+    else {
+        Word* found_word = get_word(xt);
+        if (found_word->immediate) {
+            PUSH(xt);
+            PUSH(1);
+        }
+        else {
+            PUSH(xt);
+            PUSH(-1);
+        }
+    }
+#endif
+}
+
 void do_tick(Word* word) {
     (void)word;
+#if 0
     int len;
     const char* name = input_get_word(BL,
                                       /*skip_leading=*/true, /*only_current=*/true, &len);
@@ -73,20 +988,22 @@ void do_tick(Word* word) {
     if (xt < 0) {
         die("Undefined word: %.*s", len, name);
     }
-    push(xt);
+    PUSH(xt);
+#endif
 }
 
+#if 0
 void do_bracket_tick(Word* word) {
     do_tick(word);
     comma(xtXLITERAL);
-    comma(pop());
+    comma(POP());
 }
 
 void do_to_body(Word* word) {
     (void)word;
-    int xt = pop();
+    int xt = POP();
     Word* found_word = get_word(xt);
-    push(found_word->param);
+    PUSH(found_word->param);
 }
 
 void do_marker(Word* word) {
@@ -119,24 +1036,24 @@ void do_variable(Word* word) {
 }
 
 void do_xdovar(Word* word) {
-    push(word->param);
+    PUSH(word->param);
 }
 
 void do_buffer_colon(Word* word) {
     (void)word;
-    int size = pop();
+    int size = POP();
     parse_create(false, do_xdovar);
-    alloc_bot(size);
+    alloc_bot(size, CELL_SZ);
 }
 
 static void create_constant(CODE code) {
-    int value = pop();
+    int value = POP();
     parse_create(false, code);
     comma(value);
 }
 
 static void create_2constant(CODE code) {
-    dint value = dpop();
+    dint value = DPOP();
     parse_create(false, code);
     dcomma(value);
 }
@@ -164,11 +1081,11 @@ void do_2value(Word* word) {
 }
 
 void do_xconst(Word* word) {
-    push(fetch(word->param));
+    PUSH(fetch(word->param));
 }
 
 void do_x2const(Word* word) {
-    dpush(dfetch(word->param));
+    DPUSH(dfetch(word->param));
 }
 
 void do_to(Word* word) {
@@ -193,24 +1110,24 @@ void do_to(Word* word) {
     }
     if (found_word->code == do_xconst) {
         // single cell value
-        if (user->state == STATE_COMPILE) {
+        if (vm.user->state == STATE_COMPILE) {
             comma(xtXLITERAL);
             comma(found_word->param);
             comma(xtSTORE);
         }
         else {
-            store(found_word->param, pop());
+            store(found_word->param, POP());
         }
     }
     else if (found_word->code == do_x2const) {
         // double cell value
-        if (user->state == STATE_COMPILE) {
+        if (vm.user->state == STATE_COMPILE) {
             comma(xtXLITERAL);
             comma(found_word->param);
             comma(xtTWO_STORE);
         }
         else {
-            dstore(found_word->param, dpop());
+            dstore(found_word->param, DPOP());
         }
     }
     else {
@@ -247,8 +1164,8 @@ void do_xdoes_define(Word* word) {
 
 // called when x executes
 void do_xdoes_run(Word* word) {
-    push(word->param);                      // push parameter field address
-    xt_push(vm.ip);                         // enter a stack frame
+    PUSH(word->param);                      // PUSH parameter field address
+    XT_PUSH(vm.ip);                         // enter a stack frame
     vm.ip = (int*)mem_ptr(word->does);      // jump to the DOES> code
 }
 
@@ -286,7 +1203,7 @@ void do_compile_comma(Word* word) {
 
 void do_bracket_compile(Word* word) {
     do_tick(word);
-    int xt = pop();
+    int xt = POP();
     comma(xt);
 }
 
@@ -299,58 +1216,58 @@ void do_defer(Word* word) {
 void do_xdefer(Word* word) {
     (void)word;
     int xt = fetch(word->param);
-    push(xt);
+    PUSH(xt);
     do_execute(word);
 }
 
 void do_defer_fetch(Word* word) {
     (void)word;
-    int xt = pop();
+    int xt = POP();
     Word* found_word = get_word(xt);
     int defer_xt = fetch(found_word->param);
-    push(defer_xt);
+    PUSH(defer_xt);
 }
 
 void do_defer_store(Word* word) {
     (void)word;
-    int xt_self = pop();
-    int xt_action = pop();
+    int xt_self = POP();
+    int xt_action = POP();
     Word* found_word = get_word(xt_self);
     store(found_word->param, xt_action);
 }
 
 void do_action_of(Word* word) {
     do_tick(word);
-    int xt = pop();
+    int xt = POP();
     Word* found_word = get_word(xt);
     if (found_word->code != do_xdefer) {
         die("ACTION-OF requires a DEFER");
     }
-    if (user->state == STATE_COMPILE) {
+    if (vm.user->state == STATE_COMPILE) {
         comma(xtXLITERAL);
         comma(xt);
         comma(xtDEFER_FETCH);
     }
     else {
         int xt_action = fetch(found_word->param);
-        push(xt_action);
+        PUSH(xt_action);
     }
 }
 
 void do_is(Word* word) {
     do_tick(word);
-    int xt = pop();
+    int xt = POP();
     Word* found_word = get_word(xt);
     if (found_word->code != do_xdefer) {
         die("ACTION-OF requires a DEFER");
     }
-    if (user->state == STATE_COMPILE) {
+    if (vm.user->state == STATE_COMPILE) {
         comma(xtXLITERAL);
         comma(xt);
         comma(xtDEFER_STORE);
     }
     else {
-        int xt_action = pop();
+        int xt_action = POP();
         store(found_word->param, xt_action);
     }
 }
@@ -359,6 +1276,7 @@ void do_abort(Word* word) {
     (void)word;
     exit(EXIT_FAILURE);
 }
+#endif
 
 //-----------------------------------------------------------------------------
 // execution
@@ -367,9 +1285,9 @@ void run(void) {
     vm.running = true;
     while (vm.running) {
         int xt;
-        if (vm.has_pending_xt) {
+        if (vm.pending_xt != 0) {
             xt = vm.pending_xt;
-            vm.has_pending_xt = false;
+            vm.pending_xt = 0;
         }
         else if (vm.ip == NULL) {
             break; // no context to return to
@@ -378,9 +1296,9 @@ void run(void) {
             xt = *vm.ip++;
         }
 
-        Word* word = get_word(xt);
+        Word* word = (Word*)mem_ptr(xt);
         if (vm.trace) {
-            do_dot_s(word);
+            int_stack_print(&vm.data_stack, "");
             printf(" %s\n", word->name);
         }
 
@@ -389,24 +1307,23 @@ void run(void) {
 }
 
 void docol(Word* word) {
-    xt_push(vm.ip);
+    XT_PUSH(vm.ip);
     vm.ip = (int*)mem_ptr(word->param);
 }
 
 void do_exit(Word* word) {
     (void)word;
-    if (xt_stack_depth() <= 0) {
+    if (XT_DEPTH() <= 0) {
         vm.running = false;
     }
     else {
-        vm.ip = xt_pop();
+        vm.ip = XT_POP();
     }
 }
 
 void do_execute(Word* word) {
     (void)word;
-    vm.pending_xt = pop();
-    vm.has_pending_xt = true;
+    vm.pending_xt = POP();
 }
 
 void do_branch(Word* word) {
@@ -418,7 +1335,7 @@ void do_branch(Word* word) {
 void do_0branch(Word* word) {
     (void)word;
     int offset = *vm.ip++;
-    if (pop()) {
+    if (POP()) {
         vm.ip += offset;
     }
 }
@@ -427,55 +1344,35 @@ void do_0branch(Word* word) {
 // main Forth loop
 //-----------------------------------------------------------------------------
 void interpret_push(InterpretFrame frame) {
-    if (vm.interpret_depth >= INPUT_STACK) {
+    if (vm.old_interpret_depth >= INPUT_STACK) {
         die("Interpret stack overflow");
     }
 
-    vm.interpret_stack[vm.interpret_depth++] = frame;
+    vm.old_interpret_stack[vm.old_interpret_depth++] = frame;
 }
 
 InterpretFrame interpret_pop(void) {
-    if (vm.interpret_depth <= 0) {
+    if (vm.old_interpret_depth <= 0) {
         die("Interpret stack underflow");
     }
-    return vm.interpret_stack[--vm.interpret_depth];
+    return vm.old_interpret_stack[--vm.old_interpret_depth];
 }
 
 int interpret_depth(void) {
-    return vm.interpret_depth;
+    return vm.old_interpret_depth;
 }
 
 void clear_interpret_stack(void) {
-    vm.interpret_depth = 0;
+    vm.old_interpret_depth = 0;
 }
 
-void do_quit(Word* word) {
-    (void)word;
-
-    // clear stacks
-    clear_stack();
-    clear_rstack();
-    clear_xt_stack();
-    clear_cs_stack();
-
-    // clear input buffers
-    clear_input();
-    clear_interpret_stack();
-
-    // reset STATE
-    user->state = STATE_INTERPRET;
-
-    // start QUIT_NEXT continuation
-    vm.pending_xt = xtQUIT_NEXT;
-    vm.has_pending_xt = true;
-}
-
+#if 0
 void do_evaluate(Word* word) {
     (void)word;
-    int len = pop();
-    char* str = mem_ptr(pop());
+    int len = POP();
+    char* str = mem_ptr(POP());
 
-    // push an interpreter frame
+    // PUSH an interpreter frame
     InterpretFrame frame;
     frame.ip = vm.ip;
     frame.input_depth = get_input_depth() + 1;
@@ -486,125 +1383,24 @@ void do_evaluate(Word* word) {
     vm.has_pending_xt = true;
 }
 
-void do_quit_next(Word* word) {
-    (void)word;
-    int len;
-    int min_depth = interpret_depth() > 0
-                    ? vm.interpret_stack[interpret_depth() - 1].input_depth : 0;
-    const char* next_word = input_get_word_to_depth(BL,
-                            /*skip_leading=*/true, min_depth, &len);
-    if (next_word == NULL) {
-        if (interpret_depth() > 0) {
-            input_pop();
-            InterpretFrame frame = interpret_pop();
-            vm.ip = frame.ip;
-            return;
-        }
-
-        vm.running = false;
-    }
-    else {
-        vm.next_word = push_word(next_word, len);
-        if (vm.next_word[0] == '\0') {
-            vm.pending_xt = xtQUIT_NEXT;
-            vm.has_pending_xt = true;
-        }
-        else {
-            vm.pending_xt = xtINTERPRET_NEXT;
-            vm.has_pending_xt = true;
-        }
-    }
-}
-
-void do_interpret_next(Word* word) {
-    (void)word;
-
-    // check for character constant
-    if (vm.next_word[0] == '\'' &&
-            vm.next_word[1] != '\0' &&
-            vm.next_word[2] == '\'' &&
-            vm.next_word[3] == '\0') {
-        push((int)vm.next_word[1]);
-        vm.pending_xt = xtQUIT_NEXT;
-        vm.has_pending_xt = true;
-        return;
-    }
-
-    // search dictionary
-    int xt = find_word(vm.next_word, (int)strlen(vm.next_word));
-    if (xt >= 0) {
-        Word* found_word = get_word(xt);
-        if (user->state == STATE_COMPILE && !found_word->immediate) {
-            // compile
-            comma(xt);
-            vm.pending_xt = xtQUIT_NEXT;
-            vm.has_pending_xt = true;
-            return;
-        }
-        else {
-            // create continuation to schedule execution
-            vm.continuation[0] = xt;
-            vm.continuation[1] = xtQUIT_NEXT;
-            vm.ip = vm.continuation;
-            return;
-        }
-    }
-    else {
-        // convert to number
-        char* end = NULL;
-        udint value = strtoull(vm.next_word, &end, user->base);
-        if (end[0] == '.' && end[1] == '\0') {
-            // double number
-            if (user->state == STATE_COMPILE) {
-                comma(xtXLITERAL);
-                comma(value & 0xFFFFFFFF);
-                comma(xtXLITERAL);
-                comma(value >> 32);
-            }
-            else {
-                dpush(value);
-            }
-            vm.pending_xt = xtQUIT_NEXT;
-            vm.has_pending_xt = true;
-        }
-        else if (end[0] == '\0') {
-            // single number
-            if (user->state == STATE_COMPILE) {
-                comma(xtXLITERAL);
-                comma(value & 0xFFFFFFFF);
-            }
-            else {
-                push((int)value);
-            }
-            vm.pending_xt = xtQUIT_NEXT;
-            vm.has_pending_xt = true;
-        }
-        else {
-            die("Undefined word: %s", vm.next_word);
-        }
-        return;
-    }
-}
-
-//-----------------------------------------------------------------------------
-// define fWORDS
-//-----------------------------------------------------------------------------
-#define X(name, ident, flags, code) \
-    void f##ident(Word* word) { (void)word; code; }
-#include "words.def"
-#undef X
+#endif
 
 //-----------------------------------------------------------------------------
 // main
 //-----------------------------------------------------------------------------
 int main(int argc, char* argv[]) {
+    // init VM
+    vm.mem = xcalloc(MEM_SZ, 1);
+    vm.mem_bot = 0;
+    vm.mem_top = MEM_SZ;
+
     // define user variables
-    user = (User*)alloc_bot(sizeof(User));
-    user_init();
+    vm.user = (User*)alloc_bot(sizeof(User), DCELL_SZ);
+    vm.user->base = 10;
 
     // create dictionary
-#define X(name, ident, flags, code) \
-    xt##ident = add_word(name, flags, f##ident);
+#define X(name, ident, flags) \
+    xt##ident = word_xt(add_word(name, (int)strlen(name), flags, f##ident));
 #include "words.def"
 #undef X
 
@@ -633,7 +1429,6 @@ int main(int argc, char* argv[]) {
 
     // execute QUIT
     vm.pending_xt = xtQUIT_NEXT;
-    vm.has_pending_xt = true;
     run();
 }
 

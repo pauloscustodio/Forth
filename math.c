@@ -6,7 +6,7 @@
 
 #include "math.h"
 #include "stack.h"
-#include "tools.h"
+#include "utils.h"
 #include <limits.h>
 
 int f_mod(int a, int b) {
@@ -78,10 +78,10 @@ bool within(uint x, uint lo, uint hi) {
 
 void do_div_mod(Word* word) {
     (void)word;
-    int b = pop();
-    int a = pop();
-    push(f_mod(a, b));
-    push(f_div_int(a, b));
+    int b = POP();
+    int a = POP();
+    PUSH(f_mod(a, b));
+    PUSH(f_div_int(a, b));
 }
 
 static void mul_div_mod(int a, int b, int c, int* quot, int* rem) {
@@ -92,35 +92,35 @@ static void mul_div_mod(int a, int b, int c, int* quot, int* rem) {
 
 void do_mul_div_mod(Word* word) {
     (void)word;
-    int c = pop(), b = pop(), a = pop(), quot, rem;
+    int c = POP(), b = POP(), a = POP(), quot, rem;
     mul_div_mod(a, b, c, &quot, &rem);
-    push(rem);
-    push(quot);
+    PUSH(rem);
+    PUSH(quot);
 }
 
 void do_mul_div(Word* word) {
     (void)word;
-    int c = pop(), b = pop(), a = pop(), quot, rem;
+    int c = POP(), b = POP(), a = POP(), quot, rem;
     mul_div_mod(a, b, c, &quot, &rem);
-    push(quot);
+    PUSH(quot);
 }
 
 void do_ddiv_mod(Word* word) {
     (void)word;
-    dint b = dpop();
-    dint a = dpop();
+    dint b = DPOP();
+    dint a = DPOP();
 
     dint rem = f_dmod(a, b);
     dint quot = f_ddiv(a, b);
 
-    dpush(rem);
-    dpush(quot);
+    DPUSH(rem);
+    DPUSH(quot);
 }
 
 void do_fm_div_mod(Word* word) {
     (void)word;
-    dint n = (dint)pop();
-    dint d = dpop();
+    dint n = (dint)POP();
+    dint d = DPOP();
 
     dint rem = f_dmod(d, n);
     dint quot = f_ddiv(d, n);
@@ -129,14 +129,14 @@ void do_fm_div_mod(Word* word) {
         die("Division overflow");
     }
 
-    push((int)rem);
-    push((int)quot);
+    PUSH((int)rem);
+    PUSH((int)quot);
 }
 
 void do_sm_div_rem(Word* word) {
     (void)word;
-    dint n = (dint)pop();
-    dint d = dpop();
+    dint n = (dint)POP();
+    dint d = DPOP();
 
     if (n == 0) {
         die("Division by zero");
@@ -152,14 +152,14 @@ void do_sm_div_rem(Word* word) {
         die("Division overflow");
     }
 
-    push((int)rem);
-    push((int)quot);
+    PUSH((int)rem);
+    PUSH((int)quot);
 }
 
 void do_um_div_mod(Word* word) {
     (void)word;
-    udint n = (uint)pop();
-    udint d = dpop();
+    udint n = (uint)POP();
+    udint d = DPOP();
 
     if (n == 0) {
         die("Division by zero");
@@ -172,23 +172,23 @@ void do_um_div_mod(Word* word) {
         die("Division overflow");
     }
 
-    push((int)(uint)rem);
-    push((int)(uint)quot);
+    PUSH((int)(uint)rem);
+    PUSH((int)(uint)quot);
 }
 
 void do_m_star(Word* word) {
     (void)word;
-    dint b = (dint)pop();
-    dint a = (dint)pop();
+    dint b = (dint)POP();
+    dint a = (dint)POP();
 
-    dpush(a * b);
+    DPUSH(a * b);
 }
 
 void do_m_star_slash(Word* word) {
     (void)word;
-    int n2 = pop();
-    int n1 = pop();
-    dint d = dpop();
+    int n2 = POP();
+    int n1 = POP();
+    dint d = DPOP();
 
     if (n2 <= 0) {
         die("Division by zero");
@@ -236,10 +236,10 @@ void do_m_star_slash(Word* word) {
         }
 
         if (magnitude == (uint64_t)INT64_MAX + 1) {
-            dpush(INT64_MIN);
+            DPUSH(INT64_MIN);
         }
         else {
-            dpush(-(dint)magnitude);
+            DPUSH(-(dint)magnitude);
         }
     }
     else {
@@ -247,45 +247,45 @@ void do_m_star_slash(Word* word) {
             die("Division overflow");
         }
 
-        dpush((dint)magnitude);
+        DPUSH((dint)magnitude);
     }
 }
 
 void do_within(Word* word) {
     (void)word;
-    uint hi = pop();
-    uint lo = pop();
-    uint x = pop();
-    push(F_BOOL(within(x, lo, hi)));
+    uint hi = POP();
+    uint lo = POP();
+    uint x = POP();
+    PUSH(F_BOOL(within(x, lo, hi)));
 }
 
 void do_um_mult(Word* word) {
     (void)word;
-    udint b = (uint)pop();
-    udint a = (uint)pop();
+    udint b = (uint)POP();
+    udint a = (uint)POP();
     udint result = a * b;
-    dpush(result);
+    DPUSH(result);
 }
 
 void do_abs(Word* word) {
     (void)word;
-    int n = pop();
+    int n = POP();
     if (n < 0) {
         n = -n;
     }
-    push(n);
+    PUSH(n);
 }
 
 void do_max(Word* word) {
     (void)word;
-    int b = pop();
-    int a = pop();
-    push(a > b ? a : b);
+    int b = POP();
+    int a = POP();
+    PUSH(a > b ? a : b);
 }
 
 void do_min(Word* word) {
     (void)word;
-    int b = pop();
-    int a = pop();
-    push(a < b ? a : b);
+    int b = POP();
+    int a = POP();
+    PUSH(a < b ? a : b);
 }

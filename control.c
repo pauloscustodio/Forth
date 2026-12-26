@@ -9,9 +9,8 @@
 #include "input.h"
 #include "mem.h"
 #include "stack.h"
-#include "tools.h"
-#include "user.h"
 
+#if 0
 void do_colon(Word* word) {
     (void)word;
     if (cs_stack_depth() > 0) {
@@ -41,9 +40,9 @@ void do_colon_no_name(Word* word) {
     cs_push(0);     // address not used
 
     // create a new word in the dictionary and change compile state
-    int xt = add_word(push_word("", 0), F_HIDDEN, fDOCOL);
+    int xt = add_word(add_word_buffer("", 0), F_HIDDEN, fDOCOL);
     get_word(xt)->smudge = true;
-    push(xt);
+    PUSH(xt);
 
     user->state = STATE_COMPILE;
 }
@@ -70,3 +69,4 @@ void do_immediate(Word* word) {
     Word* last_word = get_last_word();
     last_word->immediate = true;
 }
+#endif

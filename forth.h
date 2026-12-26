@@ -11,53 +11,135 @@
 #include <stdio.h>
 
 //-----------------------------------------------------------------------------
-// vm size
+// types
 //-----------------------------------------------------------------------------
 typedef unsigned int uint;
 typedef int64_t dint;
 typedef uint64_t udint;
-_Static_assert(sizeof(int) == 4, "int must be 4 bytes");
-_Static_assert(sizeof(dint) == 8, "dint must be 8 bytes");
 
+#define CHAR_SZ 1
+#define CELL_SZ sizeof(int)
+#define DCELL_SZ sizeof(dint)
+
+#define ALIGN(x, w) (((x) + (w) - 1) & ~((w) - 1))
+
+_Static_assert(CELL_SZ == 4, "int must be 4 bytes");
+_Static_assert(DCELL_SZ == 8, "dint must be 8 bytes");
+
+#define UDINT_MAKE(high, low) (((udint)(high) << 32) | (uint)(low))
+#define UDINT_HIGH(d) ((uint)((d) >> 32))
+#define UDINT_LOW(d) ((uint)(d))
+
+//-----------------------------------------------------------------------------
+// constants
+//-----------------------------------------------------------------------------
 #define DINT_MIN INT64_MIN
 
 #define MEM_SZ      (1024*1024)
-#define STACK_CELLS 1024
-#define MAX_WORDS   1024
 #define BUFFER_SZ   1024
-#define INPUT_STACK 64
+#define INPUT_STACK 16
 #define NUMBER_SZ   256
 #define PAD_SZ      256
-
-#define CELL_SZ sizeof(int)
-#define ALIGN(x) (((x) + CELL_SZ - 1) & ~(CELL_SZ - 1))
+#define MAX_WORDS   1024
+#define MAX_WIDTH   80
 
 #define BL ' '
 #define CR '\n'
+
 #define F_FALSE 0
 #define F_TRUE  -1
 #define F_BOOL(b) ((b) ? F_TRUE : F_FALSE)
+
 #define STATE_INTERPRET 0
 #define STATE_COMPILE   1
+
 #define F_IMMEDIATE 1
 #define F_HIDDEN    2
 
 //-----------------------------------------------------------------------------
 // VM
 //-----------------------------------------------------------------------------
+
+// stacks
+typedef struct IntStack {
+    int* data;
+    int size;
+    int capacity;
+} IntStack;
+
+typedef struct FloatStack {
+    double* data;
+    int size;
+    int capacity;
+} FloatStack;
+
+typedef struct PtrStack {
+    void** data;
+    int size;
+    int capacity;
+} PtrStack;
+
+typedef struct ControlStackElem {
+    int cs_struct;                          // control structure type
+    int* ptr;                               // pointer to jump to
+} ControlStackElem;
+
+typedef struct ControlStack {
+    ControlStackElem* data;
+    int size;
+    int capacity;
+} ControlStack;
+
+typedef struct InterpretStackElem {
+    int input_depth;                        // input depth at the time of interpret
+    int* ip;                                // instruction pointer to return to
+} InterpretStackElem;
+
+typedef struct InterpretStack {
+    InterpretStackElem* data;
+    int size;
+    int capacity;
+} InterpretStack;
+
+// input buffers
+typedef struct InputBuffer {
+    char buffer[BUFFER_SZ];                 // buffer for input line
+    int size;                               // number of characters in buffer
+    int pos;                                // current position in buffer
+    FILE* fp;                               // input stream, NULL for a string
+    bool needs_close;                       // need to close file handle
+    dint file_offset;                       // file offset of last string read
+} InputBuffer;
+
+// user variables
+typedef struct User {
+    char pad[PAD_SZ];                       // buffer for temporary strings
+    char number_buffer[NUMBER_SZ];          // buffer for number conversion
+    int number_buffer_pos;                  // position in number_buffer
+    char word_buffer[BUFFER_SZ];            // buffer for WORD
+    int word_buffer_pos;                    // position in word_buffer
+    int base;                               // BASE
+    int state;                              // STATE
+    InputBuffer input_buffer[INPUT_STACK];  // stack of input buffers
+    int input_depth;                        // depth of input buffers
+} User;
+
+// dictionary word
 typedef struct Word Word;
 
-typedef void (*CODE)(Word* word);
+typedef void (*CODE)(Word* word);           // function to execute a word
 
+// word is allocated in mem, mem_addr(Word*) is the XT
 struct Word {
-    const char* name;
+    const char* name;                       // allocated in mem
+    Word* next, * prev;                     // linked list of words
     bool immediate;
     bool hidden;
     bool smudge;
-    bool assignable;
-    int does;        // xt of the DOES> code
-    CODE code;
-    int param;
+    bool assignable;                        // distinguish VALUE and CONSTANT
+    int does;                               // xt of the DOES> code
+    CODE code;                              // primitive to execute the word
+    int param;                              // address of the parameter field in mem
 };
 
 typedef struct {
@@ -66,25 +148,196 @@ typedef struct {
 } InterpretFrame;
 
 typedef struct VM {
+    // stacks
+    IntStack data_stack;
+    FloatStack float_stack;
+    IntStack return_stack;
+    PtrStack xt_stack;
+    ControlStack control_stack;
+    InterpretStack interpret_stack;
+
+    // user variables
+    User* user;
+
+    // memory
+    char* mem;
+    int mem_bot;                    // bottom of memory; dictionary grows up
+    int mem_top;                    // top of memory; heap grows down
+
+    // dictionary
+    Word* words;
+
     int* ip;                        // instruction pointer
 
-    int pending_xt;                 // xt waiting execution
-    bool has_pending_xt;
+    int pending_xt;                 // xt waiting execution, 0 for none
     int continuation[2];            // save continuations
     const char* next_word;          // next word to execute
+    int next_word_len;              // length of next word
 
-    InterpretFrame interpret_stack[INPUT_STACK];
-    int interpret_depth;
+    InterpretFrame old_interpret_stack[INPUT_STACK];
+    int old_interpret_depth;
 
     bool running;                   // set to FALSE to stop run() loop
     bool trace;                     // set to TRUE to trace execution
 } VM;
 
 //-----------------------------------------------------------------------------
+// stacks
+//-----------------------------------------------------------------------------
+void int_stack_clear(IntStack* stack);
+void int_stack_push(IntStack* stack, int elem);
+int int_stack_pop(IntStack* stack);
+int int_stack_peek(IntStack* stack, int depth);
+void int_stack_dpush(IntStack* stack, dint elem);
+dint int_stack_dpop(IntStack* stack);
+dint int_stack_dpeek(IntStack* stack, int depth);
+void int_stack_roll(IntStack* stack, int depth);
+int int_stack_depth(IntStack* stack);
+void int_stack_print(IntStack* stack, const char* name);
+
+#define PUSH(n) int_stack_push(&vm.data_stack, (n))
+#define POP() int_stack_pop(&vm.data_stack)
+#define PEEK(depth) int_stack_peek(&vm.data_stack, (depth))
+#define DPUSH(d) int_stack_dpush(&vm.data_stack, (d))
+#define DPOP() int_stack_dpop(&vm.data_stack)
+#define DPEEK(depth) int_stack_dpeek(&vm.data_stack, (depth))
+#define ROLL(depth) stack_roll(&vm.data_stack, (depth))
+#define DEPTH() int_stack_depth(&vm.data_stack)
+
+void float_stack_clear(FloatStack* stack);
+void float_stack_push(FloatStack* stack, double elem);
+double float_stack_pop(FloatStack* stack);
+double float_stack_peek(FloatStack* stack, int depth);
+void float_stack_roll(FloatStack* stack, int depth);
+int float_stack_depth(FloatStack* stack);
+void float_stack_print(FloatStack* stack, const char* name);
+
+#define F_PUSH(n) float_stack_push(&vm.float_stack, (n))
+#define F_POP() float_stack_pop(&vm.float_stack)
+#define F_PEEK(depth) float_stack_peek(&vm.float_stack, (depth))
+#define F_ROLL(depth) float_stack_roll(&vm.float_stack, (depth))
+#define F_DEPTH() float_stack_depth(&vm.float_stack)
+
+#define R_PUSH(n) int_stack_push(&vm.return_stack, (n))
+#define R_POP() int_stack_pop(&vm.return_stack)
+#define R_PEEK(depth) int_stack_peek(&vm.return_stack, (depth))
+#define R_DPUSH(d) int_stack_dpush(&vm.return_stack, (d))
+#define R_DPOP() int_stack_dpop(&vm.return_stack)
+#define R_DPEEK(depth) int_stack_dpeek(&vm.return_stack, (depth))
+#define R_ROLL(depth) int_stack_roll(&vm.return_stack, (depth))
+#define R_DEPTH() int_stack_depth(&vm.return_stack)
+
+void ptr_stack_clear(PtrStack* stack);
+void ptr_stack_push(PtrStack* stack, void* elem);
+void* ptr_stack_pop(PtrStack* stack);
+void* ptr_stack_peek(PtrStack* stack, int depth);
+int ptr_stack_depth(PtrStack* stack);
+void ptr_stack_print(PtrStack* stack, const char* name);
+
+#define XT_PUSH(n) ptr_stack_push(&vm.xt_stack, (n))
+#define XT_POP() ((int*)ptr_stack_pop(&vm.xt_stack))
+#define XT_PEEK(depth) ((int*)ptr_stack_peek(&vm.xt_stack, (depth)))
+#define XT_ROLL(depth) ptr_stack_roll(&vm.xt_stack, (depth))
+#define XT_DEPTH() ptr_stack_depth(&vm.xt_stack)
+
+void control_stack_clear(ControlStack* stack);
+void control_stack_push(ControlStack* stack, ControlStackElem elem);
+ControlStackElem control_stack_pop(ControlStack* stack);
+ControlStackElem control_stack_peek(ControlStack* stack, int depth);
+int control_stack_depth(ControlStack* stack);
+
+#define CS_PUSH(n) control_stack_push(&vm.control_stack, (n))
+#define CS_POP() control_stack_pop(&vm.control_stack)
+#define CS_PEEK(depth) control_stack_peek(&vm.control_stack, (depth))
+#define CS_DEPTH() control_stack_depth(&vm.control_stack)
+
+void interpret_stack_clear(InterpretStack* stack);
+void interpret_stack_push(InterpretStack* stack, InterpretStackElem elem);
+InterpretStackElem interpret_stack_pop(InterpretStack* stack);
+InterpretStackElem interpret_stack_peek(InterpretStack* stack, int depth);
+int interpret_stack_depth(InterpretStack* stack);
+
+#define IS_PUSH(n) interpret_stack_push(&vm.interpret_stack, (n))
+#define IS_POP() interpret_stack_pop(&vm.interpret_stack)
+#define IS_PEEK(depth) interpret_stack_peek(&vm.interpret_stack, (depth))
+#define IS_ROLL(depth) interpret_stack_roll(&vm.interpret_stack, (depth))
+#define IS_DEPTH() interpret_stack_depth(&vm.interpret_stack)
+
+//-----------------------------------------------------------------------------
+// memory
+//-----------------------------------------------------------------------------
+void* mem_ptr(int addr);
+int mem_addr(const void* p);
+void* alloc_bot(int size, int align);
+void* alloc_top(int size, int align);
+int fetch(int addr);
+dint dfetch(int addr);
+void store(int addr, int n);
+void dstore(int addr, dint n);
+void comma(int n);
+void dcomma(dint n);
+void c_comma(char c);
+char* str_comma(const char* str, int len);
+int here(void);
+void set_here(int addr);
+void align(void);
+void allot(int size);
+int unused(void);
+
+//-----------------------------------------------------------------------------
+// dictionary
+//-----------------------------------------------------------------------------
+Word* add_word(const char* name, int len, int flags, CODE code);
+Word* find_word(const char* name, int len);
+int word_xt(Word* word);
+
+//-----------------------------------------------------------------------------
+// WORD buffer
+//-----------------------------------------------------------------------------
+
+// returns pointer to counted string in word_buffer
+char* add_word_buffer(const char* word, int len);
+
+//-----------------------------------------------------------------------------
+// Number buffer
+//-----------------------------------------------------------------------------
+void numout_start(void);
+void numout_add_char(char c);
+void numout_add_digit(int digit);
+void numout_add_sign(int sign);
+void numout_add_string(const char* str, int len);
+void numout_convert_digit(udint* n, int base);
+void numout_convert_all_digits(udint* n, int base);
+const char* numout_finish(int* len);
+
+void print_number_space(dint n);
+void print_unsigned_number_space(udint n);
+void print_number_width(dint n, int width);
+void print_unsigned_number_width(udint n, int width);
+void print_string(const char* str, int len);
+
+//-----------------------------------------------------------------------------
+// Input buffers
+//-----------------------------------------------------------------------------
+void clear_input(void);
+void input_push_fh(FILE* fp);
+void input_push_file(const char* filename);
+void input_push_str(const char* str, int len);
+void input_pop(void);
+bool refill_buffer(void);
+int get_input_depth(void);
+
+// return empty string at the end of the current line
+const char* parse_word(char delimiter, int* len);
+
+// scan input up to given depth, return NULL if no more input
+const char* parse_word_to_depth(char delimiter, int min_depth, int* len);
+
+//-----------------------------------------------------------------------------
 // declare xtWORDS and their functions
 //-----------------------------------------------------------------------------
 typedef struct Word Word;
-#define X(name, ident, flags, code) \
+#define X(name, ident, flags) \
     extern int xt##ident; \
     void f##ident(Word* word);
 #include "words.def"

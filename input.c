@@ -8,180 +8,20 @@
 #include "input.h"
 #include "mem.h"
 #include "stack.h"
-#include "tools.h"
-#include "user.h"
+#include "utils.h"
 #include <ctype.h>
 #include <string.h>
-
-// input buffers split in user area for Forth-addressable data and
-// here for C-structures
-typedef struct InputStream {
-    FILE* fp;                       // input stream, NULL for a string
-    bool needs_close;               // need to close file handle at end of input
-    dint file_offset;               // file offset of last string read
-} InputStream;
-
-static InputStream input_stream[INPUT_STACK];  // input stack
-static int input_depth = 0;         // input stack depth
-
-static int wordbuf_pos = 0;         // position in word_buffer
-
-//-----------------------------------------------------------------------------
-// push a word to the word-buffer
-//-----------------------------------------------------------------------------
-const char* push_word(const char* word, int len) {
-    if (len < 0 || len > 255 || (size_t)len + 2 > BUFFER_SZ) {
-        die("Word too long: %s", word);
-    }
-    if (wordbuf_pos + len + 2 > BUFFER_SZ) {
-        wordbuf_pos = 0; // reset to start of buffer
-    }
-
-    char* buf = user->word_buffer + wordbuf_pos;
-    buf[0] = (unsigned char)len; // store length as first byte
-    memcpy(buf + 1, word, len);
-    buf[len + 1] = '\0'; // null terminator
-
-    wordbuf_pos += len + 2;
-    return buf + 1;     // address of string (skip length byte)
-}
-
-//-----------------------------------------------------------------------------
-// push a new input stream onto the input stack
-//-----------------------------------------------------------------------------
-int get_input_depth(void) {
-    return input_depth;
-}
-
-static void alloc_buffer(void) {
-    if (input_depth >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-    InputStream* is = &input_stream[input_depth];
-    InputBuffer* ib = &user->input_buffer[input_depth];
-    input_depth++;
-
-    is->fp = NULL;
-    is->needs_close = false;
-    is->file_offset = 0;
-    ib->buffer[0] = '\0';
-    ib->size = 0;
-    ib->pos = 0;
-}
-
-void input_pop(void) {
-    if (input_depth <= 0) {
-        die("Input stack underflow");
-    }
-
-    InputStream* is = &input_stream[input_depth - 1];
-    if (is->needs_close && is->fp != NULL) {
-        fclose(is->fp);
-    }
-    input_depth--;
-}
-
-static InputBuffer* get_current_buffer(void) {
-    if (input_depth <= 0) {
-        die("Input stack underflow");
-    }
-    return &user->input_buffer[input_depth - 1];
-}
-
-static InputStream* get_current_stream(void) {
-    if (input_depth <= 0) {
-        die("Input stack underflow");
-    }
-    return &input_stream[input_depth - 1];
-}
-
-void clear_input(void) {
-    while (input_depth > 0) {
-        input_pop();
-    }
-}
-
-void input_push_fh(FILE* fp) {
-    if (input_depth >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-
-    alloc_buffer();
-    InputStream* is = get_current_stream();
-    is->fp = fp;
-    is->needs_close = false;
-}
-
-void input_push_file(const char* filename) {
-    if (input_depth >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-
-    FILE* fp = fopen(filename, "r");
-    if (fp == NULL) {
-        die("Open file %s failed", filename);
-    }
-
-    alloc_buffer();
-    InputStream* is = get_current_stream();
-    is->fp = fp;
-    is->needs_close = true;
-}
-
-void input_push_str(const char* str, int len) {
-    if (input_depth >= INPUT_STACK) {
-        die("Input stack overflow");
-    }
-
-    if (len + 1 > BUFFER_SZ) {
-        die("Input buffer overflow");
-    }
-
-    alloc_buffer();
-    InputBuffer* ib = get_current_buffer();
-    strncpy(ib->buffer, str, len);
-    ib->buffer[len] = '\0';
-    ib->pos = 0;
-    ib->size = len;
-}
-
-// read the next line from the current input stream into the current input buffer
-bool refill_buffer(void) {
-    InputStream* is = get_current_stream();
-    InputBuffer* ib = get_current_buffer();
-    if (is->fp == NULL) {
-        return false; // no more input or reading string
-    }
-
-    // collect file offset before reading the next line
-    if (is->fp != NULL && fileno(is->fp) > 0) { // not for stdin
-        is->file_offset = ftell(is->fp);
-    }
-
-    if (fgets(ib->buffer, BUFFER_SZ, is->fp) == NULL) {
-        ib->pos = 0;
-        ib->size = 0;
-        return false; // no more input
-    }
-
-    if (strlen(ib->buffer) == BUFFER_SZ - 1) {
-        die("Input line too long");
-    }
-
-    ib->pos = 0;
-    ib->size = (int)strlen(ib->buffer);
-    return true;
-}
 
 //-----------------------------------------------------------------------------
 // parse the next word from the input stream, using the specified delimiter
 //-----------------------------------------------------------------------------
+#if 0
 static const char* input_get_word_impl(char delimiter,
                                        bool skip_leading, bool only_current,
                                        int min_depth, int* len) {
     *len = 0;
 
-    while (input_depth > 0) {
+    while (vm.user->input_depth > 0) {
         InputBuffer* ib = get_current_buffer();
 
         // skip spaces
@@ -204,7 +44,7 @@ static const char* input_get_word_impl(char delimiter,
                 continue;
             }
 
-            if (input_depth <= min_depth) {
+            if (vm.user->input_depth <= min_depth) {
                 return NULL;
             }
 
@@ -250,27 +90,28 @@ const char* input_get_word_to_depth(char delimiter, bool skip_leading,
 
 void do_word(Word* word) {
     (void)word;
-    char delimiter = (char)pop();
+    char delimiter = (char)POP();
     int len;
     const char* next_word = input_get_word(delimiter, true, true, &len);
-    push(mem_addr(push_word(next_word, len) - 1));  // address of counted-string
+    PUSH(mem_addr(add_word_buffer(next_word,
+                                  len) - 1));  // address of counted-string
 }
 
 void do_parse(Word* word) {
     (void)word;
-    char delimiter = (char)pop();
+    char delimiter = (char)POP();
     int len;
     const char* next_word = input_get_word(delimiter, true, true, &len);
-    push(mem_addr(next_word));  // address of string
-    push(len);                  // length of string
+    PUSH(mem_addr(next_word));  // address of string
+    PUSH(len);                  // length of string
 }
 
 void do_parse_name(Word* word) {
     (void)word;
     int len;
     const char* next_word = input_get_word(BL, true, true, &len);
-    push(mem_addr(next_word));  // address of string
-    push(len);                  // length of string
+    PUSH(mem_addr(next_word));  // address of string
+    PUSH(len);                  // length of string
 }
 
 void do_char(Word* word) {
@@ -280,14 +121,17 @@ void do_char(Word* word) {
     if (len < 1) {
         die("CHAR requires a word");
     }
-    push((int)next_word[0]);
+    PUSH((int)next_word[0]);
 }
 
+#endif
+#if 0
 void do_bracket_char(Word* word) {
     do_char(word);
     comma(xtXLITERAL);
-    comma(pop());
+    comma(POP());
 }
+#endif
 
 static int digit_value(char c, int base) {
     if (c >= '0' && c <= '9') {
@@ -313,83 +157,85 @@ static int digit_value(char c, int base) {
 
 void do_to_number(Word* word) {
     (void)word;
-    int len = pop();
-    char* str = mem_ptr(pop());
-    udint value = dpop();
+    int len = POP();
+    char* str = mem_ptr(POP());
+    udint value = DPOP();
     int digit;
     while (len > 0) {
-        digit = digit_value(*str, user->base);
+        digit = digit_value(*str, vm.user->base);
         if (digit < 0) {
             break;
         }
-        value = value * user->base + digit;
+        value = value * vm.user->base + digit;
         str++;
         len--;
     }
-    dpush(value);
-    push(mem_addr(str)); // address of first unparsed character
-    push(len);           // number of unparsed characters
+    DPUSH(value);
+    PUSH(mem_addr(str)); // address of first unparsed character
+    PUSH(len);           // number of unparsed characters
 }
 
+#if 0
 void do_to_in(Word* word) {
     (void)word;
-    if (input_depth == 0) {
+    if (vm.user->input_depth == 0) {
         die("Input stack underflow");
     }
     InputBuffer* ib = get_current_buffer();
-    push(mem_addr(&ib->pos));
+    PUSH(mem_addr(&ib->pos));
 }
 
 void do_nr_in(Word* word) {
     (void)word;
-    if (input_depth == 0) {
+    if (vm.user->input_depth == 0) {
         die("Input stack underflow");
     }
     InputBuffer* ib = get_current_buffer();
-    push(mem_addr(&ib->size));
+    PUSH(mem_addr(&ib->size));
 }
 
 void do_source(Word* word) {
     (void)word;
-    if (input_depth == 0) {
+    if (vm.user->input_depth == 0) {
         die("Input stack underflow");
     }
     InputBuffer* ib = get_current_buffer();
-    push(mem_addr(ib->buffer));
-    push(ib->size);
+    PUSH(mem_addr(ib->buffer));
+    PUSH(ib->size);
 }
 
 void do_source_id(Word* word) {
     (void)word;
-    if (input_depth == 0) {
+    if (vm.user->input_depth == 0) {
         die("Input stack underflow");
     }
-    InputStream* is = get_current_stream();
-    if (is->fp == NULL) {
-        push(-1);       // string input
+    InputBuffer* ib = get_current_buffer();
+    if (ib->fp == NULL) {
+        PUSH(-1);       // string input
     }
-    else if (is->fp == stdin) {
-        push(0);        // stdin input
+    else if (ib->fp == stdin) {
+        PUSH(0);        // stdin input
     }
     else {
-        push(fileno(is->fp)); // file input
+        PUSH(fileno(ib->fp)); // file input
     }
 }
+#endif
 
 void do_refill(Word* word) {
     (void)word;
     if (refill_buffer()) { // got next line
-        push(F_TRUE);
+        PUSH(F_TRUE);
     }
     else {
-        push(F_FALSE);      // no more input
+        PUSH(F_FALSE);      // no more input
     }
 }
 
 void do_accept(Word* word) {
     (void)word;
-    int max_size = pop();
-    char* buffer = mem_ptr(pop());
+    int max_size = POP();
+    char* buffer = mem_ptr(POP());
     if (fgets(buffer, max_size, stdin)) {
         int len = (int)strlen(buffer);
         while (len > 0 &&
@@ -397,63 +243,62 @@ void do_accept(Word* word) {
             buffer[len - 1] = '\0'; // remove newline
             len--;
         }
-        push(len);
+        PUSH(len);
     }
     else {
-        push(0); // no input
+        PUSH(0); // no input
     }
 }
 
+#if 0
 void do_save_input(Word* word) {
     (void)word;
-    InputStream* is = get_current_stream();
     InputBuffer* ib = get_current_buffer();
 
-    // push state
-    dpush(is->file_offset);
-    push(ib->pos);
-    push(ib->size);
-    push(input_depth);
-    push(5);
+    // PUSH state
+    DPUSH(ib->file_offset);
+    PUSH(ib->pos);
+    PUSH(ib->size);
+    PUSH(vm.user->input_depth);
+    PUSH(5);
 }
 
 void do_restore_input(Word* word) {
     (void)word;
-    int count = pop();
-    if (count < 0 || count > stack_depth()) {
+    int count = POP();
+    if (count < 0 || count > XT_DEPTH()) {
         die("Invalid RESTORE-INPUT state");
     }
     if (count != 5) {
         while (count-- > 0) {
-            (void)pop();
+            (void)POP();
         }
-        push(F_TRUE);
+        PUSH(F_TRUE);
         return;
     }
 
-    int input_p_state = pop();
-    int size = pop();
-    int pos = pop();
-    dint file_offset = dpop();
+    int input_p_state = POP();
+    int size = POP();
+    int pos = POP();
+    dint file_offset = DPOP();
 
-    if (input_p_state != input_depth || input_depth == 0) {
-        push(F_TRUE);
+    if (input_p_state != vm.user->input_depth || vm.user->input_depth == 0) {
+        PUSH(F_TRUE);
         return;
     }
 
-    InputStream* is = get_current_stream();
     InputBuffer* ib = get_current_buffer();
-    if (is->fp != NULL && fileno(is->fp) > 0) { // not for stdin
-        if (fseek(is->fp, (long)file_offset, SEEK_SET) != 0 ||
+    if (ib->fp != NULL && fileno(ib->fp) > 0) { // not for stdin
+        if (fseek(ib->fp, (long)file_offset, SEEK_SET) != 0 ||
                 !refill_buffer()) {
-            push(F_TRUE);
+            PUSH(F_TRUE);
             return;
         }
     }
 
     ib->pos = pos;
     ib->size = size;
-    push(F_FALSE);
+    PUSH(F_FALSE);
 }
 
 void do_open_paren(Word* word) {
@@ -486,4 +331,4 @@ void do_backslash(Word* word) {
         ib->pos++;
     }
 }
-
+#endif

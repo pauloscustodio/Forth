@@ -80,7 +80,7 @@ tidy:
 clean::
 	$(RM) -r build
 	$(RM) $(TARGET_EXE) $(OBJS) $(DEPS)
-	$(RM) -f *.bak *.orig $(TIDY_STAMP) .prove
+	$(RM) -f *.bak t/*.bak *.orig $(TIDY_STAMP) .prove
 
 #------------------------------------------------------------------------------
 # Dependencies

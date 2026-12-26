@@ -32,8 +32,7 @@
     <ClCompile Include="..\..\output.c" />
     <ClCompile Include="..\..\stack.c" />
     <ClCompile Include="..\..\strings.c" />
-    <ClCompile Include="..\..\tools.c" />
-    <ClCompile Include="..\..\user.c" />
+    <ClCompile Include="..\..\utils.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\control.h" />
@@ -46,8 +45,8 @@
     <ClInclude Include="..\..\output.h" />
     <ClInclude Include="..\..\stack.h" />
     <ClInclude Include="..\..\strings.h" />
-    <ClInclude Include="..\..\tools.h" />
-    <ClInclude Include="..\..\user.h" />
+    <ClInclude Include="..\..\utils.h" />
+    <ClInclude Include="..\..\utlist.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>
