@@ -121,23 +121,25 @@ X("2R>", TWO_R_TO, 0)
 X("2R@", TWO_R_FETCH, 0)
 X("RDROP", RDROP, 0)
 
+// dictionary
+X(",", COMMA, 0)
+X("C,", CCOMMA, 0)
+X("HERE", HERE, 0)
+X("LATEST", LATEST, 0)
+X("FIND", FIND, 0)
+X(">BODY", TO_BODY, 0)
+X("ALIGN", ALIGN, 0)
+X("ALIGNED", ALIGNED, 0)
+X("ALLOT", ALLOT, 0)
+X("UNUSED", UNUSED, 0)
+
+X("MARKER", MARKER, 0)
+X("(MARKER)", XMARKER, F_HIDDEN)
 
 
 
 
 #if 0
-// dictionary
-X(",", COMMA, 0, comma(POP()))
-X("C,", CCOMMA, 0, c_comma((char)POP()))
-X("HERE", HERE, 0, PUSH(here()))
-X("FIND", FIND, 0, do_find(word))
-X(">BODY", TO_BODY, 0, do_to_body(word))
-X("ALIGN", ALIGN, 0, align())
-X("ALIGNED", ALIGNED, 0, PUSH(ALIGN(POP())))
-X("ALLOT", ALLOT, 0, allot(POP()))
-X("UNUSED", UNUSED, 0, PUSH(unused()))
-X("MARKER", MARKER, 0, do_marker(word))
-X("(MARKER)", XMARKER, F_HIDDEN, do_xmarker(word))
 
 // parser
 X("WORD", WORD, 0, do_word(word))
@@ -356,3 +358,6 @@ X("EXIT", EXIT, 0)
 X("WORD", WORD, 0)
 X("COUNT", COUNT, 0)
 X("BYE", BYE, 0)
+X("'", TICK, 0)
+X("CREATE", CREATE, 0)
+X("(DOVAR)", XDOVAR, F_HIDDEN)

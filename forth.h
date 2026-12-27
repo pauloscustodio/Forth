@@ -79,8 +79,19 @@ typedef struct PtrStack {
     int capacity;
 } PtrStack;
 
+// control stack entries
+typedef enum {
+    POS_COLON_START, POS_BEGIN_START, POS_DO_START, POS_CASE_START,
+
+    POS_BEGIN_BACK, POS_DO_BACK,
+
+    POS_IF_FWD, POS_ELSE_FWD, POS_WHILE_FWD,
+    POS_DO_FWD, POS_LEAVE_FWD,
+    POS_OF_FWD, POS_ENDOF_FWD,
+} ControlStackEntryType;
+
 typedef struct ControlStackElem {
-    int type;                               // control structure type
+    ControlStackEntryType type;             // control structure type
     int* ptr;                               // pointer to jump to
 } ControlStackElem;
 
@@ -350,6 +361,14 @@ void f_exit(void);
 void f_execute(void);
 void f_branch(void);
 void f_0branch(void);
+
+//-----------------------------------------------------------------------------
+// compiler
+//-----------------------------------------------------------------------------
+void f_colon(void);
+Word* f_colon_no_name(void);
+void f_semicolon(void);
+void f_immediate(void);
 
 //-----------------------------------------------------------------------------
 // declare xtWORDS and their functions
