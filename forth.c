@@ -1003,6 +1003,128 @@ void fWITHIN(Word* word) {
     PUSH(F_BOOL(f_within(x, lo, hi)));
 }
 
+void fAND(Word* word) {
+    (void)word;
+    PUSH(POP() & POP());
+}
+
+void fOR(Word* word) {
+    (void)word;
+    PUSH(POP() | POP());
+}
+
+void fXOR(Word* word) {
+    (void)word;
+    PUSH(POP() ^ POP());
+}
+
+void fINVERT(Word* word) {
+    (void)word;
+    PUSH(~POP());
+}
+
+void fLSHIFT(Word* word) {
+    (void)word;
+    uint count = POP();
+    uint n = POP();
+    PUSH(n << count);
+}
+
+void fRSHIFT(Word* word) {
+    (void)word;
+    uint count = POP();
+    uint n = POP();
+    PUSH(n >> count);
+}
+
+void fEQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() == POP()));
+}
+
+void fDIFFERENT(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() != POP()));
+}
+
+void fLESS(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(F_BOOL(POP() < b));
+}
+
+void fGREATER(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(F_BOOL(POP() > b));
+}
+
+void fLESS_EQUAL(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(F_BOOL(POP() <= b));
+}
+
+void fGREATER_EQUAL(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(F_BOOL(POP() >= b));
+}
+
+void fU_LESS(Word* word) {
+    (void)word;
+    unsigned int b = POP();
+    PUSH(F_BOOL((unsigned)POP() < b));
+}
+
+void fU_GREATER(Word* word) {
+    (void)word;
+    unsigned int b = POP();
+    PUSH(F_BOOL((unsigned)POP() > b));
+}
+
+void fU_LESS_EQUAL(Word* word) {
+    (void)word;
+    unsigned int b = POP();
+    PUSH(F_BOOL((unsigned)POP() <= b));
+}
+
+void fU_GREATER_EQUAL(Word* word) {
+    (void)word;
+    unsigned int b = POP();
+    PUSH(F_BOOL((unsigned)POP() >= b));
+}
+
+void fZERO_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() == 0));
+}
+
+void fZERO_DIFFERENT(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() != 0));
+}
+
+void fZERO_LESS(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() < 0));
+}
+
+void fZERO_GREATER(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() > 0));
+}
+
+void fZERO_LESS_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() <= 0));
+}
+
+void fZERO_GREATER_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(POP() >= 0));
+}
+
 //-----------------------------------------------------------------------------
 
 

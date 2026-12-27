@@ -48,38 +48,39 @@ X("CELL+", CELL_PLUS, 0)
 X("CELLS", CELLS, 0)
 X("WITHIN", WITHIN, 0)
 
+// logical
+X("AND", AND, 0)
+X("OR", OR, 0)
+X("XOR", XOR, 0)
+X("INVERT", INVERT, 0)
+X("LSHIFT", LSHIFT, 0)
+X("RSHIFT", RSHIFT, 0)
+
+// comparison
+X("=", EQUAL, 0)
+X("<>", DIFFERENT, 0)
+X("<", LESS, 0)
+X(">", GREATER, 0)
+X("<=", LESS_EQUAL, 0)
+X(">=", GREATER_EQUAL, 0)
+
+X("U<", U_LESS, 0)
+X("U>", U_GREATER, 0)
+X("U<=", U_LESS_EQUAL, 0)
+X("U>=", U_GREATER_EQUAL, 0)
+
+X("0=", ZERO_EQUAL, 0)
+X("0<>", ZERO_DIFFERENT, 0)
+X("0<", ZERO_LESS, 0)
+X("0>", ZERO_GREATER, 0)
+X("0<=", ZERO_LESS_EQUAL, 0)
+X("0>=", ZERO_GREATER_EQUAL, 0)
 
 
 
 #if 0
 
-// logical
-X("AND", AND, 0, PUSH(POP()& POP()))
-X("OR", OR, 0, PUSH(POP() | POP()))
-X("XOR", XOR, 0, PUSH(POP() ^ POP()))
-X("INVERT", INVERT, 0, PUSH(~POP()))
-X("LSHIFT", LSHIFT, 0, uint count = POP(); uint n = POP(); PUSH(n << count))
-X("RSHIFT", RSHIFT, 0, uint count = POP(); uint n = POP(); PUSH(n >> count))
 
-// comparison
-X("=", EQUAL, 0, PUSH(F_BOOL(POP() == POP())))
-X("<>", DIFFERENT, 0, PUSH(F_BOOL(POP() != POP())))
-X("<", LESS, 0, int b = POP(); PUSH(F_BOOL(POP() < b)))
-X(">", GREATER, 0, int b = POP(); PUSH(F_BOOL(POP() > b)))
-X("<=", LESS_EQUAL, 0, int b = POP(); PUSH(F_BOOL(POP() <= b)))
-X(">=", GREATER_EQUAL, 0, int b = POP(); PUSH(F_BOOL(POP() >= b)))
-
-X("U<", U_LESS, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() < b)))
-X("U>", U_GREATER, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() > b)))
-X("U<=", U_LESS_EQUAL, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() <= b)))
-X("U>=", U_GREATER_EQUAL, 0, unsigned int b = POP(); PUSH(F_BOOL((unsigned)POP() >= b)))
-
-X("0=", ZERO_EQUAL, 0, PUSH(F_BOOL(POP() == 0)))
-X("0<>", ZERO_DIFFERENT, 0, PUSH(F_BOOL(POP() != 0)))
-X("0<", ZERO_LESS, 0, PUSH(F_BOOL(POP() < 0)))
-X("0>", ZERO_GREATER, 0, PUSH(F_BOOL(POP() > 0)))
-X("0<=", ZERO_LESS_EQUAL, 0, PUSH(F_BOOL(POP() <= 0)))
-X("0>=", ZERO_GREATER_EQUAL, 0, PUSH(F_BOOL(POP() >= 0)))
 
 // memory
 X("!", STORE, 0, do_store(word))
