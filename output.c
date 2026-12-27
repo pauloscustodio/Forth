@@ -8,7 +8,6 @@
 #include "double.h"
 #include "math.h"
 #include "output.h"
-#include "stack.h"
 #include "utils.h"
 #include <string.h>
 

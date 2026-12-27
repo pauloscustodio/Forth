@@ -6,7 +6,6 @@
 
 #include "forth.h"
 #include "input.h"
-#include "stack.h"
 #include "strings.h"
 #include <stdbool.h>
 

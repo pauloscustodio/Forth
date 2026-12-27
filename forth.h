@@ -201,7 +201,7 @@ void int_stack_print(IntStack* stack, const char* name);
 #define DPUSH(d) int_stack_dpush(&vm.data_stack, (d))
 #define DPOP() int_stack_dpop(&vm.data_stack)
 #define DPEEK(depth) int_stack_dpeek(&vm.data_stack, (depth))
-#define ROLL(depth) stack_roll(&vm.data_stack, (depth))
+#define ROLL(depth) int_stack_roll(&vm.data_stack, (depth))
 #define DEPTH() int_stack_depth(&vm.data_stack)
 
 void float_stack_clear(FloatStack* stack);

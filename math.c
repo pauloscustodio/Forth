@@ -5,7 +5,6 @@
 //-----------------------------------------------------------------------------
 
 #include "math.h"
-#include "stack.h"
 #include "utils.h"
 #include <limits.h>
 

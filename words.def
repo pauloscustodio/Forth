@@ -88,45 +88,44 @@ X("FILL", FILL, 0)
 X("ERASE", ERASE, 0)
 X("MOVE", MOVE, 0)
 
+// parameter stack
+X("DROP", DROP, 0)
+X("SWAP", SWAP, 0)
+X("DUP", DUP, 0)
+X("?DUP", QUERY_DUP, 0)
+X("OVER", OVER, 0)
+X("ROT", ROT, 0)
+X("-ROT", MINUS_ROT, 0)
+
+X("DEPTH", DEPTH, 0)
+X("NIP", NIP, 0)
+X("PICK", PICK, 0)
+X("ROLL", ROLL, 0)
+X("TUCK", TUCK, 0)
+
+X("2DROP", TWO_DROP, 0)
+X("2SWAP", TWO_SWAP, 0)
+X("2DUP", TWO_DUP, 0)
+X("2OVER", TWO_OVER, 0)
+X("2ROT", TWO_ROT, 0)
+X("-2ROT", MINUS_2ROT, 0)
+
+// return stack
+X(">R", TO_R, 0)
+X("R>", FROM_R, 0)
+X("R@", R_FETCH, 0)
+X("I", I, 0)
+X("J", J, 0)
+X("2>R", TWO_TO_R, 0)
+X("2R>", TWO_R_TO, 0)
+X("2R@", TWO_R_FETCH, 0)
+X("RDROP", RDROP, 0)
+
+
+
 
 
 #if 0
-
-
-
-// parameter stack
-X("DROP", DROP, 0, POP())
-X("SWAP", SWAP, 0, int a = POP(); int b = POP(); PUSH(a); PUSH(b))
-X("DUP", DUP, 0, PUSH(peek(0)))
-X("?DUP", QUERY_DUP, 0, int a = peek(0); if (a) PUSH(a))
-X("OVER", OVER, 0, int a = POP(); int b = POP(); PUSH(b); PUSH(a); PUSH(b))
-X("ROT", ROT, 0, int c = POP(); int b = POP(); int a = POP(); PUSH(b); PUSH(c); PUSH(a))
-X("-ROT", MINUS_ROT, 0, int c = POP(); int b = POP(); int a = POP(); PUSH(c); PUSH(a); PUSH(b))
-
-X("DEPTH", DEPTH, 0, PUSH(stack_depth()))
-X("NIP", NIP, 0, int a = POP(); POP(); PUSH(a))
-X("PICK", PICK, 0, PUSH(peek(POP())))
-X("ROLL", ROLL, 0, roll(POP()))
-X("TUCK", TUCK, 0, int a = POP(); int b = POP(); PUSH(a); PUSH(b); PUSH(a))
-
-X("2DROP", TWO_DROP, 0, DPOP())
-X("2SWAP", TWO_SWAP, 0, dint a = DPOP(); dint b = DPOP(); DPUSH(a); DPUSH(b))
-X("2DUP", TWO_DUP, 0, PUSH(peek(1)); PUSH(peek(1)))
-X("2OVER", TWO_OVER, 0, PUSH(peek(3)); PUSH(peek(3)))
-X("2ROT", TWO_ROT, 0, dint c = DPOP(); dint b = DPOP(); dint a = DPOP(); DPUSH(b); DPUSH(c); DPUSH(a))
-X("-2ROT", MINUS_2ROT, 0, dint c = DPOP(); dint b = DPOP(); dint a = DPOP(); DPUSH(c); DPUSH(a); DPUSH(b))
-
-// return stack
-X(">R", TO_R, 0, rpush(POP()))
-X("R>", FROM_R, 0, PUSH(rpop()))
-X("R@", R_FETCH, 0, PUSH(rpeek(0)))
-X("I", I, 0, PUSH(rpeek(0)))
-X("J", J, 0, PUSH(rpeek(2)))
-X("2>R", TWO_TO_R, 0, rdpush(DPOP()))
-X("2R>", TWO_R_TO, 0, DPUSH(rdpop()))
-X("2R@", TWO_R_FETCH, 0, DPUSH(rdpeek(0)))
-X("RDROP", RDROP, 0, rpop())
-
 // dictionary
 X(",", COMMA, 0, comma(POP()))
 X("C,", CCOMMA, 0, c_comma((char)POP()))
@@ -343,6 +342,7 @@ X("LITERAL", LITERAL, F_IMMEDIATE)
 X("2LITERAL", 2LITERAL, F_IMMEDIATE)
 X("(LITERAL)", XLITERAL, F_HIDDEN)
 X(".S", DOT_S, 0)
+X(".RS", DOT_RS, 0)
 X("WORDS", WORDS, 0)
 X(".", DOT, 0)
 X("TYPE", TYPE, 0)
@@ -355,4 +355,4 @@ X("IMMEDIATE", IMMEDIATE, 0)
 X("EXIT", EXIT, 0)
 X("WORD", WORD, 0)
 X("COUNT", COUNT, 0)
-X("SWAP", SWAP, 0)
+X("BYE", BYE, 0)

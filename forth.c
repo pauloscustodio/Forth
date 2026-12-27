@@ -10,7 +10,6 @@
 #include "input.h"
 #include "math.h"
 #include "output.h"
-#include "stack.h"
 #include "strings.h"
 #include "utils.h"
 #include "utils.h"
@@ -1229,18 +1228,191 @@ void fFILL(Word* word) {
     int addr = POP();
     fill(addr, value, len);
 }
+
 void fERASE(Word* word) {
     (void)word;
     int len = POP();
     int addr = POP();
     erase(addr, len);
 }
+
 void fMOVE(Word* word) {
     (void)word;
     int len = POP();
     int dest = POP();
     int src = POP();
     move(src, dest, len);
+}
+
+void fDROP(Word* word) {
+    (void)word;
+    POP();
+}
+
+void fSWAP(Word* word) {
+    (void)word;
+    int a = POP();
+    int b = POP();
+    PUSH(a);
+    PUSH(b);
+}
+
+void fDUP(Word* word) {
+    (void)word;
+    PUSH(PEEK(0));
+}
+
+void fQUERY_DUP(Word* word) {
+    (void)word;
+    int a = PEEK(0);
+    if (a) {
+        PUSH(a);
+    }
+}
+
+void fOVER(Word* word) {
+    (void)word;
+    int a = POP();
+    int b = POP();
+    PUSH(b);
+    PUSH(a);
+    PUSH(b);
+}
+
+void fROT(Word* word) {
+    (void)word;
+    int c = POP();
+    int b = POP();
+    int a = POP();
+    PUSH(b);
+    PUSH(c);
+    PUSH(a);
+}
+
+void fMINUS_ROT(Word* word) {
+    (void)word;
+    int c = POP();
+    int b = POP();
+    int a = POP();
+    PUSH(c);
+    PUSH(a);
+    PUSH(b);
+}
+
+void fDEPTH(Word* word) {
+    (void)word;
+    PUSH(DEPTH());
+}
+
+void fNIP(Word* word) {
+    (void)word;
+    int a = POP();
+    POP();
+    PUSH(a);
+}
+
+void fPICK(Word* word) {
+    (void)word;
+    PUSH(PEEK(POP()));
+}
+
+void fROLL(Word* word) {
+    (void)word;
+    ROLL(POP());
+}
+
+void fTUCK(Word* word) {
+    (void)word;
+    int a = POP();
+    int b = POP();
+    PUSH(a);
+    PUSH(b);
+    PUSH(a);
+}
+
+void fTWO_DROP(Word* word) {
+    (void)word;
+    DPOP();
+}
+
+void fTWO_SWAP(Word* word) {
+    (void)word;
+    dint a = DPOP();
+    dint b = DPOP();
+    DPUSH(a);
+    DPUSH(b);
+}
+
+void fTWO_DUP(Word* word) {
+    (void)word;
+    DPUSH(DPEEK(0));
+}
+
+void fTWO_OVER(Word* word) {
+    (void)word;
+    DPUSH(DPEEK(1));
+}
+
+void fTWO_ROT(Word* word) {
+    (void)word;
+    dint c = DPOP();
+    dint b = DPOP();
+    dint a = DPOP();
+    DPUSH(b);
+    DPUSH(c);
+    DPUSH(a);
+}
+
+void fMINUS_2ROT(Word* word) {
+    (void)word;
+    dint c = DPOP();
+    dint b = DPOP();
+    dint a = DPOP();
+    DPUSH(c);
+    DPUSH(a);
+    DPUSH(b);
+}
+
+void fTO_R(Word* word) {
+    (void)word;
+    R_PUSH(POP());
+}
+
+void fFROM_R(Word* word) {
+    (void)word;
+    PUSH(R_POP());
+}
+
+void fR_FETCH(Word* word) {
+    (void)word;
+    PUSH(R_PEEK(0));
+}
+
+void fI(Word* word) {
+    (void)word;
+    PUSH(R_PEEK(0));
+}
+
+void fJ(Word* word) {
+    (void)word;
+    PUSH(R_PEEK(2));
+}
+
+void fTWO_TO_R(Word* word) {
+    (void)word;
+    R_DPUSH(DPOP());
+}
+void fTWO_R_TO(Word* word) {
+    (void)word;
+    DPUSH(R_DPOP());
+}
+void fTWO_R_FETCH(Word* word) {
+    (void)word;
+    DPUSH(R_DPEEK(0));
+}
+void fRDROP(Word* word) {
+    (void)word;
+    R_POP();
 }
 
 //-----------------------------------------------------------------------------
@@ -1405,6 +1577,11 @@ void fDOT_S(Word* word) {
     int_stack_print(&vm.data_stack, "");
 }
 
+void fDOT_RS(Word* word) {
+    (void)word;
+    int_stack_print(&vm.return_stack, "R:");
+}
+
 void fWORDS(Word* word) {
     (void)word;
     int width = 0;
@@ -1488,12 +1665,9 @@ void fCOUNT(Word* word) {
     PUSH(len);
 }
 
-void fSWAP(Word* word) {
+void fBYE(Word* word) {
     (void)word;
-    int b = POP();
-    int a = POP();
-    PUSH(b);
-    PUSH(a);
+    vm.running = false;
 }
 
 //-----------------------------------------------------------------------------

@@ -6,7 +6,6 @@
 
 #include "forth.h"
 #include "input.h"
-#include "stack.h"
 #include "utils.h"
 #include <ctype.h>
 #include <string.h>
