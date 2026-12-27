@@ -68,8 +68,8 @@ dint int_stack_dpop(IntStack* stack) {
     if (stack->size < 2) {
         die("Stack underflow");
     }
-    dint low = (dint)stack->data[--stack->size];
     dint high = (dint)stack->data[--stack->size];
+    dint low = (dint)stack->data[--stack->size];
     return UDINT_MAKE(high, low);
 }
 
@@ -77,8 +77,8 @@ dint int_stack_dpeek(IntStack* stack, int depth) {
     if (depth < 0 || depth >= stack->size / 2) {
         die("Stack underflow");
     }
-    dint low = (dint)stack->data[stack->size - (depth * 2) - 1];
-    dint high = (dint)stack->data[stack->size - (depth * 2) - 2];
+    dint high = (dint)stack->data[stack->size - (depth * 2) - 1];
+    dint low = (dint)stack->data[stack->size - (depth * 2) - 2];
     return UDINT_MAKE(high, low);
 }
 
@@ -772,6 +772,235 @@ void fDECIMAL(Word* word) {
 void fHEX(Word* word) {
     (void)word;
     vm.user->base = 16;
+}
+
+void fPLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + POP());
+}
+
+void fSTAR(Word* word) {
+    (void)word;
+    PUSH(POP() * POP());
+}
+
+void fMINUS(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(POP() - b);
+}
+
+void fSLASH(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(f_div(POP(), b));
+}
+
+void fMOD(Word* word) {
+    (void)word;
+    int b = POP();
+    PUSH(f_mod(POP(), b));
+}
+
+void fSLASH_MOD(Word* word) {
+    (void)word;
+    int b = POP();
+    int a = POP();
+    int q = f_div(a, b);
+    int r = f_mod(a, b);
+    PUSH(r);
+    PUSH(q);
+}
+
+void fSTAR_SLASH(Word* word) {
+    (void)word;
+    int c = POP();
+    int b = POP();
+    int a = POP();
+    int quot, rem;
+    f_mul_div_mod(a, b, c, &quot, &rem);
+    PUSH(quot);
+}
+
+void fSTAR_SLASH_MOD(Word* word) {
+    (void)word;
+    int c = POP();
+    int b = POP();
+    int a = POP();
+    int quot, rem;
+    f_mul_div_mod(a, b, c, &quot, &rem);
+    PUSH(rem);
+    PUSH(quot);
+}
+
+void fFM_SLASH_MOD(Word* word) {
+    (void)word;
+    dint n = (dint)POP();
+    dint d = DPOP();
+
+    dint rem = f_dmod(d, n);
+    dint quot = f_ddiv(d, n);
+
+    if (quot < INT_MIN || quot > INT_MAX) {
+        die("Division overflow");
+    }
+
+    PUSH((int)rem);
+    PUSH((int)quot);
+}
+
+void fUM_SLASH_MOD(Word* word) {
+    (void)word;
+    udint n = (uint)POP();
+    udint d = DPOP();
+
+    if (n == 0) {
+        die("Division by zero");
+    }
+
+    udint rem = d % n;
+    udint quot = d / n;
+
+    if (quot > UINT_MAX) {
+        die("Division overflow");
+    }
+
+    PUSH((int)(uint)rem);
+    PUSH((int)(uint)quot);
+}
+
+void fSM_SLASH_REM(Word* word) {
+    (void)word;
+    dint n = (dint)POP();
+    dint d = DPOP();
+
+    if (n == 0) {
+        die("Division by zero");
+    }
+    if (d == INT64_MIN && n == -1) {
+        die("Division overflow");
+    }
+
+    dint rem = d % n;
+    dint quot = d / n;
+
+    if (quot < INT_MIN || quot > INT_MAX) {
+        die("Division overflow");
+    }
+
+    PUSH((int)rem);
+    PUSH((int)quot);
+}
+
+void fM_STAR(Word* word) {
+    (void)word;
+    dint b = (dint)POP();
+    dint a = (dint)POP();
+
+    DPUSH(a * b);
+}
+
+void fM_STAR_SLASH(Word* word) {
+    (void)word;
+    int n2 = POP();
+    int n1 = POP();
+    dint d = DPOP();
+    dint result = f_m_star_div(d, n1, n2);
+    DPUSH(result);
+}
+
+void fM_PLUS(Word* word) {
+    (void)word;
+    int n = POP();
+    dint d = DPOP();
+    DPUSH(d + n);
+}
+
+void fONE_PLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + 1);
+}
+
+void fONE_MINUS(Word* word) {
+    (void)word;
+    PUSH(POP() - 1);
+}
+
+void fTWO_STAR(Word* word) {
+    (void)word;
+    PUSH(POP() * 2);
+}
+
+void fTWO_SLASH(Word* word) {
+    (void)word;
+    PUSH(f_div(POP(), 2));
+}
+
+void fNEGATE(Word* word) {
+    (void)word;
+    PUSH(-POP());
+}
+
+void fS_TO_D(Word* word) {
+    (void)word;
+    dint value = (dint)(int)POP();
+    DPUSH(value);
+}
+
+void fUM_STAR(Word* word) {
+    (void)word;
+    udint b = (uint)POP();
+    udint a = (uint)POP();
+    udint result = a * b;
+    DPUSH(result);
+}
+
+void fABS(Word* word) {
+    (void)word;
+    int value = POP();
+    PUSH(value < 0 ? -value : value);
+}
+
+void fMAX(Word* word) {
+    (void)word;
+    int b = POP();
+    int a = POP();
+    PUSH(a > b ? a : b);
+}
+
+void fMIN(Word* word) {
+    (void)word;
+    int b = POP();
+    int a = POP();
+    PUSH(a < b ? a : b);
+}
+
+void fCHAR_PLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + 1);
+}
+
+void fCHARS(Word* word) {
+    (void)word;
+    PUSH(POP() * 1);
+}
+
+void fCELL_PLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + CELL_SZ);
+}
+
+void fCELLS(Word* word) {
+    (void)word;
+    PUSH(POP() * CELL_SZ);
+}
+
+void fWITHIN(Word* word) {
+    (void)word;
+    uint hi = POP();
+    uint lo = POP();
+    uint x = POP();
+    PUSH(F_BOOL(f_within(x, lo, hi)));
 }
 
 //-----------------------------------------------------------------------------

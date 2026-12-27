@@ -26,14 +26,10 @@ int f_mod(int a, int b) {
     return r;
 }
 
-int f_div_int(int a, int b) {
+int f_div(int a, int b) {
     int rem = f_mod(a, b);
     int quot = (a - rem) / b;
     return quot;
-}
-
-double f_div_dbl(double a, double b) {
-    return a / b;
 }
 
 dint f_dmod(dint a, dint b) {
@@ -71,125 +67,13 @@ dint f_ddiv(dint a, dint b) {
     return quot;
 }
 
-bool within(uint x, uint lo, uint hi) {
-    // implement the same logic as Forth's WITHIN word
-    return (x - lo) < (hi - lo);
-}
-
-void do_div_mod(Word* word) {
-    (void)word;
-    int b = POP();
-    int a = POP();
-    PUSH(f_mod(a, b));
-    PUSH(f_div_int(a, b));
-}
-
-static void mul_div_mod(int a, int b, int c, int* quot, int* rem) {
+void f_mul_div_mod(int a, int b, int c, int* quot, int* rem) {
     dint prod = (dint)a * (dint)b;
     *quot = (int)f_ddiv(prod, c);
     *rem = (int)f_dmod(prod, c);
 }
 
-void do_mul_div_mod(Word* word) {
-    (void)word;
-    int c = POP(), b = POP(), a = POP(), quot, rem;
-    mul_div_mod(a, b, c, &quot, &rem);
-    PUSH(rem);
-    PUSH(quot);
-}
-
-void do_mul_div(Word* word) {
-    (void)word;
-    int c = POP(), b = POP(), a = POP(), quot, rem;
-    mul_div_mod(a, b, c, &quot, &rem);
-    PUSH(quot);
-}
-
-void do_ddiv_mod(Word* word) {
-    (void)word;
-    dint b = DPOP();
-    dint a = DPOP();
-
-    dint rem = f_dmod(a, b);
-    dint quot = f_ddiv(a, b);
-
-    DPUSH(rem);
-    DPUSH(quot);
-}
-
-void do_fm_div_mod(Word* word) {
-    (void)word;
-    dint n = (dint)POP();
-    dint d = DPOP();
-
-    dint rem = f_dmod(d, n);
-    dint quot = f_ddiv(d, n);
-
-    if (quot < INT_MIN || quot > INT_MAX) {
-        die("Division overflow");
-    }
-
-    PUSH((int)rem);
-    PUSH((int)quot);
-}
-
-void do_sm_div_rem(Word* word) {
-    (void)word;
-    dint n = (dint)POP();
-    dint d = DPOP();
-
-    if (n == 0) {
-        die("Division by zero");
-    }
-    if (d == INT64_MIN && n == -1) {
-        die("Division overflow");
-    }
-
-    dint rem = d % n;
-    dint quot = d / n;
-
-    if (quot < INT_MIN || quot > INT_MAX) {
-        die("Division overflow");
-    }
-
-    PUSH((int)rem);
-    PUSH((int)quot);
-}
-
-void do_um_div_mod(Word* word) {
-    (void)word;
-    udint n = (uint)POP();
-    udint d = DPOP();
-
-    if (n == 0) {
-        die("Division by zero");
-    }
-
-    udint rem = d % n;
-    udint quot = d / n;
-
-    if (quot > UINT_MAX) {
-        die("Division overflow");
-    }
-
-    PUSH((int)(uint)rem);
-    PUSH((int)(uint)quot);
-}
-
-void do_m_star(Word* word) {
-    (void)word;
-    dint b = (dint)POP();
-    dint a = (dint)POP();
-
-    DPUSH(a * b);
-}
-
-void do_m_star_slash(Word* word) {
-    (void)word;
-    int n2 = POP();
-    int n1 = POP();
-    dint d = DPOP();
-
+dint f_m_star_div(dint d, int n1, int n2) {
     if (n2 <= 0) {
         die("Division by zero");
     }
@@ -229,6 +113,14 @@ void do_m_star_slash(Word* word) {
 
     uint64_t magnitude = (qmid << 32) | qlo;
 
+    // Floor a negative, non-integral quotient.
+    if (negative && rem != 0) {
+        if (magnitude >= (uint64_t)INT64_MAX + 1) {
+            die("Division overflow");
+        }
+        magnitude++;
+    }
+
     // Convert magnitude to signed result
     if (negative) {
         if (magnitude > (uint64_t)INT64_MAX + 1) {
@@ -236,10 +128,10 @@ void do_m_star_slash(Word* word) {
         }
 
         if (magnitude == (uint64_t)INT64_MAX + 1) {
-            DPUSH(INT64_MIN);
+            return INT64_MIN;
         }
         else {
-            DPUSH(-(dint)magnitude);
+            return -(dint)magnitude;
         }
     }
     else {
@@ -247,45 +139,11 @@ void do_m_star_slash(Word* word) {
             die("Division overflow");
         }
 
-        DPUSH((dint)magnitude);
+        return (dint)magnitude;
     }
 }
 
-void do_within(Word* word) {
-    (void)word;
-    uint hi = POP();
-    uint lo = POP();
-    uint x = POP();
-    PUSH(F_BOOL(within(x, lo, hi)));
-}
-
-void do_um_mult(Word* word) {
-    (void)word;
-    udint b = (uint)POP();
-    udint a = (uint)POP();
-    udint result = a * b;
-    DPUSH(result);
-}
-
-void do_abs(Word* word) {
-    (void)word;
-    int n = POP();
-    if (n < 0) {
-        n = -n;
-    }
-    PUSH(n);
-}
-
-void do_max(Word* word) {
-    (void)word;
-    int b = POP();
-    int a = POP();
-    PUSH(a > b ? a : b);
-}
-
-void do_min(Word* word) {
-    (void)word;
-    int b = POP();
-    int a = POP();
-    PUSH(a < b ? a : b);
+bool f_within(uint x, uint lo, uint hi) {
+    // implement the same logic as Forth's WITHIN word
+    return (x - lo) < (hi - lo);
 }
