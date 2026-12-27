@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "dict.h"
+#include "forth.h"
 
 void do_s_quote(Word* word);
 void do_xsliteral(Word* word);

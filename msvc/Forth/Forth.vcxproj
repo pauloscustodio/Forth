@@ -22,26 +22,22 @@
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\control.c" />
+    <ClCompile Include="..\..\compiler.c" />
     <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\double.c" />
-    <ClCompile Include="..\..\dict.c" />
     <ClCompile Include="..\..\forth.c" />
     <ClCompile Include="..\..\input.c" />
-    <ClCompile Include="..\..\mem.c" />
     <ClCompile Include="..\..\output.c" />
     <ClCompile Include="..\..\stack.c" />
     <ClCompile Include="..\..\strings.c" />
     <ClCompile Include="..\..\utils.c" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\control.h" />
+    <ClInclude Include="..\..\compiler.h" />
     <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\double.h" />
-    <ClInclude Include="..\..\dict.h" />
     <ClInclude Include="..\..\forth.h" />
     <ClInclude Include="..\..\input.h" />
-    <ClInclude Include="..\..\mem.h" />
     <ClInclude Include="..\..\output.h" />
     <ClInclude Include="..\..\stack.h" />
     <ClInclude Include="..\..\strings.h" />

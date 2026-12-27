@@ -8,10 +8,11 @@ BEGIN { use lib 't'; require 'testlib.pl'; }
 
 note "Test WORDS";
 forth_ok( "WORDS", <<'END' );
-@ ! . WORDS .S 2LITERAL LITERAL 0>= 0<= 0> 0< 0<> 0= U>= U<= U> U< >= <= > < <> 
-= RSHIFT LSHIFT INVERT XOR OR AND WITHIN CELLS CELL+ CHARS CHAR+ MIN MAX ABS 
-UM* S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM UM/MOD FM/MOD */MOD */ /MOD MOD / - 
-* + HEX DECIMAL BASE TRUE FALSE PAD BL 
+SWAP COUNT WORD EXIT IMMEDIATE ; :NONAME : STATE TYPE . WORDS .S 2LITERAL 
+LITERAL MOVE ERASE FILL 2@ 2! C@ C! +! @ ! 0>= 0<= 0> 0< 0<> 0= U>= U<= U> U< 
+>= <= > < <> = RSHIFT LSHIFT INVERT XOR OR AND WITHIN CELLS CELL+ CHARS CHAR+ 
+MIN MAX ABS UM* S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM UM/MOD FM/MOD */MOD */ 
+/MOD MOD / - * + HEX DECIMAL BASE TRUE FALSE PAD BL 
 END
 
 #------------------------------------------------------------------------------
@@ -23,7 +24,10 @@ my @words = split( ' ', path("${test}.out")->slurp );
 note "Implemented ", scalar(@words), " words: @words";
 
 my %words;
-$words{$_} = 1 for @words;
+for (@words) {
+    die "Duplicate word: $_" if exists $words{$_};
+    $words{$_} = 1;
+}
 
 #------------------------------------------------------------------------------
 # check non-standard words

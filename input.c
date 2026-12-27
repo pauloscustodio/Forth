@@ -4,9 +4,8 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "dict.h"
+#include "forth.h"
 #include "input.h"
-#include "mem.h"
 #include "stack.h"
 #include "utils.h"
 #include <ctype.h>
@@ -86,15 +85,6 @@ const char* input_get_word(char delimiter, bool skip_leading, bool only_current,
 const char* input_get_word_to_depth(char delimiter, bool skip_leading,
                                     int min_depth, int* len) {
     return input_get_word_impl(delimiter, skip_leading, false, min_depth, len);
-}
-
-void do_word(Word* word) {
-    (void)word;
-    char delimiter = (char)POP();
-    int len;
-    const char* next_word = input_get_word(delimiter, true, true, &len);
-    PUSH(mem_addr(add_word_buffer(next_word,
-                                  len) - 1));  // address of counted-string
 }
 
 void do_parse(Word* word) {

@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "dict.h"
+#include "forth.h"
 
 // control stack entries
 enum {
@@ -19,7 +19,7 @@ enum {
     POS_OF_FWD, POS_ENDOF_FWD,
 };
 
-void do_colon(Word* word);
-void do_colon_no_name(Word* word);
-void do_semicolon(Word* word);
-void do_immediate(Word* word);
+void f_colon(void);
+Word* f_colon_no_name(void);
+void f_semicolon(void);
+void f_immediate(void);

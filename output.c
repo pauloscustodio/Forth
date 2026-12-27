@@ -4,10 +4,9 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "dict.h"
+#include "forth.h"
 #include "double.h"
 #include "math.h"
-#include "mem.h"
 #include "output.h"
 #include "stack.h"
 #include "utils.h"
@@ -57,16 +56,6 @@ void do_sign(Word* word) {
     (void)word;
     int n = POP();
     append_sign(n);
-}
-
-
-void do_count(Word* word) {
-    (void)word;
-    const char* cstr = mem_ptr(POP());
-    int len = *(unsigned char*)cstr;
-    const char* str = cstr + 1;
-    PUSH(mem_addr(str));
-    PUSH(len);
 }
 
 void do_spaces(Word* word) {

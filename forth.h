@@ -13,6 +13,7 @@
 //-----------------------------------------------------------------------------
 // types
 //-----------------------------------------------------------------------------
+typedef unsigned char uchar;
 typedef unsigned int uint;
 typedef int64_t dint;
 typedef uint64_t udint;
@@ -40,7 +41,6 @@ _Static_assert(DCELL_SZ == 8, "dint must be 8 bytes");
 #define INPUT_STACK 16
 #define NUMBER_SZ   256
 #define PAD_SZ      256
-#define MAX_WORDS   1024
 #define MAX_WIDTH   80
 
 #define BL ' '
@@ -80,7 +80,7 @@ typedef struct PtrStack {
 } PtrStack;
 
 typedef struct ControlStackElem {
-    int cs_struct;                          // control structure type
+    int type;                               // control structure type
     int* ptr;                               // pointer to jump to
 } ControlStackElem;
 
@@ -177,7 +177,7 @@ typedef struct VM {
     InterpretFrame old_interpret_stack[INPUT_STACK];
     int old_interpret_depth;
 
-    bool running;                   // set to FALSE to stop run() loop
+    bool running;                   // set to FALSE to stop f_run() loop
     bool trace;                     // set to TRUE to trace execution
 } VM;
 
@@ -274,9 +274,15 @@ int fetch(int addr);
 dint dfetch(int addr);
 void store(int addr, int n);
 void dstore(int addr, dint n);
+void plus_store(int addr, int n);
+int c_fetch(int addr);
+void c_store(int addr, int c);
+void fill(int addr, int n, int size);
+void erase(int addr, int size);
+void move(int src, int dst, int size);
 void comma(int n);
 void dcomma(dint n);
-void c_comma(char c);
+void c_comma(int c);
 char* str_comma(const char* str, int len);
 int here(void);
 void set_here(int addr);
@@ -289,6 +295,8 @@ int unused(void);
 //-----------------------------------------------------------------------------
 Word* add_word(const char* name, int len, int flags, CODE code);
 Word* find_word(const char* name, int len);
+Word* parse_create(int flags, CODE code);
+Word* latest(void);
 int word_xt(Word* word);
 
 //-----------------------------------------------------------------------------
@@ -302,7 +310,7 @@ char* add_word_buffer(const char* word, int len);
 // Number buffer
 //-----------------------------------------------------------------------------
 void numout_start(void);
-void numout_add_char(char c);
+void numout_add_char(int c);
 void numout_add_digit(int digit);
 void numout_add_sign(int sign);
 void numout_add_string(const char* str, int len);
@@ -332,6 +340,16 @@ const char* parse_word(char delimiter, int* len);
 
 // scan input up to given depth, return NULL if no more input
 const char* parse_word_to_depth(char delimiter, int min_depth, int* len);
+
+//-----------------------------------------------------------------------------
+// execution
+//-----------------------------------------------------------------------------
+void f_run(void);
+void f_docol(Word* word);
+void f_exit(void);
+void f_execute(void);
+void f_branch(void);
+void f_0branch(void);
 
 //-----------------------------------------------------------------------------
 // declare xtWORDS and their functions
@@ -376,11 +394,6 @@ void do_defer_store(Word* word);
 void do_action_of(Word* word);
 void do_is(Word* word);
 void do_abort(Word* word);
-void docol(Word* word);
-void do_exit(Word* word);
-void do_execute(Word* word);
-void do_branch(Word* word);
-void do_0branch(Word* word);
 
 void interpret_push(InterpretFrame frame);
 InterpretFrame interpret_pop(void);

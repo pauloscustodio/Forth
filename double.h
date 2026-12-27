@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "dict.h"
+#include "forth.h"
 
 void do_s_to_d(Word* word);
 void do_dabs(Word* word);

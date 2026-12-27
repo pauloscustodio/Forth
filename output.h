@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "dict.h"
+#include "forth.h"
 
 void print_char(char c);
 void print_number_space(dint n);
@@ -23,5 +23,4 @@ void do_hold(Word* word);
 void do_holds(Word* word);
 void do_sign(Word* word);
 
-void do_count(Word* word);
 void do_spaces(Word* word);

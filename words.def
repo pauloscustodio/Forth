@@ -76,23 +76,23 @@ X("0>", ZERO_GREATER, 0)
 X("0<=", ZERO_LESS_EQUAL, 0)
 X("0>=", ZERO_GREATER_EQUAL, 0)
 
+// memory
+X("!", STORE, 0)
+X("@", FETCH, 0)
+X("+!", PLUS_STORE, 0)
+X("C!", CSTORE, 0)
+X("C@", CFETCH, 0)
+X("2!", TWO_STORE, 0)
+X("2@", TWO_FETCH, 0)
+X("FILL", FILL, 0)
+X("ERASE", ERASE, 0)
+X("MOVE", MOVE, 0)
+
 
 
 #if 0
 
 
-
-// memory
-X("!", STORE, 0, do_store(word))
-X("@", FETCH, 0, do_fetch(word))
-X("+!", PLUS_STORE, 0, do_plus_store(word))
-X("C!", CSTORE, 0, do_cstore(word))
-X("C@", CFETCH, 0, do_cfetch(word))
-X("2!", TWO_STORE, 0, do_two_store(word))
-X("2@", TWO_FETCH, 0, do_two_fetch(word))
-X("FILL", FILL, 0, do_fill(word))
-X("ERASE", ERASE, 0, do_erase(word))
-X("MOVE", MOVE, 0, do_move(word))
 
 // parameter stack
 X("DROP", DROP, 0, POP())
@@ -185,7 +185,7 @@ X("U.R", U_DOT_R, 0, int width = POP(); print_unsigned_number((unsigned int)POP(
 // inner interpreter
 X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN, do_interpret_next(word))
 X("EVALUATE", EVALUATE, 0, do_evaluate(word))
-X("EXECUTE", EXECUTE, 0, do_execute(word))
+X("EXECUTE", EXECUTE, 0, f_execute(word))
 X("EXIT", EXIT, 0, do_exit(word))
 
 // compiler
@@ -193,7 +193,7 @@ X("STATE", STATE, 0, PUSH(mem_addr(&user->state)))
 X(":", COLON, 0, do_colon(word))
 X(":NONAME", COLON_NONAME, 0, do_colon_no_name(word))
 X(";", SEMICOLON, F_IMMEDIATE, do_semicolon(word))
-X("(DOCOL)", DOCOL, F_HIDDEN, docol(word))
+X("(DOCOL)", DOCOL, F_HIDDEN, f_docol(word))
 
 X("[", L_BRACKET, F_IMMEDIATE, user->state = STATE_INTERPRET)
 X("]", R_BRACKET, 0, user->state = STATE_COMPILE)
@@ -303,8 +303,8 @@ X("(ABORT\")", XABORT_QUOTE, F_HIDDEN, f_xabort_quote())
 #endif
 
 // execution engine
-X("(BRANCH)", BRANCH, F_HIDDEN, do_branch(word))
-X("(0BRANCH)", 0BRANCH, F_HIDDEN, do_0branch(word))
+X("(BRANCH)", BRANCH, F_HIDDEN, f_branch(word))
+X("(0BRANCH)", 0BRANCH, F_HIDDEN, f_0branch(word))
 
 
 
@@ -345,5 +345,14 @@ X("(LITERAL)", XLITERAL, F_HIDDEN)
 X(".S", DOT_S, 0)
 X("WORDS", WORDS, 0)
 X(".", DOT, 0)
-X("!", STORE, 0)
-X("@", FETCH, 0)
+X("TYPE", TYPE, 0)
+X("STATE", STATE, 0)
+X(":", COLON, 0)
+X(":NONAME", COLON_NONAME, 0)
+X(";", SEMICOLON, F_IMMEDIATE)
+X("(DOCOL)", DOCOL, F_HIDDEN)
+X("IMMEDIATE", IMMEDIATE, 0)
+X("EXIT", EXIT, 0)
+X("WORD", WORD, 0)
+X("COUNT", COUNT, 0)
+X("SWAP", SWAP, 0)

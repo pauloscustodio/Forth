@@ -6,6 +6,6 @@
 
 #pragma once
 
-#include "dict.h"
+#include "forth.h"
 
 void do_dot_rs(Word* word);

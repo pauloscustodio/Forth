@@ -4,13 +4,11 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "control.h"
-#include "dict.h"
+#include "compiler.h"
 #include "double.h"
 #include "forth.h"
 #include "input.h"
 #include "math.h"
-#include "mem.h"
 #include "output.h"
 #include "stack.h"
 #include "strings.h"
@@ -313,6 +311,46 @@ void dstore(int addr, dint n) {
     memcpy(mem_ptr(addr), &n, DCELL_SZ);
 }
 
+void plus_store(int addr, int n) {
+    int* ptr = (int*)mem_ptr(addr);
+    *ptr += n;
+}
+
+int c_fetch(int addr) {
+    uchar* ptr = (uchar*)mem_ptr(addr);
+    return *ptr;
+}
+
+void c_store(int addr, int c) {
+    uchar* ptr = (uchar*)mem_ptr(addr);
+    *ptr = (uchar)c;
+}
+
+void fill(int addr, int n, int size) {
+    if (size <= 0) {
+        return;
+    }
+    if (addr < 0 || addr + size > MEM_SZ) {
+        die("Invalid fill parameters");
+    }
+    memset(mem_ptr(addr), n, size);
+}
+
+void erase(int addr, int size) {
+    fill(addr, 0, size);
+}
+
+void move(int src, int dst, int size) {
+    if (size <= 0) {
+        return;
+    }
+    if (src < 0 || dst < 0 ||
+            src + size > MEM_SZ || dst + size > MEM_SZ) {
+        die("Invalid move parameters");
+    }
+    memmove(mem_ptr(dst), mem_ptr(src), size);
+}
+
 void comma(int n) {
     int* ptr = (int*)alloc_bot(CELL_SZ, CELL_SZ);
     *ptr = n;
@@ -324,9 +362,9 @@ void dcomma(dint n) {
     dstore(mem_addr(alloc_bot(DCELL_SZ, CELL_SZ)), n);
 }
 
-void c_comma(char c) {
-    char* ptr = (char*)alloc_bot(CHAR_SZ, CHAR_SZ);
-    *ptr = c;
+void c_comma(int c) {
+    uchar* ptr = (uchar*)alloc_bot(CHAR_SZ, CHAR_SZ);
+    *ptr = (uchar)c;
     vm.mem_bot++;
 }
 
@@ -405,6 +443,19 @@ Word* find_word(const char* name, int len) {
     return NULL;
 }
 
+Word* parse_create(int flags, CODE code) {
+    int len;
+    const char* name = parse_word(BL, &len);
+    if (len <= 0) {
+        die("Missing word name");
+    }
+    return add_word(name, len, flags, code);
+}
+
+Word* latest(void) {
+    return vm.words; // return the most recently added word
+}
+
 int word_xt(Word* word) {
     if (word == NULL) {
         die("Invalid word address");
@@ -441,11 +492,11 @@ void numout_start(void) {
     vm.user->number_buffer[--vm.user->number_buffer_pos] = '\0';  // null terminator
 }
 
-void numout_add_char(char c) {
+void numout_add_char(int c) {
     if (vm.user->number_buffer_pos == 0) {
         die("Number buffer overflow");
     }
-    vm.user->number_buffer[--vm.user->number_buffer_pos] = c;
+    vm.user->number_buffer[--vm.user->number_buffer_pos] = (char)c;
 }
 
 void numout_add_digit(int digit) {
@@ -1125,6 +1176,73 @@ void fZERO_GREATER_EQUAL(Word* word) {
     PUSH(F_BOOL(POP() >= 0));
 }
 
+void fSTORE(Word* word) {
+    (void)word;
+    int addr = POP();
+    int value = POP();
+    store(addr, value);
+}
+
+void fFETCH(Word* word) {
+    (void)word;
+    int addr = POP();
+    PUSH(fetch(addr));
+}
+
+void fPLUS_STORE(Word* word) {
+    (void)word;
+    int addr = POP();
+    int value = POP();
+    plus_store(addr, value);
+}
+
+void fCSTORE(Word* word) {
+    (void)word;
+    int addr = POP();
+    char value = (char)POP();
+    c_store(addr, value);
+}
+
+void fCFETCH(Word* word) {
+    (void)word;
+    int addr = POP();
+    PUSH((int)c_fetch(addr));
+}
+
+void fTWO_STORE(Word* word) {
+    (void)word;
+    int addr = POP();
+    dint value = DPOP();
+    dstore(addr, value);
+}
+
+void fTWO_FETCH(Word* word) {
+    (void)word;
+    int addr = POP();
+    DPUSH(dfetch(addr));
+}
+
+void fFILL(Word* word) {
+    (void)word;
+    char value = (char)POP();
+    int len = POP();
+    int addr = POP();
+    fill(addr, value, len);
+}
+void fERASE(Word* word) {
+    (void)word;
+    int len = POP();
+    int addr = POP();
+    erase(addr, len);
+}
+void fMOVE(Word* word) {
+    (void)word;
+    int len = POP();
+    int dest = POP();
+    int src = POP();
+    move(src, dest, len);
+}
+
 //-----------------------------------------------------------------------------
 
 
@@ -1311,18 +1429,71 @@ void fDOT(Word* word) {
     print_number_space(value);
 }
 
-void fSTORE(Word* word) {
+void fTYPE(Word* word) {
     (void)word;
+    int len = POP();
     int addr = POP();
-    int value = POP();
-    store(addr, value);
+    char* str = (char*)mem_ptr(addr);
+    print_string(str, len);
 }
 
-void fFETCH(Word* word) {
+void fSTATE(Word* word) {
+    (void)word;
+    PUSH(mem_addr(&vm.user->state));
+}
+
+void fCOLON(Word* word) {
+    (void)word;
+    f_colon();
+}
+
+void fCOLON_NONAME(Word* word) {
+    (void)word;
+    f_colon_no_name();
+}
+
+void fSEMICOLON(Word* word) {
+    (void)word;
+    f_semicolon();
+}
+
+void fDOCOL(Word* word) {
+    f_docol(word);
+}
+
+void fIMMEDIATE(Word* word) {
+    (void)word;
+    f_immediate();
+}
+
+void fEXIT(Word* word) {
+    (void)word;
+    f_exit();
+}
+
+void fWORD(Word* word) {
+    (void)word;
+    int len;
+    const char* name = parse_word(BL, &len);
+    char* cname = add_word_buffer(name, len);
+    PUSH(mem_addr(cname));
+}
+
+void fCOUNT(Word* word) {
     (void)word;
     int addr = POP();
-    int value = fetch(addr);
-    PUSH(value);
+    char* str = (char*)mem_ptr(addr);
+    int len = *(uchar*)str;
+    PUSH(mem_addr(str + 1));
+    PUSH(len);
+}
+
+void fSWAP(Word* word) {
+    (void)word;
+    int b = POP();
+    int a = POP();
+    PUSH(b);
+    PUSH(a);
 }
 
 //-----------------------------------------------------------------------------
@@ -1596,7 +1767,7 @@ void do_xdefer(Word* word) {
     (void)word;
     int xt = fetch(word->param);
     PUSH(xt);
-    do_execute(word);
+    f_execute(word);
 }
 
 void do_defer_fetch(Word* word) {
@@ -1660,7 +1831,7 @@ void do_abort(Word* word) {
 //-----------------------------------------------------------------------------
 // execution
 //-----------------------------------------------------------------------------
-void run(void) {
+void f_run(void) {
     vm.running = true;
     while (vm.running) {
         int xt;
@@ -1685,13 +1856,12 @@ void run(void) {
     }
 }
 
-void docol(Word* word) {
+void f_docol(Word* word) {
     XT_PUSH(vm.ip);
     vm.ip = (int*)mem_ptr(word->param);
 }
 
-void do_exit(Word* word) {
-    (void)word;
+void f_exit(void) {
     if (XT_DEPTH() <= 0) {
         vm.running = false;
     }
@@ -1700,19 +1870,16 @@ void do_exit(Word* word) {
     }
 }
 
-void do_execute(Word* word) {
-    (void)word;
+void f_execute(void) {
     vm.pending_xt = POP();
 }
 
-void do_branch(Word* word) {
-    (void)word;
+void f_branch(void) {
     int offset = *vm.ip++;
     vm.ip += offset;
 }
 
-void do_0branch(Word* word) {
-    (void)word;
+void f_0branch(void) {
     int offset = *vm.ip++;
     if (POP()) {
         vm.ip += offset;
@@ -1808,6 +1975,6 @@ int main(int argc, char* argv[]) {
 
     // execute QUIT
     vm.pending_xt = xtQUIT_NEXT;
-    run();
+    f_run();
 }
 

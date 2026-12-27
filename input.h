@@ -6,7 +6,7 @@
 
 #pragma once
 
-#include "dict.h"
+#include "forth.h"
 #include <stdio.h>
 
 
@@ -16,7 +16,6 @@ const char* input_get_word(char delimiter,
 const char* input_get_word_to_depth(char delimiter, bool skip_leading,
                                     int min_depth, int* len);
 
-void do_word(Word* word);
 void do_parse(Word* word);
 void do_parse_name(Word* word);
 void do_char(Word* word);

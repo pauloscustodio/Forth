@@ -4,9 +4,8 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "dict.h"
+#include "forth.h"
 #include "input.h"
-#include "mem.h"
 #include "stack.h"
 #include "strings.h"
 #include <stdbool.h>
