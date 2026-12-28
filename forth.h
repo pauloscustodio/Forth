@@ -363,6 +363,7 @@ void f_number_q(void);
 void f_number(void);
 void f_to_number(void);
 void f_convert(void);
+void f_to_float(void);
 
 //-----------------------------------------------------------------------------
 // execution

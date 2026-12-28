@@ -9,10 +9,8 @@
 #include "input.h"
 #include "math.h"
 #include "output.h"
-#include "strings.h"
 #include "utils.h"
 #include "utlist.h"
-#include <ctype.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -588,6 +586,28 @@ void print_string(const char* str, int len) {
 //-----------------------------------------------------------------------------
 // Input buffers
 //-----------------------------------------------------------------------------
+
+// ignore all control characters as spaces
+static bool is_space(char c) {
+    return c >= 0 && c <= BL;
+}
+
+static bool only_blanks(const char* str, int len) {
+    for (int i = 0; i < len; ++i) {
+        if (!is_space(str[i])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+static char to_upper(char c) {
+    if (c >= 'a' && c <= 'z') {
+        return (char)(c - ('a' - 'A'));
+    }
+    return c;
+}
+
 static void alloc_buffer(void) {
     if (vm.user->input_depth >= INPUT_STACK) {
         die("Input stack overflow");
@@ -707,7 +727,7 @@ static bool skip_leading_spaces(InputBuffer* ib, char delimiter) {
     bool skipped = false;
     while (delimiter == BL &&
             ib->pos < ib->size &&
-            isspace((unsigned char)ib->buffer[ib->pos])
+            is_space(ib->buffer[ib->pos])
           ) {
         ib->pos++;
         skipped = true;
@@ -728,7 +748,7 @@ static const char* collect_word(InputBuffer* ib, char delimiter, int* len) {
     const char* end = ib->buffer + ib->size;
     const char* q = ret;
     if (delimiter == BL) {
-        while (q < end && !isspace((unsigned char)*q)) {
+        while (q < end && !is_space(*q)) {
             q++;
         }
     }
@@ -956,10 +976,13 @@ bool parse_float(const char* str, int len, bool needs_exp, double* value) {
     }
 
     // optional exponent 'e' 'd' or sign, digits+
-    if (toupper(*p) != 'D' && toupper(*p) != 'E') {
+    if (to_upper(*p) != 'D' && to_upper(*p) != 'E' &&
+            *p != '+' && *p != '-') {
         return false;
     }
-    ++p;
+    if (to_upper(*p) == 'D' || to_upper(*p) == 'E') {
+        p++;
+    }
     parse_sign(&p, end, &exp_sign);
 
     const char* start_exponent = p;
@@ -1002,7 +1025,7 @@ static int _number(bool do_error) {
     }
     else {
         if (do_error) {
-            die("Invalid number %.*s", len, str);
+            die("Invalid number: %.*s", len, str);
         }
         return 0;
     }
@@ -1049,6 +1072,26 @@ void f_convert(void) {
     }
     DPUSH(n);
     PUSH(mem_addr(str));
+}
+
+void f_to_float(void) {
+    int len = POP();
+    int addr = POP();
+    const char* str = mem_ptr(addr);
+    if (only_blanks(str, len)) {
+        F_PUSH(0.0);
+        PUSH(F_TRUE);
+    }
+    else {
+        double value = 0.0;
+        if (parse_float(str, len, false, &value)) {
+            F_PUSH(value);
+            PUSH(F_TRUE);
+        }
+        else {
+            PUSH(F_FALSE);
+        }
+    }
 }
 
 //-----------------------------------------------------------------------------
@@ -1845,6 +1888,11 @@ void fCONVERT(Word* word) {
     f_convert();
 }
 
+void fTO_FLOAT(Word* word) {
+    (void)word;
+    f_to_float();
+}
+
 //-----------------------------------------------------------------------------
 
 void fQUIT(Word* word) {
@@ -2004,6 +2052,11 @@ void fDOT_RS(Word* word) {
     int_stack_print(&vm.return_stack, "R:");
 }
 
+void fDOT_FS(Word* word) {
+    (void)word;
+    float_stack_print(&vm.float_stack, "F:");
+}
+
 void fWORDS(Word* word) {
     (void)word;
     int width = 0;
@@ -2119,6 +2172,31 @@ void fXFLOAT(Word* word) {
     memcpy(&value, vm.ip, sizeof(double));
     vm.ip = (int*)((char*)vm.ip + sizeof(double));
     F_PUSH(value);
+}
+
+void fXSLITERAL(Word* word) {
+    (void)word;
+    int len = *vm.ip++;
+    const char* str = (char*)vm.ip;
+    // allocation was aligned to CELL_SZ
+    vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
+    PUSH(mem_addr(str));
+    PUSH(len);
+}
+
+void fS_QUOTE(Word* word) {
+    (void)word;
+    int len;
+    const char* str = parse_word('"', &len);
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXSLITERAL);
+        comma(len);
+        str_comma(str, len);
+    }
+    else {
+        PUSH(mem_addr(str));
+        PUSH(len);
+    }
 }
 
 //-----------------------------------------------------------------------------

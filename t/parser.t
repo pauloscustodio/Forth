@@ -68,7 +68,7 @@ forth_ok( ( "0" x 1000 ) . " .S", "( 0 )" );
 # not a number
 forth_ok( " BL WORD abc COUNT NUMBER? .S DROP DPL @ .S", "( 0 )( -1 )" );
 forth_nok( "BL WORD abc COUNT NUMBER  .S DROP DPL @ .S",
-    "\nError: Invalid number abc\n" );
+    "\nError: Invalid number: abc\n" );
 forth_ok( "0. 1000 0            >NUMBER      .S", "( 0 0 1000 0 )" );
 forth_ok( "0. BL WORD abc COUNT >NUMBER TYPE .S", "abc( 0 0 )" );
 forth_ok( "0. BL WORD abc CONVERT 3 TYPE .S",     "abc( 0 0 )" );
@@ -77,14 +77,14 @@ forth_ok( "0. BL WORD abc CONVERT 3 TYPE .S",     "abc( 0 0 )" );
 forth_ok( "BL WORD 102 COUNT 2 BASE ! NUMBER? DECIMAL .S DROP DPL @ .S",
     "( 0 )( -1 )" );
 forth_nok( "BL WORD 102 COUNT 2 BASE ! NUMBER  DECIMAL .S DROP DPL @ .S",
-    "\nError: Invalid number 102\n" );
+    "\nError: Invalid number: 102\n" );
 forth_ok( "0. BL WORD 102 COUNT 2 BASE ! >NUMBER DECIMAL TYPE .S", "2( 2 0 )" );
 forth_ok( "0. BL WORD 102 2 BASE ! CONVERT DECIMAL 1 TYPE .S",     "2( 2 0 )" );
 
 # wrong digit base 10
 forth_ok( "BL WORD 10a COUNT NUMBER? .S DROP DPL @ .S", "( 0 )( -1 )" );
 forth_nok( "BL WORD 10a COUNT NUMBER  .S DROP DPL @ .S",
-    "\nError: Invalid number 10a\n" );
+    "\nError: Invalid number: 10a\n" );
 forth_ok( "0. BL WORD 10a COUNT >NUMBER TYPE .S", "a( 10 0 )" );
 forth_ok( "0. BL WORD 10a CONVERT 1 TYPE .S",     "a( 10 0 )" );
 
@@ -92,7 +92,7 @@ forth_ok( "0. BL WORD 10a CONVERT 1 TYPE .S",     "a( 10 0 )" );
 forth_ok( "BL WORD 10g COUNT HEX NUMBER? DECIMAL .S DROP DPL @ .S",
     "( 0 )( -1 )" );
 forth_nok( "BL WORD 10g COUNT HEX NUMBER  DECIMAL .S DROP DPL @ .S",
-    "\nError: Invalid number 10g\n" );
+    "\nError: Invalid number: 10g\n" );
 forth_ok( "0. BL WORD 10g COUNT HEX >NUMBER DECIMAL TYPE .S", "g( 16 0 )" );
 forth_ok( "0. BL WORD 10g HEX CONVERT DECIMAL 1 TYPE .S",     "g( 16 0 )" );
 
@@ -258,8 +258,10 @@ for my $p ( split( " ", ", . + - / :" ) ) {
 
     # no digits
     forth_ok( "BL WORD ${p}${p}${p} COUNT NUMBER? .S DROP", "( 0 )" );
-    forth_nok( "BL WORD ${p}${p}${p} COUNT NUMBER  .S DROP DPL @ .S",
-        "\nError: Invalid number ${p}${p}${p}\n" );
+    forth_nok(
+        "BL WORD ${p}${p}${p} COUNT NUMBER  .S DROP DPL @ .S",
+        "\nError: Invalid number: ${p}${p}${p}\n"
+    );
 }
 
 # no sign, negative and positive double number
@@ -295,5 +297,41 @@ forth_ok( "123. DPL @ .S", "( 123 0 0 )" );
 forth_ok( "12.3 DPL @ .S", "( 123 0 1 )" );
 forth_ok( "1.23 DPL @ .S", "( 123 0 2 )" );
 forth_ok( ".123 DPL @ .S", "( 123 0 3 )" );
+
+# test float
+forth_ok( "1.23E .S .FS",       "( ) (F: 1.23 )" );
+forth_ok( "+-1.23E .S .FS",     "( ) (F: -1.23 )" );
+forth_ok( "--1.23E .S .FS",     "( ) (F: 1.23 )" );
+forth_ok( "--1.23e .S .FS",     "( ) (F: 1.23 )" );
+forth_ok( "--1.23e1 .S .FS",    "( ) (F: 12.3 )" );
+forth_ok( "--1.23e-1 .S .FS",   "( ) (F: 0.123 )" );
+forth_ok( "--1.23e-+1 .S .FS",  "( ) (F: 0.123 )" );
+forth_ok( "--1.23e-+-1 .S .FS", "( ) (F: 12.3 )" );
+forth_ok( "--1.23d-+-1 .S .FS", "( ) (F: 12.3 )" );
+
+forth_ok( ": x --1.23e-+-1 ; x .S .FS", "( ) (F: 12.3 )" );
+forth_ok( ": x --1.23d-+-1 ; x .S .FS", "( ) (F: 12.3 )" );
+
+forth_ok( "HEX 1.23E DECIMAL .S .FS", "( " . (0x123E) . " 0 ) (F: )" );
+
+forth_nok( "1.23Ea .S .FS",  "\nError: Undefined word: 1.23Ea\n" );
+forth_nok( "1.23-E .S .FS",  "\nError: Undefined word: 1.23-E\n" );
+forth_nok( "1.23-E- .S .FS", "\nError: Undefined word: 1.23-E-\n" );
+
+note "Test >FLOAT";
+forth_ok( 'S" " >FLOAT .S .FS',      "( -1 ) (F: 0 )" );
+forth_ok( 'S"      " >FLOAT .S .FS', "( -1 ) (F: 0 )" );
+forth_ok( 'S" 0" >FLOAT .S .FS',     "( -1 ) (F: 0 )" );
+forth_ok( 'S" 1" >FLOAT .S .FS',     "( -1 ) (F: 1 )" );
+forth_ok( 'S" x" >FLOAT .S .FS',     "( 0 ) (F: )" );
+forth_ok( 'S"  9" >FLOAT .S .FS',    "( 0 ) (F: )" );
+forth_ok( 'S" 1+1" >FLOAT .S .FS',   "( -1 ) (F: 10 )" );
+forth_ok( 'S" 1-1" >FLOAT .S .FS',   "( -1 ) (F: 0.1 )" );
+forth_ok( 'S" 9E" >FLOAT .S .FS',    "( -1 ) (F: 9 )" );
+forth_ok( 'S" 9E+" >FLOAT .S .FS',   "( -1 ) (F: 9 )" );
+forth_ok( 'S" 9E-" >FLOAT .S .FS',   "( -1 ) (F: 9 )" );
+forth_ok( 'S" 9d" >FLOAT .S .FS',    "( -1 ) (F: 9 )" );
+forth_ok( 'S" 9d+" >FLOAT .S .FS',   "( -1 ) (F: 9 )" );
+forth_ok( 'S" 9d-" >FLOAT .S .FS',   "( -1 ) (F: 9 )" );
 
 end_test;

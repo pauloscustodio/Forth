@@ -7,7 +7,6 @@
 #include "forth.h"
 #include "input.h"
 #include "utils.h"
-#include <ctype.h>
 #include <string.h>
 
 //-----------------------------------------------------------------------------
@@ -24,8 +23,8 @@ static const char* input_get_word_impl(char delimiter,
 
         // skip spaces
         if ((delimiter == BL || skip_leading) &&
-                ib->buffer[ib->pos] && isspace((unsigned char)ib->buffer[ib->pos])) {
-            while (ib->buffer[ib->pos] && isspace((unsigned char)ib->buffer[ib->pos])) {
+                ib->buffer[ib->pos] && is_space(ib->buffer[ib->pos])) {
+            while (ib->buffer[ib->pos] && is_space(ib->buffer[ib->pos])) {
                 ib->pos++;
             }
             continue;
@@ -54,7 +53,7 @@ static const char* input_get_word_impl(char delimiter,
         // find word
         const char* q = ib->buffer + ib->pos;
         if (delimiter == BL) {
-            while (*q && !isspace((unsigned char)*q)) {
+            while (*q && !is_space(*q)) {
                 q++;
             }
         }
