@@ -136,6 +136,7 @@ typedef struct User {
     int state;                              // STATE
     int dpl;                                // DPL
     int span;                               // SPAN
+    bool trace;                             // TRACE
 } User;
 
 // dictionary word
@@ -192,7 +193,6 @@ typedef struct VM {
     int old_interpret_depth;
 
     bool running;                   // set to FALSE to stop f_run() loop
-    bool trace;                     // set to TRUE to trace execution
 } VM;
 
 //-----------------------------------------------------------------------------
@@ -373,7 +373,7 @@ void f_to_float(void);
 void f_run(void);
 void f_docol(Word* word);
 void f_exit(void);
-void f_execute(void);
+void f_execute(int xt);
 void f_branch(void);
 void f_0branch(void);
 

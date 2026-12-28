@@ -3,25 +3,6 @@
 BEGIN { use lib 't'; require 'testlib.pl'; }
 
 #------------------------------------------------------------------------------
-# check WORDS output
-#------------------------------------------------------------------------------
-
-note "Test WORDS";
-forth_ok( "WORDS", <<'END' );
-DABS #! \ ( VARIABLE EVALUATE >FLOAT S" CREATE ' BYE COUNT EXIT IMMEDIATE ; 
-:NONAME : STATE WORDS .FS .RS .S 2LITERAL LITERAL U.R .R U. D.R D. ? . #> SIGN 
-HOLDS HOLD #S # <# SPACES SPACE CR EMIT TYPE QUERY RESTORE-INPUT SAVE-INPUT 
-SPAN EXPECT ACCEPT REFILL #TIB TIB SOURCE-ID SOURCE #IN >IN CONVERT >NUMBER 
-NUMBER NUMBER? DPL [CHAR] CHAR PARSE-NAME PARSE-WORD PARSE WORD MARKER UNUSED 
-ALLOT ALIGNED ALIGN >BODY FIND LATEST HERE C, , RDROP 2R@ 2R> 2>R J I R@ R> >R 
--2ROT 2ROT 2OVER 2DUP 2SWAP 2DROP TUCK ROLL PICK NIP DEPTH -ROT ROT OVER ?DUP 
-DUP SWAP DROP MOVE ERASE FILL 2@ 2! C@ C! +! @ ! 0>= 0<= 0> 0< 0<> 0= U>= U<= 
-U> U< >= <= > < <> = RSHIFT LSHIFT INVERT XOR OR AND WITHIN CELLS CELL+ CHARS 
-CHAR+ MIN MAX ABS UM* S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM UM/MOD FM/MOD 
-*/MOD */ /MOD MOD / - * + HEX DECIMAL BASE TRUE FALSE PAD BL 
-END
-
-#------------------------------------------------------------------------------
 # collect implemented words
 #------------------------------------------------------------------------------
 
@@ -34,6 +15,25 @@ for (@words) {
     die "Duplicate word: $_" if exists $words{$_};
     $words{$_} = 1;
 }
+
+#------------------------------------------------------------------------------
+# check WORDS output
+#------------------------------------------------------------------------------
+
+note "Test WORDS";
+forth_ok( "WORDS", <<'END' );
+DABS #! \ ( VARIABLE >FLOAT S" CREATE ' BYE COUNT IMMEDIATE ; :NONAME : STATE 
+WORDS .FS .RS .S 2LITERAL LITERAL EXIT EXECUTE EVALUATE U.R .R U. D.R D. ? . #> 
+SIGN HOLDS HOLD #S # <# SPACES SPACE CR EMIT TYPE QUERY RESTORE-INPUT 
+SAVE-INPUT SPAN EXPECT ACCEPT REFILL #TIB TIB SOURCE-ID SOURCE #IN >IN CONVERT 
+>NUMBER NUMBER NUMBER? DPL [CHAR] CHAR PARSE-NAME PARSE-WORD PARSE WORD MARKER 
+UNUSED ALLOT ALIGNED ALIGN >BODY FIND LATEST HERE C, , RDROP 2R@ 2R> 2>R J I R@ 
+R> >R -2ROT 2ROT 2OVER 2DUP 2SWAP 2DROP TUCK ROLL PICK NIP DEPTH -ROT ROT OVER 
+?DUP DUP SWAP DROP MOVE ERASE FILL 2@ 2! C@ C! +! @ ! 0>= 0<= 0> 0< 0<> 0= U>= 
+U<= U> U< >= <= > < <> = RSHIFT LSHIFT INVERT XOR OR AND WITHIN CELLS CELL+ 
+CHARS CHAR+ MIN MAX ABS UM* S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM UM/MOD 
+FM/MOD */MOD */ /MOD MOD / - * + HEX DECIMAL BASE TRUE FALSE PAD BL 
+END
 
 #------------------------------------------------------------------------------
 # check non-standard words

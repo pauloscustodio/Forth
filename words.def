@@ -190,14 +190,15 @@ X("U.", U_DOT, 0)
 X(".R", DOT_R, 0)
 X("U.R", U_DOT_R, 0)
 
+// inner interpreter
+X("TRACE", TRACE, 0)
+X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN)
+X("EVALUATE", EVALUATE, 0)
+X("EXECUTE", EXECUTE, 0)
+X("EXIT", EXIT, 0)
+
 
 #if 0
-
-// inner interpreter
-X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN, do_interpret_next(word))
-X("EVALUATE", EVALUATE, 0, do_evaluate(word))
-X("EXECUTE", EXECUTE, 0, f_execute(word))
-X("EXIT", EXIT, 0, do_exit(word))
 
 // compiler
 X("STATE", STATE, 0, PUSH(mem_addr(&user->state)))
@@ -349,7 +350,6 @@ X("BYE", BYE, 0, vm.running = false)
 
 // minimum set of words to run the interpreter
 X("(QUIT_NEXT)", QUIT_NEXT, F_HIDDEN)
-X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN)
 X("LITERAL", LITERAL, F_IMMEDIATE)
 X("2LITERAL", 2LITERAL, F_IMMEDIATE)
 X("(LITERAL)", XLITERAL, F_HIDDEN)
@@ -364,7 +364,6 @@ X(":NONAME", COLON_NONAME, 0)
 X(";", SEMICOLON, F_IMMEDIATE)
 X("(DOCOL)", DOCOL, F_HIDDEN)
 X("IMMEDIATE", IMMEDIATE, 0)
-X("EXIT", EXIT, 0)
 X("COUNT", COUNT, 0)
 X("BYE", BYE, 0)
 X("'", TICK, 0)
@@ -373,7 +372,6 @@ X("(DOVAR)", XDOVAR, F_HIDDEN)
 X("(S\")", XSLITERAL, F_HIDDEN)
 X("S\"", S_QUOTE, F_IMMEDIATE)
 X(">FLOAT", TO_FLOAT, 0)
-X("EVALUATE", EVALUATE, 0)
 X("VARIABLE", VARIABLE, 0)
 X("(", OPEN_PAREN, F_IMMEDIATE)
 X("\\", BACKSLASH, F_IMMEDIATE)

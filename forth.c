@@ -2155,53 +2155,9 @@ void fU_DOT_R(Word* word) {
     print_unsigned_number_width(value, width);
 }
 
-//-----------------------------------------------------------------------------
-
-void fQUIT(Word* word) {
+void fTRACE(Word* word) {
     (void)word;
-    // clear stacks
-    int_stack_clear(&vm.data_stack);
-    float_stack_clear(&vm.float_stack);
-    int_stack_clear(&vm.return_stack);
-    ptr_stack_clear(&vm.xt_stack);
-    control_stack_clear(&vm.control_stack);
-    interpret_stack_clear(&vm.interpret_stack);
-
-    // clear input buffers
-    clear_input();
-
-    // reset STATE
-    vm.user->state = STATE_INTERPRET;
-
-    // start QUIT_NEXT continuation
-    vm.pending_xt = xtQUIT_NEXT;
-}
-
-void fQUIT_NEXT(Word* word) {
-    (void)word;
-    int min_depth = IS_DEPTH() > 0 ? IS_PEEK(0).input_depth : 0;
-    int len;
-    const char* next_word = parse_word_to_depth(BL, min_depth, &len);
-    if (next_word == NULL) {
-        if (IS_DEPTH() > 0) {
-            input_pop();
-            InterpretStackElem frame = IS_POP();
-            vm.ip = frame.ip;
-            return;
-        }
-
-        vm.running = false;
-    }
-    else {
-        vm.next_word = next_word;
-        vm.next_word_len = len;
-        if (len <= 0) {
-            vm.pending_xt = xtQUIT_NEXT;
-        }
-        else {
-            vm.pending_xt = xtINTERPRET_NEXT;
-        }
-    }
+    PUSH(mem_addr(&vm.user->trace));
 }
 
 void fINTERPRET_NEXT(Word* word) {
@@ -2270,6 +2226,81 @@ void fINTERPRET_NEXT(Word* word) {
 
     vm.pending_xt = xtQUIT_NEXT;
     return;
+}
+
+void fEVALUATE(Word* word) {
+    (void)word;
+    int len = POP();
+    char* str = mem_ptr(POP());
+
+    // PUSH an interpreter frame
+    InterpretStackElem elem;
+    elem.ip = vm.ip;
+    elem.input_depth = vm.user->input_depth + 1;
+    IS_PUSH(elem);
+    input_push_str(str, len);
+
+    vm.pending_xt = xtQUIT_NEXT;
+}
+
+void fEXECUTE(Word* word) {
+    (void)word;
+    int xt = POP();
+    f_execute(xt);
+}
+
+void fEXIT(Word* word) {
+    (void)word;
+    f_exit();
+}
+
+//-----------------------------------------------------------------------------
+
+void fQUIT(Word* word) {
+    (void)word;
+    // clear stacks
+    int_stack_clear(&vm.data_stack);
+    float_stack_clear(&vm.float_stack);
+    int_stack_clear(&vm.return_stack);
+    ptr_stack_clear(&vm.xt_stack);
+    control_stack_clear(&vm.control_stack);
+    interpret_stack_clear(&vm.interpret_stack);
+
+    // clear input buffers
+    clear_input();
+
+    // reset STATE
+    vm.user->state = STATE_INTERPRET;
+
+    // start QUIT_NEXT continuation
+    vm.pending_xt = xtQUIT_NEXT;
+}
+
+void fQUIT_NEXT(Word* word) {
+    (void)word;
+    int min_depth = IS_DEPTH() > 0 ? IS_PEEK(0).input_depth : 0;
+    int len;
+    const char* next_word = parse_word_to_depth(BL, min_depth, &len);
+    if (next_word == NULL) {
+        if (IS_DEPTH() > 0) {
+            input_pop();
+            InterpretStackElem frame = IS_POP();
+            vm.ip = frame.ip;
+            return;
+        }
+
+        vm.running = false;
+    }
+    else {
+        vm.next_word = next_word;
+        vm.next_word_len = len;
+        if (len <= 0) {
+            vm.pending_xt = xtQUIT_NEXT;
+        }
+        else {
+            vm.pending_xt = xtINTERPRET_NEXT;
+        }
+    }
 }
 
 void fLITERAL(Word* word) {
@@ -2366,11 +2397,6 @@ void fIMMEDIATE(Word* word) {
     f_immediate();
 }
 
-void fEXIT(Word* word) {
-    (void)word;
-    f_exit();
-}
-
 void fCOUNT(Word* word) {
     (void)word;
     int addr = POP();
@@ -2444,21 +2470,6 @@ void fS_QUOTE(Word* word) {
 void fTO_FLOAT(Word* word) {
     (void)word;
     f_to_float();
-}
-
-void fEVALUATE(Word* word) {
-    (void)word;
-    int len = POP();
-    char* str = mem_ptr(POP());
-
-    // PUSH an interpreter frame
-    InterpretStackElem elem;
-    elem.ip = vm.ip;
-    elem.input_depth = vm.user->input_depth + 1;
-    IS_PUSH(elem);
-    input_push_str(str, len);
-
-    vm.pending_xt = xtQUIT_NEXT;
 }
 
 void fVARIABLE(Word* word) {
@@ -2776,7 +2787,7 @@ void f_run(void) {
         }
 
         Word* word = (Word*)mem_ptr(xt);
-        if (vm.trace) {
+        if (vm.user->trace) {
             int_stack_print(&vm.data_stack, "");
             printf(" %s\n", word->name);
         }
@@ -2799,8 +2810,8 @@ void f_exit(void) {
     }
 }
 
-void f_execute(void) {
-    vm.pending_xt = POP();
+void f_execute(int xt) {
+    vm.pending_xt = xt;
 }
 
 void f_branch(void) {
@@ -2927,7 +2938,7 @@ int main(int argc, char* argv[]) {
     argc--;
     argv++;
     if (argc > 0 && strcmp(argv[0], "-t") == 0) {
-        vm.trace = true;
+        vm.user->trace = true;
         argc--;
         argv++;
     }
