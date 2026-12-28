@@ -7,7 +7,6 @@
 #include "double.h"
 #include "forth.h"
 #include "math.h"
-#include "output.h"
 #include "utils.h"
 #include "utlist.h"
 #include <stdbool.h>
@@ -2032,6 +2031,130 @@ void fQUERY(Word* word) {
     ib->pos = 0;
 }
 
+void fTYPE(Word* word) {
+    (void)word;
+    int len = POP();
+    int addr = POP();
+    char* str = (char*)mem_ptr(addr);
+    print_string(str, len);
+}
+
+void fEMIT(Word* word) {
+    (void)word;
+    char c = (char)POP();
+    putchar(c);
+}
+
+void fCR(Word* word) {
+    (void)word;
+    putchar(CR);
+}
+
+void fSPACE(Word* word) {
+    (void)word;
+    putchar(BL);
+}
+
+void fSPACES(Word* word) {
+    (void)word;
+    int n = POP();
+    for (int i = 0; i < n; i++) {
+        putchar(BL);
+    }
+}
+
+void fLESS_NUMBER_SIGN(Word* word) {
+    (void)word;
+    numout_start();
+}
+
+void fNUMBER_SIGN(Word* word) {
+    (void)word;
+    udint n = (udint)DPOP();
+    numout_convert_digit(&n, vm.user->base);
+    DPUSH(n);
+}
+
+void fNUMBER_SIGN_S(Word* word) {
+    (void)word;
+    udint n = (udint)DPOP();
+    numout_convert_all_digits(&n, vm.user->base);
+    DPUSH(n);
+}
+
+void fHOLD(Word* word) {
+    (void)word;
+    char c = (char)POP();
+    numout_add_char(c);
+}
+
+void fHOLDS(Word* word) {
+    (void)word;
+    int len = POP();
+    char* str = mem_ptr(POP());
+    numout_add_string(str, len);
+}
+
+void fSIGN(Word* word) {
+    (void)word;
+    int n = POP();
+    numout_add_sign(n);
+}
+
+void fNUMBER_SIGN_GREATER(Word* word) {
+    (void)word;
+    DPOP();   // discard number
+    int len;
+    const char* str = numout_finish(&len);
+    PUSH(mem_addr(str));
+    PUSH(len);
+}
+
+void fDOT(Word* word) {
+    (void)word;
+    int value = POP();
+    print_number_space(value);
+}
+
+void fQ(Word* word) {
+    (void)word;
+    int value = PEEK(0);
+    print_number_space(value);
+}
+
+void fD_DOT(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    print_number_space(value);
+}
+
+void fD_DOT_R(Word* word) {
+    (void)word;
+    int width = POP();
+    dint value = DPOP();
+    print_number_width(value, width);
+}
+
+void fU_DOT(Word* word) {
+    (void)word;
+    uint value = (uint)POP();
+    print_unsigned_number_space(value);
+}
+
+void fDOT_R(Word* word) {
+    (void)word;
+    int width = POP();
+    int value = POP();
+    print_number_width(value, width);
+}
+
+void fU_DOT_R(Word* word) {
+    (void)word;
+    int width = POP();
+    uint value = (uint)POP();
+    print_unsigned_number_width(value, width);
+}
+
 //-----------------------------------------------------------------------------
 
 void fQUIT(Word* word) {
@@ -2214,20 +2337,6 @@ void fWORDS(Word* word) {
     printf("\n");
 }
 
-void fDOT(Word* word) {
-    (void)word;
-    int value = POP();
-    print_number_space(value);
-}
-
-void fTYPE(Word* word) {
-    (void)word;
-    int len = POP();
-    int addr = POP();
-    char* str = (char*)mem_ptr(addr);
-    print_string(str, len);
-}
-
 void fSTATE(Word* word) {
     (void)word;
     PUSH(mem_addr(&vm.user->state));
@@ -2297,12 +2406,6 @@ void fCREATE(Word* word) {
 
 void fXDOVAR(Word* word) {
     PUSH(word->param);
-}
-
-void fEMIT(Word* word) {
-    (void)word;
-    char c = (char)POP();
-    putchar(c);
 }
 
 void fXFLOAT(Word* word) {
@@ -2397,6 +2500,12 @@ void fBACKSLASH(Word* word) {
 
 void fSHEBANG(Word* word) {
     fBACKSLASH(word);
+}
+
+void fDABS(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    DPUSH(value < 0 ? -value : value);
 }
 
 //-----------------------------------------------------------------------------
