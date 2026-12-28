@@ -34,8 +34,8 @@ X("M*/", M_STAR_SLASH, 0)
 X("M+", M_PLUS, 0)
 X("1+", ONE_PLUS, 0)
 X("1-", ONE_MINUS, 0)
-X("2*", TWO_STAR, 0)
-X("2/", TWO_SLASH, 0)
+X("2*", 2STAR, 0)
+X("2/", 2SLASH, 0)
 X("NEGATE", NEGATE, 0)
 X("S>D", S_TO_D, 0)
 X("UM*", UM_STAR, 0)
@@ -79,11 +79,13 @@ X("0>=", ZERO_GREATER_EQUAL, 0)
 // memory
 X("!", STORE, 0)
 X("@", FETCH, 0)
+X("F!", FSTORE, 0)
+X("F@", FFETCH, 0)
 X("+!", PLUS_STORE, 0)
 X("C!", CSTORE, 0)
 X("C@", CFETCH, 0)
-X("2!", TWO_STORE, 0)
-X("2@", TWO_FETCH, 0)
+X("2!", 2STORE, 0)
+X("2@", 2FETCH, 0)
 X("FILL", FILL, 0)
 X("ERASE", ERASE, 0)
 X("MOVE", MOVE, 0)
@@ -103,11 +105,11 @@ X("PICK", PICK, 0)
 X("ROLL", ROLL, 0)
 X("TUCK", TUCK, 0)
 
-X("2DROP", TWO_DROP, 0)
-X("2SWAP", TWO_SWAP, 0)
-X("2DUP", TWO_DUP, 0)
-X("2OVER", TWO_OVER, 0)
-X("2ROT", TWO_ROT, 0)
+X("2DROP", 2DROP, 0)
+X("2SWAP", 2SWAP, 0)
+X("2DUP", 2DUP, 0)
+X("2OVER", 2OVER, 0)
+X("2ROT", 2ROT, 0)
 X("-2ROT", MINUS_2ROT, 0)
 
 // return stack
@@ -116,9 +118,9 @@ X("R>", FROM_R, 0)
 X("R@", R_FETCH, 0)
 X("I", I, 0)
 X("J", J, 0)
-X("2>R", TWO_TO_R, 0)
-X("2R>", TWO_R_TO, 0)
-X("2R@", TWO_R_FETCH, 0)
+X("2>R", 2TO_R, 0)
+X("2R>", 2R_TO, 0)
+X("2R@", 2R_FETCH, 0)
 X("RDROP", RDROP, 0)
 
 // dictionary
@@ -197,58 +199,69 @@ X("EVALUATE", EVALUATE, 0)
 X("EXECUTE", EXECUTE, 0)
 X("EXIT", EXIT, 0)
 
-
-#if 0
-
 // compiler
-X("STATE", STATE, 0, PUSH(mem_addr(&user->state)))
-X(":", COLON, 0, do_colon(word))
-X(":NONAME", COLON_NONAME, 0, do_colon_no_name(word))
-X(";", SEMICOLON, F_IMMEDIATE, do_semicolon(word))
-X("(DOCOL)", DOCOL, F_HIDDEN, f_docol(word))
+X("STATE", STATE, 0)
+X(":", COLON, 0)
+X(":NONAME", COLON_NONAME, 0)
+X(";", SEMICOLON, F_IMMEDIATE)
+X("(DOCOL)", DOCOL, F_HIDDEN)
 
-X("[", L_BRACKET, F_IMMEDIATE, user->state = STATE_INTERPRET)
-X("]", R_BRACKET, 0, user->state = STATE_COMPILE)
+X("[", L_BRACKET, F_IMMEDIATE)
+X("]", R_BRACKET, 0)
 
-X("'", TICK, 0, do_tick(word))
-X("[']", BRACKET_TICK, F_IMMEDIATE, do_bracket_tick(word))
+X("'", TICK, 0)
+X("[']", BRACKET_TICK, F_IMMEDIATE)
 
-X("CREATE", CREATE, 0, do_create(word))
-X("VARIABLE", VARIABLE, 0, do_variable(word))
-X("BUFFER:", BUFFER_COLON, 0, do_buffer_colon(word))
-X("(DOVAR)", XDOVAR, F_HIDDEN, do_xdovar(word))
+X("CREATE", CREATE, 0)
+X("VARIABLE", VARIABLE, 0)
+X("2VARIABLE", 2VARIABLE, 0)
+X("FVARIABLE", FVARIABLE, 0)
+X("BUFFER:", BUFFER_COLON, 0)
+X("(DOVAR)", XDOVAR, F_HIDDEN)
 
-X("VALUE", VALUE, 0, do_value(word))
-X("2VALUE", TWO_VALUE, 0, do_2value(word))
-X("FVALUE", FVALUE, 0, f_fvalue())
-X("TO", TO, F_IMMEDIATE, do_to(word))
-X("CONSTANT", CONSTANT, 0, do_constant(word))
-X("2CONSTANT", 2CONSTANT, 0, do_2constant(word))
-X("(DOCONST)", XDOCONST, F_HIDDEN, do_xconst(word))
-X("(DO2CONST)", XDO2CONST, F_HIDDEN, do_x2const(word))
+X("CONSTANT", CONSTANT, 0)
+X("2CONSTANT", 2CONSTANT, 0)
+X("FCONSTANT", FCONSTANT, 0)
+X("(DOCONST)", XDOCONST, F_HIDDEN)
+X("(DO2CONST)", XDO2CONST, F_HIDDEN)
+X("(DOFCONST)", XDOFCONST, F_HIDDEN)
 
-X("LITERAL", LITERAL, F_IMMEDIATE, comma(xtXLITERAL); comma(POP()))
-X("(LITERAL)", XLITERAL, F_HIDDEN, PUSH(*vm.ip++))
+X("VALUE", VALUE, 0)
+X("2VALUE", 2VALUE, 0)
+X("FVALUE", FVALUE, 0)
+X("TO", TO, F_IMMEDIATE)
 
-X("DOES>", DOES, F_IMMEDIATE, do_does(word))
-X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN, do_xdoes_define(word))
-X("(DOES>RUN)", XDOES_RUN, F_HIDDEN, do_xdoes_run(word))
+X("LITERAL", LITERAL, F_IMMEDIATE)
+X("2LITERAL", 2LITERAL, F_IMMEDIATE)
+X("FLITERAL", FLITERAL, F_IMMEDIATE)
+X("(LITERAL)", XLITERAL, F_HIDDEN)
+X("(FLOAT)", XFLOAT, F_HIDDEN)
 
-X("POSTPONE", POSTPONE, F_IMMEDIATE, do_postpone(word))
-X("IMMEDIATE", IMMEDIATE, 0, do_immediate(word))
-X("COMPILE,", COMPILE_COMMA, F_IMMEDIATE, do_compile_comma(word))
-X("[COMPILE]", BRACKET_COMPILE, F_IMMEDIATE, do_bracket_compile(word))
+X("DOES>", DOES, F_IMMEDIATE)
+X("(DOES>DEFINE)", XDOES_DEFINE, F_HIDDEN)
+X("(DOES>RUN)", XDOES_RUN, F_HIDDEN)
 
-X("DEFER", DEFER, 0, do_defer(word))
-X("(DEFER)", XDEFER, F_HIDDEN, do_xdefer(word))
-X("DEFER@", DEFER_FETCH, 0, do_defer_fetch(word))
-X("DEFER!", DEFER_STORE, 0, do_defer_store(word))
-X("ACTION-OF", ACTION_OF, F_IMMEDIATE, do_action_of(word))
-X("IS", IS, F_IMMEDIATE, do_is(word))
+X("POSTPONE", POSTPONE, F_IMMEDIATE)
+X("IMMEDIATE", IMMEDIATE, 0)
+X("COMPILE,", COMPILE_COMMA, F_IMMEDIATE)
+X("[COMPILE]", BRACKET_COMPILE, F_IMMEDIATE)
 
-X("(", OPEN_PAREN, F_IMMEDIATE, do_open_paren(word))
-X("\\", BACKSLASH, F_IMMEDIATE, do_backslash(word))
-X("#!", SHEBANG, F_IMMEDIATE, do_backslash(word))
+X("DEFER", DEFER, 0)
+X("(DEFER)", XDEFER, F_HIDDEN)
+X("DEFER@", DEFER_FETCH, 0)
+X("DEFER!", DEFER_STORE, 0)
+X("ACTION-OF", ACTION_OF, F_IMMEDIATE)
+X("IS", IS, F_IMMEDIATE)
+
+X("(", OPEN_PAREN, F_IMMEDIATE)
+X("\\", BACKSLASH, F_IMMEDIATE)
+X("#!", SHEBANG, F_IMMEDIATE)
+
+
+
+
+
+
 
 
 
@@ -289,17 +302,6 @@ X("OF", OF, F_IMMEDIATE, f_of())
 X("(OF)", XOF, F_HIDDEN, f_xof())
 X("ENDOF", ENDOF, F_IMMEDIATE, f_endof())
 X("ENDCASE", ENDCASE, F_IMMEDIATE, f_endcase())
-#endif
-
-
-
-
-
-
-
-
-
-
 
 #if 0
 // exceptions
@@ -350,30 +352,17 @@ X("BYE", BYE, 0, vm.running = false)
 
 // minimum set of words to run the interpreter
 X("(QUIT_NEXT)", QUIT_NEXT, F_HIDDEN)
-X("LITERAL", LITERAL, F_IMMEDIATE)
-X("2LITERAL", 2LITERAL, F_IMMEDIATE)
-X("(LITERAL)", XLITERAL, F_HIDDEN)
-X("(FLOAT)", XFLOAT, F_HIDDEN)
 X(".S", DOT_S, 0)
 X(".RS", DOT_RS, 0)
 X(".FS", DOT_FS, 0)
 X("WORDS", WORDS, 0)
-X("STATE", STATE, 0)
-X(":", COLON, 0)
-X(":NONAME", COLON_NONAME, 0)
-X(";", SEMICOLON, F_IMMEDIATE)
-X("(DOCOL)", DOCOL, F_HIDDEN)
 X("IMMEDIATE", IMMEDIATE, 0)
 X("COUNT", COUNT, 0)
 X("BYE", BYE, 0)
-X("'", TICK, 0)
-X("CREATE", CREATE, 0)
 X("(DOVAR)", XDOVAR, F_HIDDEN)
 X("(S\")", XSLITERAL, F_HIDDEN)
 X("S\"", S_QUOTE, F_IMMEDIATE)
 X(">FLOAT", TO_FLOAT, 0)
-X("VARIABLE", VARIABLE, 0)
-X("(", OPEN_PAREN, F_IMMEDIATE)
-X("\\", BACKSLASH, F_IMMEDIATE)
-X("#!", SHEBANG, F_IMMEDIATE)
 X("DABS", DABS, 0)
+X("ABORT", ABORT, 0)
+X("(ABORT)", XABORT, F_HIDDEN)

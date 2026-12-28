@@ -292,6 +292,8 @@ void plus_store(int addr, int n);
 int c_fetch(int addr);
 void c_store(int addr, int c);
 void fill(int addr, int n, int size);
+void fstore(int addr, double n);
+double ffetch(int addr);
 void erase(int addr, int size);
 void move(int src, int dst, int size);
 void comma(int n);
@@ -381,7 +383,7 @@ void f_0branch(void);
 // compiler
 //-----------------------------------------------------------------------------
 void f_colon(void);
-Word* f_colon_no_name(void);
+Word* f_colon_noname(void);
 void f_semicolon(void);
 void f_immediate(void);
 
@@ -398,16 +400,12 @@ typedef struct Word Word;
 //-----------------------------------------------------------------------------
 // declare primitives
 //-----------------------------------------------------------------------------
-void do_find(Word* word);
-void do_tick(Word* word);
-void do_bracket_tick(Word* word);
 void do_to_body(Word* word);
 void do_marker(Word* word);
 void do_xmarker(Word* word);
 void do_create(Word* word);
 void do_variable(Word* word);
 void do_xdovar(Word* word);
-void do_buffer_colon(Word* word);
 void do_constant(Word* word);
 void do_2constant(Word* word);
 void do_value(Word* word);

@@ -329,6 +329,20 @@ void fill(int addr, int n, int size) {
     memset(mem_ptr(addr), n, size);
 }
 
+void fstore(int addr, double n)
+{
+    // memcpy because of alignment issues on some platforms
+    memcpy(mem_ptr(addr), &n, sizeof(double));
+}
+
+double ffetch(int addr)
+{
+    // memcpy because of alignment issues on some platforms
+    double value;
+    memcpy(&value, mem_ptr(addr), sizeof(double));
+    return value;
+}
+
 void erase(int addr, int size) {
     fill(addr, 0, size);
 }
@@ -416,10 +430,10 @@ Word* add_word(const char* name, int len, int flags, CODE code) {
     word->assignable = false;
 
     word->code = code;
-    word->param = here();               // point at start of parameter field
+    word->param = here();   // point at start of parameter field
 
-    DL_PREPEND(vm.words,
-               word);         // link the new word into the dictionary list
+    // link the new word into the dictionary list
+    DL_PREPEND(vm.words, word);         
     return word;
 }
 
@@ -1281,12 +1295,12 @@ void fONE_MINUS(Word* word) {
     PUSH(POP() - 1);
 }
 
-void fTWO_STAR(Word* word) {
+void f2STAR(Word* word) {
     (void)word;
     PUSH(POP() * 2);
 }
 
-void fTWO_SLASH(Word* word) {
+void f2SLASH(Word* word) {
     (void)word;
     PUSH(f_div(POP(), 2));
 }
@@ -1493,6 +1507,19 @@ void fFETCH(Word* word) {
     PUSH(fetch(addr));
 }
 
+void fFSTORE(Word* word) {
+    (void)word;
+    int addr = POP();
+    double value = F_POP();
+    fstore(addr, value);
+}
+
+void fFFETCH(Word* word) {
+    (void)word;
+    int addr = POP();
+    F_PUSH(ffetch(addr));
+}
+
 void fPLUS_STORE(Word* word) {
     (void)word;
     int addr = POP();
@@ -1513,14 +1540,14 @@ void fCFETCH(Word* word) {
     PUSH((int)c_fetch(addr));
 }
 
-void fTWO_STORE(Word* word) {
+void f2STORE(Word* word) {
     (void)word;
     int addr = POP();
     dint value = DPOP();
     dstore(addr, value);
 }
 
-void fTWO_FETCH(Word* word) {
+void f2FETCH(Word* word) {
     (void)word;
     int addr = POP();
     DPUSH(dfetch(addr));
@@ -1635,12 +1662,12 @@ void fTUCK(Word* word) {
     PUSH(a);
 }
 
-void fTWO_DROP(Word* word) {
+void f2DROP(Word* word) {
     (void)word;
     DPOP();
 }
 
-void fTWO_SWAP(Word* word) {
+void f2SWAP(Word* word) {
     (void)word;
     dint a = DPOP();
     dint b = DPOP();
@@ -1648,17 +1675,17 @@ void fTWO_SWAP(Word* word) {
     DPUSH(b);
 }
 
-void fTWO_DUP(Word* word) {
+void f2DUP(Word* word) {
     (void)word;
     DPUSH(DPEEK(0));
 }
 
-void fTWO_OVER(Word* word) {
+void f2OVER(Word* word) {
     (void)word;
     DPUSH(DPEEK(1));
 }
 
-void fTWO_ROT(Word* word) {
+void f2ROT(Word* word) {
     (void)word;
     dint c = DPOP();
     dint b = DPOP();
@@ -1703,17 +1730,17 @@ void fJ(Word* word) {
     PUSH(R_PEEK(2));
 }
 
-void fTWO_TO_R(Word* word) {
+void f2TO_R(Word* word) {
     (void)word;
     R_DPUSH(DPOP());
 }
 
-void fTWO_R_TO(Word* word) {
+void f2R_TO(Word* word) {
     (void)word;
     DPUSH(R_DPOP());
 }
 
-void fTWO_R_FETCH(Word* word) {
+void f2R_FETCH(Word* word) {
     (void)word;
     DPUSH(R_DPEEK(0));
 }
@@ -1798,7 +1825,7 @@ void fMARKER(Word* word) {
     int save_latest = word_xt(latest());
     int save_here = here();
     // TODO: save word lists
-    parse_create(false, fXMARKER);
+    parse_create(0, fXMARKER);
     comma(save_latest);
     comma(save_here);
 }
@@ -2254,6 +2281,419 @@ void fEXIT(Word* word) {
     f_exit();
 }
 
+void fSTATE(Word* word) {
+    (void)word;
+    PUSH(mem_addr(&vm.user->state));
+}
+
+void fCOLON(Word* word) {
+    (void)word;
+    f_colon();
+}
+
+void fCOLON_NONAME(Word* word) {
+    (void)word;
+    PUSH(word_xt(f_colon_noname()));
+}
+
+void fSEMICOLON(Word* word) {
+    (void)word;
+    f_semicolon();
+}
+
+void fDOCOL(Word* word) {
+    f_docol(word);
+}
+
+void fL_BRACKET(Word* word) {
+    (void)word;
+    vm.user->state = STATE_INTERPRET;
+}
+
+void fR_BRACKET(Word* word) {
+    (void)word;
+    vm.user->state = STATE_COMPILE;
+}
+
+void fTICK(Word* word) {
+    (void)word;
+    int len;
+    const char* name = parse_word(BL, &len);
+    if (len <= 0) {
+        die("No word found");
+    }
+    Word* found_word = find_word(name, len);
+    if (found_word == NULL) {
+        die("Undefined word: %.*s", len, name);
+    }
+    PUSH(word_xt(found_word));
+}
+
+void fBRACKET_TICK(Word* word) {
+    fTICK(word);
+    comma(xtXLITERAL);
+    comma(POP());
+}
+
+void fCREATE(Word* word) {
+    (void)word;
+    parse_create(0, fXDOVAR);
+}
+
+void fVARIABLE(Word* word) {
+    (void)word;
+    parse_create(0, fXDOVAR);
+    comma(0); // allocate space for variable (1 cell)
+}
+
+void f2VARIABLE(Word* word) {
+    (void)word;
+    parse_create(0, fXDOVAR);
+    dcomma(0); // allocate space for variable (2 cells)
+}
+
+void fFVARIABLE(Word* word) {
+    (void)word;
+    parse_create(0, fXDOVAR);
+    f_comma(0.0); // allocate space for variable (1 float)
+}
+
+void fBUFFER_COLON(Word* word) {
+    (void)word;
+    int size = POP();
+    parse_create(0, fXDOVAR);
+    alloc_bot(size, CELL_SZ);
+}
+
+void fXDOVAR(Word* word) {
+    PUSH(word->param);
+}
+
+void fCONSTANT(Word* word) {
+    (void)word;
+    int value = POP();
+    parse_create(0, fXDOCONST);
+    comma(value);
+}
+
+void f2CONSTANT(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    parse_create(0, fXDO2CONST);
+    dcomma(value);
+}
+
+void fFCONSTANT(Word* word) {
+    (void)word;
+    double value = F_POP();
+    parse_create(0, fXDOFCONST);
+    f_comma(value);
+}
+
+void fXDOCONST(Word* word) {
+    PUSH(*((int*)mem_ptr(word->param)));
+}
+
+void fXDO2CONST(Word* word) {
+    DPUSH(*((dint*)mem_ptr(word->param)));
+}
+
+void fXDOFCONST(Word* word) {
+    double value;
+    memcpy(&value, mem_ptr(word->param), sizeof(double));
+    F_PUSH(value);
+}
+
+void fVALUE(Word* word) {
+    (void)word;
+    int value = POP();
+    parse_create(0, fXDOCONST);
+    latest()->assignable = true;
+    comma(value);
+}
+
+void f2VALUE(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    parse_create(0, fXDO2CONST);
+    latest()->assignable = true;
+    dcomma(value);
+}
+
+void fFVALUE(Word* word) {
+    (void)word;
+    double value = F_POP();
+    parse_create(0, fXDOFCONST);
+    latest()->assignable = true;
+    f_comma(value);
+}
+
+void fTO(Word* word) {
+    (void)word;
+    int len;
+    const char* name = parse_word(BL, &len);
+    if (len <= 0) {
+        die("Missing word name");
+    }
+
+    Word* found_word = find_word(name, len);
+    if (!found_word) {
+        die("Undefined word: %.*s", len, name);
+    }
+    if (!found_word->assignable) {
+        die("TO requires a VALUE, 2VALUE or FVALUE");
+    }
+
+    if (found_word->code == fXDOCONST) {
+        // single cell value
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(found_word->param);
+            comma(xtSTORE);
+        }
+        else {
+            store(found_word->param, POP());
+        }
+    }
+    else if (found_word->code == fXDO2CONST) {
+        // double cell value
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(found_word->param);
+            comma(xt2STORE);
+        }
+        else {
+            dstore(found_word->param, DPOP());
+        }
+    }
+    else if (found_word->code == fXDOFCONST) {
+        // float value
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(found_word->param);
+            comma(xtFSTORE);
+        }
+        else {
+            fstore(found_word->param, F_POP());
+        }
+    }
+    else {
+        die("TO requires a VALUE, 2VALUE or FVALUE");
+    }
+}
+
+void fLITERAL(Word* word) {
+    (void)word;
+    int value = POP();
+    comma(xtXLITERAL);
+    comma(value);
+}
+
+void f2LITERAL(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    comma(xtXLITERAL);
+    comma(value & 0xFFFFFFFF);
+    comma(xtXLITERAL);
+    comma(value >> 32);
+}
+
+void fFLITERAL(Word* word) {
+    (void)word;
+    double value = F_POP();
+    comma(xtXFLOAT);
+    f_comma(value);
+}
+
+void fXLITERAL(Word* word) {
+    (void)word;
+    int value = *vm.ip++;
+    PUSH(value);
+}
+
+void fXFLOAT(Word* word) {
+    (void)word;
+    double value;
+    memcpy(&value, vm.ip, sizeof(double));
+    vm.ip = (int*)((char*)vm.ip + sizeof(double));
+    F_PUSH(value);
+}
+
+/*
+: VAR CREATE , DOES> @ ;
+10 VAR x
+x .
+*/
+
+// called while VAR is being compiled
+void fDOES(Word* word) {
+    (void)word;
+    // TODO: clear locals
+    comma(xtXDOES_DEFINE);                  // set this word as having DOES>
+    // run code starts here: @ EXIT
+}
+
+// called while VAR is running, after CREATE and , have executed
+void fXDOES_DEFINE(Word* word) {
+    (void)word;
+    Word* defined_word = latest();
+    defined_word->does = mem_addr(vm.ip);   // run-time code starts here
+    defined_word->code = fXDOES_RUN;
+
+    vm.pending_xt = xtEXIT;
+}
+
+// called when x executes
+void fXDOES_RUN(Word* word) {
+    (void)word;
+    PUSH(word->param);                      // PUSH parameter field address
+    XT_PUSH(vm.ip);                         // enter a stack frame
+    vm.ip = (int*)mem_ptr(word->does);      // jump to the DOES> code
+}
+
+void fPOSTPONE(Word* word) {
+    (void)word;
+    int len;
+    const char* name = parse_word(BL,&len);
+    if (len <= 0) {
+        die("No word found");
+    }
+
+    Word* found_word = find_word(name, len);
+    if (found_word == NULL) {
+        die("Undefined word: %.*s", len, name);
+    }
+
+    if (found_word->immediate) {
+        // compile imediate words immediately
+        comma(word_xt(found_word));
+    }
+    else {
+        // make code to compile word later
+        comma(xtXLITERAL);		// xt of word in stack
+        comma(word_xt(found_word));
+        comma(xtCOMMA);
+    }
+}
+
+void fIMMEDIATE(Word* word) {
+    (void)word;
+    f_immediate();
+}
+
+void fCOMPILE_COMMA(Word* word) {
+    (void)word;
+    comma(xtCOMMA);
+}
+
+void fBRACKET_COMPILE(Word* word) {
+    fTICK(word);
+    int xt = POP();
+    comma(xt);
+}
+
+void fDEFER(Word* word) {
+    (void)word;
+    parse_create(0, fXDEFER);
+    comma(xtABORT);
+}
+
+void fXDEFER(Word* word) {
+    (void)word;
+    int xt = fetch(word->param);
+    f_execute(xt);
+}
+
+void fDEFER_FETCH(Word* word) {
+    (void)word;
+    int xt = POP();
+    Word* found_word = (Word*)mem_ptr(xt);
+    int defer_xt = fetch(found_word->param);
+    PUSH(defer_xt);
+}
+
+void fDEFER_STORE(Word* word) {
+    (void)word;
+    int xt_self = POP();
+    int xt_action = POP();
+    Word* found_word = (Word*)mem_ptr(xt_self);
+    store(found_word->param, xt_action);
+}
+
+void fACTION_OF(Word* word) {
+    fTICK(word);
+    int xt = POP();
+    Word* found_word = (Word*)mem_ptr(xt);
+    if (found_word->code != fXDEFER) {
+        die("ACTION-OF requires a DEFER");
+    }
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXLITERAL);
+        comma(xt);
+        comma(xtDEFER_FETCH);
+    }
+    else {
+        int xt_action = fetch(found_word->param);
+        PUSH(xt_action);
+    }
+}
+
+void  fIS(Word* word) {
+    fTICK(word);
+    int xt = POP();
+    Word* found_word = (Word*)mem_ptr(xt);
+    if (found_word->code != fXDEFER) {
+        die("IS requires a DEFER");
+    }
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXLITERAL);
+        comma(xt);
+        comma(xtDEFER_STORE);
+    }
+    else {
+        int xt_action = POP();
+        store(found_word->param, xt_action);
+    }
+}
+
+void fOPEN_PAREN(Word* word) {
+    (void)word;
+    while (true) {
+        InputBuffer* ib = get_current_buffer();
+        if (ib->pos >= ib->size) {
+            if (!refill_buffer()) {
+                break;
+            }
+            continue;
+        }
+
+        while (ib->pos < ib->size && ib->buffer[ib->pos] != ')') {
+            ib->pos++;
+        }
+
+        if (ib->pos < ib->size && ib->buffer[ib->pos] == ')') {
+            ib->pos++;  // skip ')'
+            break;
+        }
+    }
+}
+
+void fBACKSLASH(Word* word) {
+    (void)word;
+    // TODO: skip lines in blocks
+    InputBuffer* ib = get_current_buffer();
+    while (ib->pos < ib->size && ib->buffer[ib->pos] != '\n') {
+        ib->pos++;
+    }
+}
+
+void fSHEBANG(Word* word) {
+    fBACKSLASH(word);
+}
+
+
+
+
 //-----------------------------------------------------------------------------
 
 void fQUIT(Word* word) {
@@ -2303,38 +2743,6 @@ void fQUIT_NEXT(Word* word) {
     }
 }
 
-void fLITERAL(Word* word) {
-    (void)word;
-    int value = POP();
-    if (vm.user->state == STATE_COMPILE) {
-        comma(xtXLITERAL);
-        comma(value);
-    }
-    else {
-        PUSH(value);
-    }
-}
-
-void f2LITERAL(Word* word) {
-    (void)word;
-    dint value = DPOP();
-    if (vm.user->state == STATE_COMPILE) {
-        comma(xtXLITERAL);
-        comma(value & 0xFFFFFFFF);
-        comma(xtXLITERAL);
-        comma(value >> 32);
-    }
-    else {
-        DPUSH(value);
-    }
-}
-
-void fXLITERAL(Word* word) {
-    (void)word;
-    int value = *vm.ip++;
-    PUSH(value);
-}
-
 void fDOT_S(Word* word) {
     (void)word;
     int_stack_print(&vm.data_stack, "");
@@ -2368,35 +2776,6 @@ void fWORDS(Word* word) {
     printf("\n");
 }
 
-void fSTATE(Word* word) {
-    (void)word;
-    PUSH(mem_addr(&vm.user->state));
-}
-
-void fCOLON(Word* word) {
-    (void)word;
-    f_colon();
-}
-
-void fCOLON_NONAME(Word* word) {
-    (void)word;
-    f_colon_no_name();
-}
-
-void fSEMICOLON(Word* word) {
-    (void)word;
-    f_semicolon();
-}
-
-void fDOCOL(Word* word) {
-    f_docol(word);
-}
-
-void fIMMEDIATE(Word* word) {
-    (void)word;
-    f_immediate();
-}
-
 void fCOUNT(Word* word) {
     (void)word;
     int addr = POP();
@@ -2409,37 +2788,6 @@ void fCOUNT(Word* word) {
 void fBYE(Word* word) {
     (void)word;
     vm.running = false;
-}
-
-void fTICK(Word* word) {
-    (void)word;
-    int len;
-    const char* name = parse_word(BL, &len);
-    if (len <= 0) {
-        die("No word found");
-    }
-    Word* found_word = find_word(name, len);
-    if (found_word == NULL) {
-        die("Undefined word: %.*s", len, name);
-    }
-    PUSH(word_xt(found_word));
-}
-
-void fCREATE(Word* word) {
-    (void)word;
-    parse_create(false, fXDOVAR);
-}
-
-void fXDOVAR(Word* word) {
-    PUSH(word->param);
-}
-
-void fXFLOAT(Word* word) {
-    (void)word;
-    double value;
-    memcpy(&value, vm.ip, sizeof(double));
-    vm.ip = (int*)((char*)vm.ip + sizeof(double));
-    F_PUSH(value);
 }
 
 void fXSLITERAL(Word* word) {
@@ -2472,301 +2820,21 @@ void fTO_FLOAT(Word* word) {
     f_to_float();
 }
 
-void fVARIABLE(Word* word) {
-    (void)word;
-    parse_create(false, fXDOVAR);
-    comma(0); // allocate space for variable (1 cell)
-}
-
-void fOPEN_PAREN(Word* word) {
-    (void)word;
-    while (true) {
-        InputBuffer* ib = get_current_buffer();
-        if (ib->pos >= ib->size) {
-            if (!refill_buffer()) {
-                break;
-            }
-            continue;
-        }
-
-        while (ib->pos < ib->size && ib->buffer[ib->pos] != ')') {
-            ib->pos++;
-        }
-
-        if (ib->pos < ib->size && ib->buffer[ib->pos] == ')') {
-            ib->pos++;  // skip ')'
-            break;
-        }
-    }
-}
-
-void fBACKSLASH(Word* word) {
-    (void)word;
-    // TODO: skip lines in blocks
-    InputBuffer* ib = get_current_buffer();
-    while (ib->pos < ib->size && ib->buffer[ib->pos] != '\n') {
-        ib->pos++;
-    }
-}
-
-void fSHEBANG(Word* word) {
-    fBACKSLASH(word);
-}
-
 void fDABS(Word* word) {
     (void)word;
     dint value = DPOP();
     DPUSH(value < 0 ? -value : value);
 }
 
-//-----------------------------------------------------------------------------
-// old code
-//-----------------------------------------------------------------------------
-#if 0
-void do_bracket_tick(Word* word) {
-    do_tick(word);
-    comma(xtXLITERAL);
-    comma(POP());
-}
-
-void do_buffer_colon(Word* word) {
-    (void)word;
-    int size = POP();
-    parse_create(false, do_xdovar);
-    alloc_bot(size, CELL_SZ);
-}
-
-static void create_constant(CODE code) {
-    int value = POP();
-    parse_create(false, code);
-    comma(value);
-}
-
-static void create_2constant(CODE code) {
-    dint value = DPOP();
-    parse_create(false, code);
-    dcomma(value);
-}
-
-void do_constant(Word* word) {
-    (void)word;
-    create_constant(do_xconst);
-}
-
-void do_2constant(Word* word) {
-    (void)word;
-    create_2constant(do_x2const);
-}
-
-void do_value(Word* word) {
-    (void)word;
-    create_constant(do_xconst);
-    get_last_word()->assignable = true;
-}
-
-void do_2value(Word* word) {
-    (void)word;
-    create_2constant(do_x2const);
-    get_last_word()->assignable = true;
-}
-
-void do_xconst(Word* word) {
-    PUSH(fetch(word->param));
-}
-
-void do_x2const(Word* word) {
-    DPUSH(dfetch(word->param));
-}
-
-void do_to(Word* word) {
-    (void)word;
-    int len;
-    const char* name = input_get_word(BL,
-                                      /*skip_leading=*/true, /*only_current=*/true, &len);
-    if (len <= 0) {
-        die("Missing word name");
-    }
-
-    // TODO: search locals
-
-    int xt = find_word(name, len);
-    if (xt < 0) {
-        die("Undefined word: %.*s", len, name);
-    }
-
-    Word* found_word = get_word(xt);
-    if (!found_word->assignable) {
-        die("TO requires a VALUE or 2VALUE");
-    }
-    if (found_word->code == do_xconst) {
-        // single cell value
-        if (vm.user->state == STATE_COMPILE) {
-            comma(xtXLITERAL);
-            comma(found_word->param);
-            comma(xtSTORE);
-        }
-        else {
-            store(found_word->param, POP());
-        }
-    }
-    else if (found_word->code == do_x2const) {
-        // double cell value
-        if (vm.user->state == STATE_COMPILE) {
-            comma(xtXLITERAL);
-            comma(found_word->param);
-            comma(xtTWO_STORE);
-        }
-        else {
-            dstore(found_word->param, DPOP());
-        }
-    }
-    else {
-        die("TO requires a VALUE or 2VALUE");
-    }
-}
-
-/*
-: VAR CREATE , DOES> @ ;
-10 VAR x
-x .
-*/
-
-// called while VAR is being compiled
-void do_does(Word* word) {
-    (void)word;
-    // TODO: clear locals
-    comma(xtXDOES_DEFINE);                  // set this word as having DOES>
-    // run code starts here: @ EXIT
-}
-
-// called while VAR is running, after CREATE and , have executed
-void do_xdoes_define(Word* word) {
-    (void)word;
-
-    Word* defined_word = get_last_word();
-
-    defined_word->does = mem_addr(vm.ip);   // run-time code starts here
-    defined_word->code = fXDOES_RUN;
-
-    vm.pending_xt = xtEXIT;
-    vm.has_pending_xt = true;
-}
-
-// called when x executes
-void do_xdoes_run(Word* word) {
-    PUSH(word->param);                      // PUSH parameter field address
-    XT_PUSH(vm.ip);                         // enter a stack frame
-    vm.ip = (int*)mem_ptr(word->does);      // jump to the DOES> code
-}
-
-void do_postpone(Word* word) {
-    (void)word;
-    int len;
-    const char* name = input_get_word(BL,
-                                      /*skip_leading=*/true, /*only_current=*/true, &len);
-    if (len <= 0) {
-        die("No word found");
-    }
-
-    int xt = find_word(name, len);
-    if (xt < 0) {
-        die("Undefined word: %.*s", len, name);
-    }
-
-    Word* found_word = get_word(xt);
-    if (found_word->immediate) {
-        // compile imediate words immediately
-        comma(xt);
-    }
-    else {
-        // make code to compile word later
-        comma(xtXLITERAL);		// xt of word in stack
-        comma(xt);
-        comma(xtCOMMA);
-    }
-}
-
-void do_compile_comma(Word* word) {
-    (void)word;
-    comma(xtCOMMA);
-}
-
-void do_bracket_compile(Word* word) {
-    do_tick(word);
-    int xt = POP();
-    comma(xt);
-}
-
-void do_defer(Word* word) {
-    (void)word;
-    parse_create(0, do_xdefer);
-    comma(xtABORT);
-}
-
-void do_xdefer(Word* word) {
-    (void)word;
-    int xt = fetch(word->param);
-    PUSH(xt);
-    f_execute(word);
-}
-
-void do_defer_fetch(Word* word) {
-    (void)word;
-    int xt = POP();
-    Word* found_word = get_word(xt);
-    int defer_xt = fetch(found_word->param);
-    PUSH(defer_xt);
-}
-
-void do_defer_store(Word* word) {
-    (void)word;
-    int xt_self = POP();
-    int xt_action = POP();
-    Word* found_word = get_word(xt_self);
-    store(found_word->param, xt_action);
-}
-
-void do_action_of(Word* word) {
-    do_tick(word);
-    int xt = POP();
-    Word* found_word = get_word(xt);
-    if (found_word->code != do_xdefer) {
-        die("ACTION-OF requires a DEFER");
-    }
-    if (vm.user->state == STATE_COMPILE) {
-        comma(xtXLITERAL);
-        comma(xt);
-        comma(xtDEFER_FETCH);
-    }
-    else {
-        int xt_action = fetch(found_word->param);
-        PUSH(xt_action);
-    }
-}
-
-void do_is(Word* word) {
-    do_tick(word);
-    int xt = POP();
-    Word* found_word = get_word(xt);
-    if (found_word->code != do_xdefer) {
-        die("ACTION-OF requires a DEFER");
-    }
-    if (vm.user->state == STATE_COMPILE) {
-        comma(xtXLITERAL);
-        comma(xt);
-        comma(xtDEFER_STORE);
-    }
-    else {
-        int xt_action = POP();
-        store(found_word->param, xt_action);
-    }
-}
-
-void do_abort(Word* word) {
+void fABORT(Word* word) {
     (void)word;
     exit(EXIT_FAILURE);
 }
-#endif
+
+void fXABORT(Word* word) {
+    (void)word;
+    exit(EXIT_FAILURE);
+}
 
 //-----------------------------------------------------------------------------
 // execution
@@ -2843,13 +2911,13 @@ void f_colon(void) {
     CS_PUSH(elem);
 
     // create a new word in the dictionary and change compile state
-    Word* word = parse_create(false, fDOCOL);
+    Word* word = parse_create(0, fDOCOL);
     word->smudge = true;
 
     vm.user->state = STATE_COMPILE;
 }
 
-Word* f_colon_no_name(void) {
+Word* f_colon_noname(void) {
     if (CS_DEPTH() > 0) {
         die("Compiler nesting");
     }
