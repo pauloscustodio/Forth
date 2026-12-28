@@ -115,6 +115,7 @@ typedef struct InterpretStack {
 // input buffers
 typedef struct InputBuffer {
     char buffer[BUFFER_SZ];                 // buffer for input line
+    const char* source;                     // SOURCE buffer address
     int size;                               // number of characters in buffer
     int pos;                                // current position in buffer
     FILE* fp;                               // input stream, NULL for a string
@@ -134,6 +135,7 @@ typedef struct User {
     int base;                               // BASE
     int state;                              // STATE
     int dpl;                                // DPL
+    int span;                               // SPAN
 } User;
 
 // dictionary word

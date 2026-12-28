@@ -6,7 +6,6 @@
 
 #include "double.h"
 #include "forth.h"
-#include "input.h"
 #include "math.h"
 #include "output.h"
 #include "utils.h"
@@ -618,6 +617,7 @@ static void alloc_buffer(void) {
     ib->fp = NULL;
     ib->needs_close = false;
     ib->file_offset = 0;
+    ib->source = ib->buffer;
     ib->buffer[0] = '\0';
     ib->size = 0;
     ib->pos = 0;
@@ -674,6 +674,7 @@ void input_push_str(const char* str, int len) {
 
     alloc_buffer();
     InputBuffer* ib = get_current_buffer();
+    ib->source = str;
     strncpy(ib->buffer, str, len);
     ib->buffer[len] = '\0';
     ib->pos = 0;
@@ -716,11 +717,8 @@ bool refill_buffer(void) {
 
     ib->pos = 0;
     ib->size = (int)strlen(ib->buffer);
+    ib->source = ib->buffer;
     return true;
-}
-
-int get_input_depth(void) {
-    return vm.user->input_depth;
 }
 
 static bool skip_leading_spaces(InputBuffer* ib, char delimiter) {
@@ -1888,9 +1886,150 @@ void fCONVERT(Word* word) {
     f_convert();
 }
 
-void fTO_FLOAT(Word* word) {
+void fTO_IN(Word* word) {
     (void)word;
-    f_to_float();
+    InputBuffer* ib = get_current_buffer();
+    PUSH(mem_addr(&ib->pos));
+}
+
+void fNR_IN(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    PUSH(mem_addr(&ib->size));
+}
+
+void fSOURCE(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    PUSH(mem_addr(ib->source));
+    PUSH(ib->size);
+}
+
+void fSOURCE_ID(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    if (ib->fp == NULL) {
+        PUSH(-1);       // string input
+    }
+    else if (ib->fp == stdin) {
+        PUSH(0);        // stdin input
+    }
+    else {
+        PUSH(fileno(ib->fp)); // file input
+    }
+}
+
+void fTIB(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    PUSH(mem_addr(ib->source));
+}
+
+void fNRTIB(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    PUSH(mem_addr(&ib->size));
+}
+
+void fREFILL(Word* word) {
+    (void)word;
+    if (refill_buffer()) { // got next line
+        PUSH(F_TRUE);
+    }
+    else {
+        PUSH(F_FALSE);      // no more input
+    }
+}
+
+static int f_accept(char* buffer, int max_size) {
+    if (fgets(buffer, max_size, stdin)) {
+        int len = (int)strlen(buffer);
+        while (len > 0 &&
+                (buffer[len - 1] == '\n' || buffer[len - 1] == '\r')) {
+            buffer[len - 1] = '\0'; // remove newline
+            len--;
+        }
+        return len;
+    }
+    else {
+        return 0; // no input
+    }
+}
+
+void fACCEPT(Word* word) {
+    (void)word;
+    int max_size = POP();
+    char* buffer = mem_ptr(POP());
+    int len = f_accept(buffer, max_size);
+    PUSH(len);
+}
+
+void fEXPECT(Word* word) {
+    fACCEPT(word);
+    vm.user->span = POP();  // save length of input line in SPAN
+}
+
+void fSPAN(Word* word) {
+    (void)word;
+    PUSH(mem_addr(&vm.user->span));
+}
+
+void fSAVE_INPUT(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+
+    // PUSH state
+    DPUSH(ib->file_offset);
+    PUSH(ib->pos);
+    PUSH(ib->size);
+    PUSH(vm.user->input_depth);
+    PUSH(5);
+}
+
+void fRESTORE_INPUT(Word* word) {
+    (void)word;
+    int count = POP();
+    if (count < 0 || count > DEPTH()) {
+        die("Invalid RESTORE-INPUT state");
+    }
+    if (count != 5) {
+        while (count-- > 0) {
+            (void)POP();
+        }
+        PUSH(F_TRUE);   // true indicates error
+        return;
+    }
+
+    int input_depth = POP();
+    int size = POP();
+    int pos = POP();
+    dint file_offset = DPOP();
+
+    if (input_depth != vm.user->input_depth || vm.user->input_depth == 0) {
+        PUSH(F_TRUE);   // true indicates error
+        return;
+    }
+
+    InputBuffer* ib = get_current_buffer();
+    if (ib->fp != NULL && fileno(ib->fp) > 0) { // not for stdin
+        if (fseek(ib->fp, (long)file_offset, SEEK_SET) != 0 ||
+                !refill_buffer()) {
+            PUSH(F_TRUE);   // true indicates error
+            return;
+        }
+    }
+
+    ib->pos = pos;
+    ib->size = size;
+    PUSH(F_FALSE);  // false indicates success
+}
+
+void fQUERY(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    int len = f_accept(ib->buffer, BUFFER_SZ);
+    ib->size = len;
+    ib->pos = 0;
 }
 
 //-----------------------------------------------------------------------------
@@ -2199,6 +2338,67 @@ void fS_QUOTE(Word* word) {
     }
 }
 
+void fTO_FLOAT(Word* word) {
+    (void)word;
+    f_to_float();
+}
+
+void fEVALUATE(Word* word) {
+    (void)word;
+    int len = POP();
+    char* str = mem_ptr(POP());
+
+    // PUSH an interpreter frame
+    InterpretStackElem elem;
+    elem.ip = vm.ip;
+    elem.input_depth = vm.user->input_depth + 1;
+    IS_PUSH(elem);
+    input_push_str(str, len);
+
+    vm.pending_xt = xtQUIT_NEXT;
+}
+
+void fVARIABLE(Word* word) {
+    (void)word;
+    parse_create(false, fXDOVAR);
+    comma(0); // allocate space for variable (1 cell)
+}
+
+void fOPEN_PAREN(Word* word) {
+    (void)word;
+    while (true) {
+        InputBuffer* ib = get_current_buffer();
+        if (ib->pos >= ib->size) {
+            if (!refill_buffer()) {
+                break;
+            }
+            continue;
+        }
+
+        while (ib->pos < ib->size && ib->buffer[ib->pos] != ')') {
+            ib->pos++;
+        }
+
+        if (ib->pos < ib->size && ib->buffer[ib->pos] == ')') {
+            ib->pos++;  // skip ')'
+            break;
+        }
+    }
+}
+
+void fBACKSLASH(Word* word) {
+    (void)word;
+    // TODO: skip lines in blocks
+    InputBuffer* ib = get_current_buffer();
+    while (ib->pos < ib->size && ib->buffer[ib->pos] != '\n') {
+        ib->pos++;
+    }
+}
+
+void fSHEBANG(Word* word) {
+    fBACKSLASH(word);
+}
+
 //-----------------------------------------------------------------------------
 // old code
 //-----------------------------------------------------------------------------
@@ -2207,12 +2407,6 @@ void do_bracket_tick(Word* word) {
     do_tick(word);
     comma(xtXLITERAL);
     comma(POP());
-}
-
-void do_variable(Word* word) {
-    (void)word;
-    parse_create(false, do_xdovar);
-    comma(0); // allocate space for variable (1 cell)
 }
 
 void do_buffer_colon(Word* word) {
@@ -2600,25 +2794,6 @@ int interpret_depth(void) {
 void clear_interpret_stack(void) {
     vm.old_interpret_depth = 0;
 }
-
-#if 0
-void do_evaluate(Word* word) {
-    (void)word;
-    int len = POP();
-    char* str = mem_ptr(POP());
-
-    // PUSH an interpreter frame
-    InterpretFrame frame;
-    frame.ip = vm.ip;
-    frame.input_depth = get_input_depth() + 1;
-    interpret_push(frame);
-    input_push_str(str, len);
-
-    vm.pending_xt = xtQUIT_NEXT;
-    vm.has_pending_xt = true;
-}
-
-#endif
 
 //-----------------------------------------------------------------------------
 // main

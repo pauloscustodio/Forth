@@ -29,9 +29,6 @@
     <ClCompile Include="..\..\double.c">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\input.c">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\math.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -47,9 +44,6 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\double.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\input.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\math.h">

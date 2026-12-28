@@ -151,19 +151,24 @@ X("NUMBER", NUMBER, 0)
 X(">NUMBER", TO_NUMBER, 0)
 X("CONVERT", CONVERT, 0)
 
-#if 0
-
-
 // input
-X(">IN", TO_IN, 0, do_to_in(word))
-X("#IN", NR_IN, 0, do_nr_in(word))
-X("SOURCE", SOURCE, 0, do_source(word))
-X("SOURCE-ID", SOURCE_ID, 0, do_source_id(word))
-X("REFILL", REFILL, 0, do_refill(word))
-X("ACCEPT", ACCEPT, 0, do_accept(word))
-X("SAVE-INPUT", SAVE_INPUT, 0, do_save_input(word))
-X("RESTORE-INPUT", RESTORE_INPUT, 0, do_restore_input(word))
+X(">IN", TO_IN, 0)
+X("#IN", NR_IN, 0)
+X("SOURCE", SOURCE, 0)
+X("SOURCE-ID", SOURCE_ID, 0)
+X("TIB", TIB, 0)
+X("#TIB", NRTIB, 0)
 
+X("REFILL", REFILL, 0)
+X("ACCEPT", ACCEPT, 0)
+X("EXPECT", EXPECT, 0)
+X("SPAN", SPAN, 0)
+X("SAVE-INPUT", SAVE_INPUT, 0)
+X("RESTORE-INPUT", RESTORE_INPUT, 0)
+X("QUERY", QUERY, 0)
+
+
+#if 0
 // output
 X("TYPE", TYPE, 0, int len = POP(); const char* str = mem_ptr(POP()); print_string(str, len))
 X("EMIT", EMIT, 0, print_char((char)POP()))
@@ -370,3 +375,8 @@ X("EMIT", EMIT, 0)
 X("(S\")", XSLITERAL, F_HIDDEN)
 X("S\"", S_QUOTE, F_IMMEDIATE)
 X(">FLOAT", TO_FLOAT, 0)
+X("EVALUATE", EVALUATE, 0)
+X("VARIABLE", VARIABLE, 0)
+X("(", OPEN_PAREN, F_IMMEDIATE)
+X("\\", BACKSLASH, F_IMMEDIATE)
+X("#!", SHEBANG, F_IMMEDIATE)

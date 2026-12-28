@@ -25,7 +25,6 @@
     <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\double.c" />
     <ClCompile Include="..\..\forth.c" />
-    <ClCompile Include="..\..\input.c" />
     <ClCompile Include="..\..\output.c" />
     <ClCompile Include="..\..\utils.c" />
   </ItemGroup>
@@ -33,7 +32,6 @@
     <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\double.h" />
     <ClInclude Include="..\..\forth.h" />
-    <ClInclude Include="..\..\input.h" />
     <ClInclude Include="..\..\output.h" />
     <ClInclude Include="..\..\utils.h" />
     <ClInclude Include="..\..\utlist.h" />
