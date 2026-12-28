@@ -129,10 +129,11 @@ typedef struct User {
     int number_buffer_pos;                  // position in number_buffer
     char word_buffer[BUFFER_SZ];            // buffer for WORD
     int word_buffer_pos;                    // position in word_buffer
-    int base;                               // BASE
-    int state;                              // STATE
     InputBuffer input_buffer[INPUT_STACK];  // stack of input buffers
     int input_depth;                        // depth of input buffers
+    int base;                               // BASE
+    int state;                              // STATE
+    int dpl;                                // DPL
 } User;
 
 // dictionary word
@@ -294,6 +295,7 @@ void move(int src, int dst, int size);
 void comma(int n);
 void dcomma(dint n);
 void c_comma(int c);
+void f_comma(double n);
 char* str_comma(const char* str, int len);
 int here(void);
 void set_here(int addr);
@@ -351,6 +353,16 @@ const char* parse_word(char delimiter, int* len);
 
 // scan input up to given depth, return NULL if no more input
 const char* parse_word_to_depth(char delimiter, int min_depth, int* len);
+
+//-----------------------------------------------------------------------------
+// Number parsing
+//-----------------------------------------------------------------------------
+bool parse_number(const char* str, int len, bool* is_double, dint* value);
+bool parse_float(const char* str, int len, bool needs_exp, double* value);
+void f_number_q(void);
+void f_number(void);
+void f_to_number(void);
+void f_convert(void);
 
 //-----------------------------------------------------------------------------
 // execution

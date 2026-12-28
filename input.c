@@ -86,40 +86,6 @@ const char* input_get_word_to_depth(char delimiter, bool skip_leading,
     return input_get_word_impl(delimiter, skip_leading, false, min_depth, len);
 }
 
-void do_parse(Word* word) {
-    (void)word;
-    char delimiter = (char)POP();
-    int len;
-    const char* next_word = input_get_word(delimiter, true, true, &len);
-    PUSH(mem_addr(next_word));  // address of string
-    PUSH(len);                  // length of string
-}
-
-void do_parse_name(Word* word) {
-    (void)word;
-    int len;
-    const char* next_word = input_get_word(BL, true, true, &len);
-    PUSH(mem_addr(next_word));  // address of string
-    PUSH(len);                  // length of string
-}
-
-void do_char(Word* word) {
-    (void)word;
-    int len;
-    const char* next_word = input_get_word(BL, true, true, &len);
-    if (len < 1) {
-        die("CHAR requires a word");
-    }
-    PUSH((int)next_word[0]);
-}
-
-#endif
-#if 0
-void do_bracket_char(Word* word) {
-    do_char(word);
-    comma(xtXLITERAL);
-    comma(POP());
-}
 #endif
 
 static int digit_value(char c, int base) {

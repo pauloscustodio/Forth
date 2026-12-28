@@ -136,19 +136,23 @@ X("UNUSED", UNUSED, 0)
 X("MARKER", MARKER, 0)
 X("(MARKER)", XMARKER, F_HIDDEN)
 
+// parser
+X("WORD", WORD, 0)
+X("PARSE", PARSE, 0)
+X("PARSE-WORD", PARSE_WORD, 0)
+X("PARSE-NAME", PARSE_NAME, 0)
 
+X("CHAR", CHAR, 0)
+X("[CHAR]", BRACKET_CHAR, F_IMMEDIATE)
 
+X("DPL", DPL, 0)
+X("NUMBER?", NUMBERQ, 0)
+X("NUMBER", NUMBER, 0)
+X(">NUMBER", TO_NUMBER, 0)
+X("CONVERT", CONVERT, 0)
 
 #if 0
 
-// parser
-X("WORD", WORD, 0, do_word(word))
-X("PARSE", PARSE, 0, do_parse(word))
-X("PARSE-NAME", PARSE_NAME, 0, do_parse_name(word))
-
-X("CHAR", CHAR, 0, do_char(word))
-X("[CHAR]", BRACKET_CHAR, F_IMMEDIATE, do_bracket_char(word))
-X(">NUMBER", TO_NUMBER, 0, do_to_number(word))
 
 // input
 X(">IN", TO_IN, 0, do_to_in(word))
@@ -343,6 +347,7 @@ X("(INTERPRET_NEXT)", INTERPRET_NEXT, F_HIDDEN)
 X("LITERAL", LITERAL, F_IMMEDIATE)
 X("2LITERAL", 2LITERAL, F_IMMEDIATE)
 X("(LITERAL)", XLITERAL, F_HIDDEN)
+X("(FLOAT)", XFLOAT, F_HIDDEN)
 X(".S", DOT_S, 0)
 X(".RS", DOT_RS, 0)
 X("WORDS", WORDS, 0)
@@ -355,9 +360,9 @@ X(";", SEMICOLON, F_IMMEDIATE)
 X("(DOCOL)", DOCOL, F_HIDDEN)
 X("IMMEDIATE", IMMEDIATE, 0)
 X("EXIT", EXIT, 0)
-X("WORD", WORD, 0)
 X("COUNT", COUNT, 0)
 X("BYE", BYE, 0)
 X("'", TICK, 0)
 X("CREATE", CREATE, 0)
 X("(DOVAR)", XDOVAR, F_HIDDEN)
+X("EMIT", EMIT, 0)

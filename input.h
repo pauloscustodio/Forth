@@ -16,10 +16,6 @@ const char* input_get_word(char delimiter,
 const char* input_get_word_to_depth(char delimiter, bool skip_leading,
                                     int min_depth, int* len);
 
-void do_parse(Word* word);
-void do_parse_name(Word* word);
-void do_char(Word* word);
-void do_bracket_char(Word* word);
 void do_to_number(Word* word);
 
 void do_to_in(Word* word);

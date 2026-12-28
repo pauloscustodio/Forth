@@ -364,6 +364,11 @@ void c_comma(int c) {
     *ptr = (uchar)c;
 }
 
+void f_comma(double n) {
+    char* ptr = (char*)alloc_bot(sizeof(double), CELL_SZ);
+    memcpy(ptr, &n, sizeof(double));
+}
+
 char* str_comma(const char* str, int len) {
     char* alloc_ptr = (char*)alloc_bot(len + 1, CELL_SZ);
     memcpy(alloc_ptr, str, len);
@@ -782,6 +787,268 @@ const char* parse_word_to_depth(char delimiter, int min_depth, int* len) {
     }
 
     return NULL; // no more input
+}
+
+//-----------------------------------------------------------------------------
+// Number parsing
+//-----------------------------------------------------------------------------
+static int char_to_digit(char c) {
+    if (c >= '0' && c <= '9') {
+        return c - '0';
+    }
+    else if (c >= 'A' && c <= 'Z') {
+        return c - 'A' + 10;
+    }
+    else if (c >= 'a' && c <= 'z') {
+        return c - 'a' + 10;
+    }
+    else {
+        return -1;    // not a digit
+    }
+}
+
+static bool parse_sign(const char** str, const char* end, int* sign) {
+    bool has_sign = false;
+    while (*str < end && (**str == '+' ||** str == '-')) {
+        if (**str == '-') {
+            *sign *= -1;
+        }
+        (*str)++;
+        has_sign = true;
+    }
+    return has_sign;
+}
+
+static int parse_digits(const char** str, const char* end, int base,
+                        dint* value) {
+    int digit_count = 0;
+    while (*str < end) {
+        int digit = char_to_digit(**str);
+        if (digit < 0 || digit >= base) {
+            break; // not a valid digit for the given base
+        }
+        *value = (*value * base) + (dint)digit;
+        (*str)++;
+        digit_count++;
+    }
+    return digit_count;
+}
+
+// parse number with optional sign (+-)
+// accept $ as hex prefix, # as decimal prefix, % as binary prefix, 'a' as quoted character
+// skip punctuation ( , . + - / : )
+// if punctuation found, set DPL to number of digits after last punctuation, return double cell
+// return true if ok, false if error
+bool parse_number(const char* str, int len, bool* is_double, dint* value) {
+    static const char* punctuation = ",.+-/:";
+
+    // init output vars
+    int sign = 1;
+    int base = vm.user->base;
+    vm.user->dpl = -1;
+    const char* p = str;
+    const char* end = str + len;
+    *is_double = false;
+    *value = 0;
+
+    // check sign before number prefix
+    parse_sign(&p, end, &sign);
+    if (p >= end) {
+        return false;    // no number
+    }
+
+    // check base prefix and quoted character
+    switch (*p) {
+    case '#':
+        base = 10;
+        p++;
+        break;
+    case '$':
+        base = 16;
+        p++;
+        break;
+    case '%':
+        base = 2;
+        p++;
+        break;
+    case '\'':
+        if (end - p == 3 && p[2] == '\'') {
+            *value = sign * (dint)(unsigned char)(p[1]);
+            *is_double = false;
+            return true;
+        }
+        break;
+    }
+
+    // check sign after number prefix
+    parse_sign(&p, end, &sign);
+    if (p >= end) {
+        return false;    // no number
+    }
+
+    // collect digits
+    bool found_digits = false;
+    while (p < end) {
+        int num_digits = parse_digits(&p, end, base, value);
+        if (num_digits > 0) {
+            found_digits = true;
+            if (*is_double) {
+                vm.user->dpl += num_digits;
+            }
+        }
+        else if (strchr(punctuation, *p) != NULL) {
+            ++p;
+            vm.user->dpl = 0;
+            *is_double = true;
+        }
+        else {
+            return false;    // digit not in BASE
+        }
+    }
+    if (!found_digits) {
+        return false;    // no digits found
+    }
+
+    *value *= sign;
+    return true;
+}
+
+bool parse_float(const char* str, int len, bool needs_exp, double* value) {
+    *value = 0.0;
+    if (vm.user->base != 10) {
+        return false;   // needs base 10 for floating point
+    }
+
+    const char* p = str;
+    const char* end = str + len;
+    int sign = 1;
+    int exp_sign = 1;
+    dint dummy = 0;
+
+    // start with a sign, digits*, '.'?, digits*
+    parse_sign(&p, end, &sign);
+
+    const char* start_mantissa = p;
+    int num_digits = parse_digits(&p, end, 10, &dummy);
+    if (p < end && *p == '.') {
+        ++p;
+        num_digits += parse_digits(&p, end, 10, &dummy);
+    }
+    const char* end_mantissa = p;
+    if (num_digits == 0) {
+        return false;
+    }
+
+    // check for mandatory exponent
+    if (needs_exp && p >= end) {
+        return false;
+    }
+
+    // end of string, no exponent, just convert mantissa to double
+    if (p >= end) {
+        sprintf(vm.user->number_buffer,
+                "%s%.*s",
+                sign < 0 ? "-" : "",
+                (int)(end_mantissa - start_mantissa), start_mantissa);
+        char* endptr;
+        *value = strtod(vm.user->number_buffer, &endptr);
+        return *endptr == '\0'; // check if conversion was successful
+    }
+
+    // optional exponent 'e' 'd' or sign, digits+
+    if (toupper(*p) != 'D' && toupper(*p) != 'E') {
+        return false;
+    }
+    ++p;
+    parse_sign(&p, end, &exp_sign);
+
+    const char* start_exponent = p;
+    int num_digits_exp = parse_digits(&p, end, 10, &dummy);
+    const char* end_exponent = p;
+    if (p < end) {
+        return false;    // extra characters after number
+    }
+
+    sprintf(vm.user->number_buffer,
+            "%s%.*s",
+            sign < 0 ? "-" : "",
+            (int)(end_mantissa - start_mantissa), start_mantissa);
+    if (num_digits_exp > 0) {
+        sprintf(vm.user->number_buffer + strlen(vm.user->number_buffer),
+                "E%s%.*s",
+                exp_sign < 0 ? "-" : "",
+                (int)(end_exponent - start_exponent), start_exponent);
+    }
+    char* endptr;
+    *value = strtod(vm.user->number_buffer, &endptr);
+    return *endptr == '\0'; // check if conversion was successful
+}
+
+static int _number(bool do_error) {
+    int len = POP();
+    int addr = POP();
+    char* str = mem_ptr(addr);
+    dint value;
+    bool is_double;
+    if (parse_number(str, len, &is_double, &value)) {
+        if (is_double) {
+            DPUSH(value);
+            return 2;
+        }
+        else {
+            PUSH((int)value);
+            return 1;
+        }
+    }
+    else {
+        if (do_error) {
+            die("Invalid number %.*s", len, str);
+        }
+        return 0;
+    }
+}
+
+void f_number_q(void) {
+    int num_cells = _number(false);
+    PUSH(num_cells);
+}
+
+void f_number(void) {
+    _number(true);  // DPL=-1 for single cell, DPL>=0 for double cell
+}
+
+void f_to_number(void) {
+    uint len = POP();
+    uint addr = POP();
+    udint n = (udint)DPOP();
+    const char* str = mem_ptr(addr);
+    int digit;
+    while (len > 0 && (digit = char_to_digit(*str)) >= 0
+            && digit < vm.user->base) {
+        n = n * vm.user->base + digit;
+        str++;
+        len--;
+    }
+    DPUSH(n);
+    PUSH(mem_addr(str));
+    PUSH(len);
+}
+
+void f_convert(void) {
+    int addr = POP();
+    udint n = (udint)DPOP();
+    const char* cstr = mem_ptr(addr);
+    int len = (uchar) * cstr;
+    const char* str = cstr + 1;
+    int digit;
+    while (len > 0 && (digit = char_to_digit(*str)) >= 0
+            && digit < vm.user->base) {
+        n = n * vm.user->base + digit;
+        str++;
+        len--;
+    }
+    DPUSH(n);
+    PUSH(mem_addr(str));
 }
 
 //-----------------------------------------------------------------------------
@@ -1507,8 +1774,78 @@ void fXMARKER(Word* word) {
     set_here(save_here);
 }
 
-//-----------------------------------------------------------------------------
+void fWORD(Word* word) {
+    (void)word;
+    char delimiter = (char)POP();
+    int len;
+    const char* name = parse_word(delimiter, &len);
+    char* cname = add_word_buffer(name, len);
+    PUSH(mem_addr(cname));
+}
 
+void fPARSE(Word* word) {
+    (void)word;
+    char delimiter = (char)POP();
+    int len;
+    const char* name = parse_word(delimiter, &len);
+    PUSH(mem_addr(name));
+    PUSH(len);
+}
+
+void fPARSE_NAME(Word* word) {
+    (void)word;
+    int len;
+    const char* name = parse_word(BL, &len);
+    PUSH(mem_addr(name));
+    PUSH(len);
+}
+
+void fPARSE_WORD(Word* word) {
+    fPARSE_NAME(word);
+}
+
+void fCHAR(Word* word) {
+    (void)word;
+    int len;
+    const char* name = parse_word(BL, &len);
+    if (len <= 0) {
+        die("Missing character");
+    }
+    PUSH((uchar)name[0]);
+}
+
+void fBRACKET_CHAR(Word* word) {
+    fCHAR(word);
+    comma(xtXLITERAL);
+    comma(POP());
+}
+
+void fDPL(Word* word) {
+    (void)word;
+    PUSH(mem_addr(&vm.user->dpl));
+}
+
+void fNUMBERQ(Word* word) {
+    (void)word;
+    f_number_q();
+}
+
+void fNUMBER(Word* word) {
+    (void)word;
+    f_number();
+}
+
+void fTO_NUMBER(Word* word) {
+    (void)word;
+    f_to_number();
+}
+
+void fCONVERT(Word* word) {
+    (void)word;
+    f_convert();
+}
+
+//-----------------------------------------------------------------------------
 
 void fQUIT(Word* word) {
     (void)word;
@@ -1560,23 +1897,9 @@ void fQUIT_NEXT(Word* word) {
 void fINTERPRET_NEXT(Word* word) {
     (void)word;
 
-    // check for character constant
-    // TODO: integrate this in the number parser
-    if (vm.next_word_len == 3 &&
-            vm.next_word[0] == '\'' &&
-            vm.next_word[2] == '\''
-       ) {
-        int value = (unsigned char)vm.next_word[1];
-        if (vm.user->state == STATE_COMPILE) {
-            comma(xtXLITERAL);
-            comma(value);
-        }
-        else {
-            PUSH(value);
-        }
-        vm.pending_xt = xtQUIT_NEXT;
-        return;
-    }
+    dint value = 0;
+    double fvalue = 0.0;
+    bool is_double = false;
 
     // search dictionary
     Word* found_word = find_word(vm.next_word, vm.next_word_len);
@@ -1596,12 +1919,9 @@ void fINTERPRET_NEXT(Word* word) {
             return;
         }
     }
-    else {
-        // convert to number
-        char* num = xstrndup(vm.next_word, vm.next_word_len);
-        char* end = NULL;
-        udint value = strtoull(num, &end, vm.user->base);
-        if (end[0] == '.' && end[1] == '\0') {
+    // parse number
+    else if (parse_number(vm.next_word, vm.next_word_len, &is_double, &value)) {
+        if (is_double) {
             // double number
             if (vm.user->state == STATE_COMPILE) {
                 comma(xtXLITERAL);
@@ -1613,7 +1933,7 @@ void fINTERPRET_NEXT(Word* word) {
                 DPUSH(value);
             }
         }
-        else if (end[0] == '\0') {
+        else {
             // single number
             if (vm.user->state == STATE_COMPILE) {
                 comma(xtXLITERAL);
@@ -1623,13 +1943,23 @@ void fINTERPRET_NEXT(Word* word) {
                 PUSH((int)value);
             }
         }
-        else {
-            die("Undefined word: %.*s", vm.next_word_len, vm.next_word);
-        }
-        xfree(num);
-        vm.pending_xt = xtQUIT_NEXT;
-        return;
     }
+    // parse float
+    else if (parse_float(vm.next_word, vm.next_word_len, true, &fvalue)) {
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXFLOAT);
+            f_comma(fvalue);
+        }
+        else {
+            F_PUSH(fvalue);
+        }
+    }
+    else {
+        die("Undefined word: %.*s", vm.next_word_len, vm.next_word);
+    }
+
+    vm.pending_xt = xtQUIT_NEXT;
+    return;
 }
 
 void fLITERAL(Word* word) {
@@ -1740,15 +2070,6 @@ void fEXIT(Word* word) {
     f_exit();
 }
 
-void fWORD(Word* word) {
-    (void)word;
-    char delimiter = (char)POP();
-    int len;
-    const char* name = parse_word(delimiter, &len);
-    char* cname = add_word_buffer(name, len);
-    PUSH(mem_addr(cname));
-}
-
 void fCOUNT(Word* word) {
     (void)word;
     int addr = POP();
@@ -1784,6 +2105,20 @@ void fCREATE(Word* word) {
 
 void fXDOVAR(Word* word) {
     PUSH(word->param);
+}
+
+void fEMIT(Word* word) {
+    (void)word;
+    char c = (char)POP();
+    putchar(c);
+}
+
+void fXFLOAT(Word* word) {
+    (void)word;
+    double value;
+    memcpy(&value, vm.ip, sizeof(double));
+    vm.ip = (int*)((char*)vm.ip + sizeof(double));
+    F_PUSH(value);
 }
 
 //-----------------------------------------------------------------------------
