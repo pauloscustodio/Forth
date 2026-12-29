@@ -5,10 +5,19 @@
 //-----------------------------------------------------------------------------
 
 #include "utils.h"
+#include <errno.h>
+#include <limits.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#ifdef _WIN32
+#include <windows.h>
+#else
+#include <dirent.h>
+#include <sys/stat.h>
+#endif
 
 void die(const char* fmt, ...) {
     va_list args;
@@ -64,5 +73,164 @@ int case_compare_n(const char* s1, const char* s2, int n) {
         }
     }
     return 0;
+}
+
+static int numbered_file_suffix(const char* name, const char* base,
+                                int* number) {
+    size_t base_len = strlen(base);
+    if (strncmp(name, base, base_len) != 0 || name[base_len] != '-') {
+        return 0;
+    }
+
+    const char* digits = name + base_len + 1;
+    const char* end = digits;
+    while (*end >= '0' && *end <= '9') {
+        ++end;
+    }
+    if (end == digits) {
+        return 0;
+    }
+
+    int value = 0;
+    while (digits != end) {
+        int digit = *digits++ - '0';
+        if (value > (INT_MAX - digit) / 10) {
+            return -1;
+        }
+        value = value * 10 + digit;
+    }
+    *number = value;
+    return 1;
+}
+
+int enumerate_numbered_files(const char* base, NumberedFileCallback callback,
+                             void* context) {
+    int num_files = 0;
+
+    if (base == NULL || *base == '\0' || callback == NULL) {
+        die("Invalid numbered file enumeration arguments");
+    }
+
+    const char* name = base;
+    for (const char* p = base; *p; ++p) {
+#ifdef _WIN32
+        if (*p == '/' || *p == '\\' || (p == base + 1 && *p == ':')) {
+#else
+        if (*p == '/') {
+#endif
+            name = p + 1;
+        }
+    }
+    if (*name == '\0') {
+        die("Invalid numbered file base: %s", base);
+    }
+
+    size_t prefix_len = (size_t)(name - base);
+    char* directory;
+    if (prefix_len == 0) {
+        directory = xstrdup(".");
+    }
+#ifdef _WIN32
+    else if (prefix_len == 2 && base[1] == ':') {
+        directory = xmalloc(4);
+        memcpy(directory, base, 2);
+        memcpy(directory + 2, ".", 2);
+    }
+#endif
+    else {
+        directory = xstrndup(base, prefix_len);
+    }
+
+#ifdef _WIN32
+    size_t dir_len = strlen(directory);
+    char* pattern = xmalloc(dir_len + 3);
+    memcpy(pattern, directory, dir_len);
+    memcpy(pattern + dir_len, "\\*", 3);
+    WIN32_FIND_DATAA entry;
+    HANDLE handle = FindFirstFileA(pattern, &entry);
+    DWORD error = handle == INVALID_HANDLE_VALUE ? GetLastError() : ERROR_SUCCESS;
+    free(pattern);
+    if (handle == INVALID_HANDLE_VALUE) {
+        if (error == ERROR_FILE_NOT_FOUND) {
+            free(directory);
+            return 0;
+        }
+        die("Cannot enumerate directory %s (Windows error %lu)", directory,
+            (unsigned long)error);
+    }
+    do {
+        if (entry.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) {
+            continue;
+        }
+        int number;
+        int match = numbered_file_suffix(entry.cFileName, name, &number);
+        if (match < 0) {
+            die("Numbered file suffix out of range: %s", entry.cFileName);
+        }
+        if (match > 0) {
+            size_t len = strlen(entry.cFileName);
+            char* path = xmalloc(prefix_len + len + 1);
+            memcpy(path, base, prefix_len);
+            memcpy(path + prefix_len, entry.cFileName, len + 1);
+            callback(path, number, context);
+            num_files++;
+            free(path);
+        }
+    }
+    while (FindNextFileA(handle, &entry));
+    error = GetLastError();
+    BOOL closed = FindClose(handle);
+    DWORD close_error = closed ? ERROR_SUCCESS : GetLastError();
+    if (error != ERROR_NO_MORE_FILES) {
+        die("Cannot enumerate directory %s (Windows error %lu)", directory,
+            (unsigned long)error);
+    }
+    if (!closed) {
+        die("Cannot close directory %s (Windows error %lu)", directory,
+            (unsigned long)close_error);
+    }
+#else
+    DIR* dir = opendir(directory);
+    if (dir == NULL) {
+        die("Cannot open directory %s: %s", directory, strerror(errno));
+    }
+    struct dirent* entry;
+    for (;;) {
+        errno = 0;
+        entry = readdir(dir);
+        if (entry == NULL) {
+            if (errno != 0) {
+                die("Cannot enumerate directory %s: %s", directory, strerror(errno));
+            }
+            break;
+        }
+        int number;
+        int match = numbered_file_suffix(entry->d_name, name, &number);
+        if (match == 0) {
+            continue;
+        }
+        size_t len = strlen(entry->d_name);
+        char* path = xmalloc(prefix_len + len + 1);
+        memcpy(path, base, prefix_len);
+        memcpy(path + prefix_len, entry->d_name, len + 1);
+        struct stat st;
+        if (stat(path, &st) != 0) {
+            die("Cannot stat %s: %s", path, strerror(errno));
+        }
+        if (S_ISREG(st.st_mode)) {
+            if (match < 0) {
+                die("Numbered file suffix out of range: %s", path);
+            }
+            callback(path, number, context);
+            num_files++;
+        }
+        free(path);
+    }
+    if (closedir(dir) != 0) {
+        die("Cannot close directory %s: %s", directory, strerror(errno));
+    }
+#endif
+    free(directory);
+    return num_files;
 }
 

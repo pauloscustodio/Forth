@@ -22,3 +22,5 @@ msvc/Forth/x64/
 msvc/Release/
 msvc/x64/
 .tidy-stamp
+msvc/blk2txt/x64/Debug/
+msvc/txt2blk/x64/Debug/

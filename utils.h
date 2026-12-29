@@ -7,6 +7,7 @@
 #pragma once
 
 #include <stddef.h>
+#include <stdlib.h>
 
 // assertions
 #define xassert(cond) \
@@ -48,3 +49,11 @@ char* xmalloc_strndup_(const char* str, size_t n);
 
 // strings
 int case_compare_n(const char* s1, const char* s2, int n);
+
+// Enumerate regular files named <base>-<digits>.fth, in unspecified order.
+// The callback's path is valid only for the duration of the call.
+// return number of matching files found
+typedef void (*NumberedFileCallback)(const char* path, int number,
+                                     void* context);
+int enumerate_numbered_files(const char* base, NumberedFileCallback callback,
+                             void* context);

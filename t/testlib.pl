@@ -72,9 +72,7 @@ sub run_nok {
 
 sub end_test {
     if ( Test::More->builder->is_passing ) {
-        for my $ext (qw( .fs .exp .out .err )) {
-            unlink( $test . $ext );
-        }
+        unlink(<$test*>);
     }
     done_testing();
 }
