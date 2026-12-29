@@ -2,6 +2,14 @@
 
 BEGIN { use lib 't'; require 'testlib.pl'; }
 
+note "Test QUIT";
+note "Test REFILL";
+note "Test INTERPRET";
+forth_ok( "1 .S QUIT 2 .S", "( 1 )" );
+
+note "Test BYE";
+forth_ok( "1 .S BYE 2 .S", "( 1 )" );
+
 note "Test EVALUATE";
 forth_ok( "SOURCE-ID . '!' WORD SOURCE-ID .! COUNT EVALUATE .S", "3 -1 ( )" );
 
@@ -98,6 +106,12 @@ forth_ok( "10 VALUE ten  : x 20 TO ten ; x .S ten .S", "( )( 20 )" );
 forth_nok( "10 CONSTANT ten 20 TO ten",
     "\nError: TO requires a VALUE, 2VALUE or FVALUE\n" );
 forth_nok( "10 CONSTANT ten : x 20 TO ten ;",
+    "\nError: TO requires a VALUE, 2VALUE or FVALUE\n" );
+
+# error
+forth_nok( "CREATE xx 20 TO xx",
+    "\nError: TO requires a VALUE, 2VALUE or FVALUE\n" );
+forth_nok( "CREATE xx : x 20 TO xx ; x",
     "\nError: TO requires a VALUE, 2VALUE or FVALUE\n" );
 
 note "Test 2VALUE";

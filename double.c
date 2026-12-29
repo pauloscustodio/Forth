@@ -5,7 +5,6 @@
 //-----------------------------------------------------------------------------
 
 #include "double.h"
-#include "double.h"
 
 void do_s_to_d(Word* word) {
     (void)word;

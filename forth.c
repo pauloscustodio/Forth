@@ -3157,13 +3157,6 @@ void fENDCASE(Word* word) {
     resolve_all_fwd_jumps(POS_CASE_START, POS_ENDOF_FWD, POS_NONE, POS_NONE);
 }
 
-//-----------------------------------------------------------------------------
-
-void fAHEAD(Word* word) {
-    (void)word;
-    comma_fwd_jump(xtBRANCH, POS_IF_FWD);
-}
-
 void fQUIT(Word* word) {
     (void)word;
     // clear stacks
@@ -3211,6 +3204,18 @@ void fQUIT_NEXT(Word* word) {
     }
 }
 
+void fBYE(Word* word) {
+    (void)word;
+    vm.running = false;
+}
+
+//-----------------------------------------------------------------------------
+
+void fAHEAD(Word* word) {
+    (void)word;
+    comma_fwd_jump(xtBRANCH, POS_IF_FWD);
+}
+
 void fDOT_S(Word* word) {
     (void)word;
     int_stack_print(&vm.data_stack, "");
@@ -3251,11 +3256,6 @@ void fCOUNT(Word* word) {
     int len = *(uchar*)str;
     PUSH(mem_addr(str + 1));
     PUSH(len);
-}
-
-void fBYE(Word* word) {
-    (void)word;
-    vm.running = false;
 }
 
 void fXSLITERAL(Word* word) {
