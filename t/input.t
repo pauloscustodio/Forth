@@ -79,35 +79,31 @@ forth_ok(
     ': x SAVE-INPUT S" 1" EVALUATE DROP RESTORE-INPUT ; S" x" EVALUATE .S',
     '( 0 )' );
 
-diag "SKIP until IF is implemented";
-if (0) {
+# John Hayes test - fix #2
+forth_ok( <<'END', "( 11111 0 22222 )" );
+    VARIABLE (\?) 0 (\?) !
+    : [?IF]  ( f -- )  (\?) ! ; IMMEDIATE
+    : [?ELSE]  ( -- )  (\?) @ 0= (\?) ! ; IMMEDIATE
+    : [?THEN]  ( -- )  0 (\?) ! ; IMMEDIATE
+    : \?  ( "..." -- )  (\?) @ IF EXIT THEN SOURCE >IN ! DROP ; IMMEDIATE
 
-    # John Hayes test - fix #2
-    forth_ok( <<'END', "( 11111 0 22222 )" );
-VARIABLE (\?) 0 (\?) !
-: [?IF]  ( f -- )  (\?) ! ; IMMEDIATE
-: [?ELSE]  ( -- )  (\?) @ 0= (\?) ! ; IMMEDIATE
-: [?THEN]  ( -- )  0 (\?) ! ; IMMEDIATE
-: \?  ( "..." -- )  (\?) @ IF EXIT THEN SOURCE >IN ! DROP ; IMMEDIATE
+    VARIABLE SIV -1 SIV !
+    : NEVEREXECUTED ABORT" This should never be executed" ;
 
-VARIABLE SIV -1 SIV !
-: NEVEREXECUTED ABORT" This should never be executed" ;
+    11111 SAVE-INPUT
 
-11111 SAVE-INPUT
+    SIV @
 
-SIV @
+    [?IF]
+    \?   0 SIV !
+    \?   RESTORE-INPUT
+    \?   NEVEREXECUTED
+    \?   33333
+    [?ELSE]
+    \? 	 22222
+    [?THEN]
 
-[?IF]
-\?   0 SIV !
-\?   RESTORE-INPUT
-\?   NEVEREXECUTED
-\?   33333
-[?ELSE]
-\? 	 22222
-[?THEN]
-
-.S
+    .S
 END
-}
 
 end_test;

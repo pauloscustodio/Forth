@@ -257,51 +257,44 @@ X("(", OPEN_PAREN, F_IMMEDIATE)
 X("\\", BACKSLASH, F_IMMEDIATE)
 X("#!", SHEBANG, F_IMMEDIATE)
 
+// control flow
+X("BRANCH", BRANCH, F_HIDDEN)
+X("0BRANCH", 0BRANCH, F_HIDDEN)
 
+X("IF", IF, F_IMMEDIATE)
+X("ELSE", ELSE, F_IMMEDIATE)
+X("THEN", THEN, F_IMMEDIATE)
 
+X("DO", DO, F_IMMEDIATE)
+X("(DO)", XDO, F_HIDDEN)
+X("?DO", QUERY_DO, F_IMMEDIATE)
+X("(?DO)", XQUERY_DO, F_HIDDEN)
+X("LOOP", LOOP, F_IMMEDIATE)
+X("(LOOP)", XLOOP, F_HIDDEN)
+X("+LOOP", PLUS_LOOP, F_IMMEDIATE)
+X("(+LOOP)", XPLUS_LOOP, F_HIDDEN)
+X("LEAVE", LEAVE, F_IMMEDIATE)
+X("(LEAVE)", XLEAVE, F_HIDDEN)
+X("UNLOOP", UNLOOP, F_IMMEDIATE)
+X("(UNLOOP)", XUNLOOP, F_HIDDEN)
 
+X("BEGIN", BEGIN, F_IMMEDIATE)
+X("AGAIN", AGAIN, F_IMMEDIATE)
+X("UNTIL", UNTIL, F_IMMEDIATE)
 
+X("WHILE", WHILE, F_IMMEDIATE)
+X("REPEAT", REPEAT, F_IMMEDIATE)
+X("RECURSE", RECURSE, F_IMMEDIATE)
 
-
-
-
-
-
+X("CASE", CASE, F_IMMEDIATE)
+X("OF", OF, F_IMMEDIATE)
+X("(OF)", XOF, F_HIDDEN)
+X("ENDOF", ENDOF, F_IMMEDIATE)
+X("ENDCASE", ENDCASE, F_IMMEDIATE)
 
 #if 0
-// control flow
-X("BRANCH", BRANCH, F_HIDDEN, vm.ip += fetch(vm.ip))
-X("0BRANCH", ZBRANCH, F_HIDDEN, if (!POP()) vm.ip += fetch(vm.ip); else vm.ip += CELL_SZ)
 
-X("IF", IF, F_IMMEDIATE, f_if())
-X("ELSE", ELSE, F_IMMEDIATE, f_else())
-X("THEN", THEN, F_IMMEDIATE, f_then())
 
-X("DO", DO, F_IMMEDIATE, f_do())
-X("(DO)", XDO, F_HIDDEN, f_xdo())
-X("?DO", QUERY_DO, F_IMMEDIATE, f_query_do())
-X("(?DO)", XQUERY_DO, F_HIDDEN, f_xquery_do())
-X("LOOP", LOOP, F_IMMEDIATE, f_loop())
-X("(LOOP)", XLOOP, F_HIDDEN, f_xloop())
-X("+LOOP", PLUS_LOOP, F_IMMEDIATE, f_plus_loop())
-X("(+LOOP)", XPLUS_LOOP, F_HIDDEN, f_xplus_loop())
-X("LEAVE", LEAVE, F_IMMEDIATE, f_leave())
-X("(LEAVE)", XLEAVE, F_HIDDEN, f_xleave())
-X("UNLOOP", UNLOOP, F_IMMEDIATE, f_unloop())
-X("(UNLOOP)", XUNLOOP, F_HIDDEN, f_xunloop())
-
-X("BEGIN", BEGIN, F_IMMEDIATE, f_begin())
-X("AGAIN", AGAIN, F_IMMEDIATE, f_again())
-X("UNTIL", UNTIL, F_IMMEDIATE, f_until())
-X("WHILE", WHILE, F_IMMEDIATE, f_while())
-X("REPEAT", REPEAT, F_IMMEDIATE, f_repeat())
-X("RECURSE", RECURSE, F_IMMEDIATE, f_recurse())
-
-X("CASE", CASE, F_IMMEDIATE, f_case())
-X("OF", OF, F_IMMEDIATE, f_of())
-X("(OF)", XOF, F_HIDDEN, f_xof())
-X("ENDOF", ENDOF, F_IMMEDIATE, f_endof())
-X("ENDCASE", ENDCASE, F_IMMEDIATE, f_endcase())
 
 #if 0
 // exceptions
@@ -317,13 +310,6 @@ X("(ABORT\")", XABORT_QUOTE, F_HIDDEN, f_xabort_quote())
 #endif
 
 // execution engine
-X("(BRANCH)", BRANCH, F_HIDDEN, f_branch(word))
-X("(0BRANCH)", 0BRANCH, F_HIDDEN, f_0branch(word))
-
-
-
-
-
 
 // main loop
 
@@ -356,7 +342,6 @@ X(".S", DOT_S, 0)
 X(".RS", DOT_RS, 0)
 X(".FS", DOT_FS, 0)
 X("WORDS", WORDS, 0)
-X("IMMEDIATE", IMMEDIATE, 0)
 X("COUNT", COUNT, 0)
 X("BYE", BYE, 0)
 X("(DOVAR)", XDOVAR, F_HIDDEN)
@@ -366,3 +351,7 @@ X(">FLOAT", TO_FLOAT, 0)
 X("DABS", DABS, 0)
 X("ABORT", ABORT, 0)
 X("(ABORT)", XABORT, F_HIDDEN)
+X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE)
+X("(ABORT\")", XABORT_QUOTE, F_HIDDEN)
+
+X("AHEAD", AHEAD, F_IMMEDIATE)

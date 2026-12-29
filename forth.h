@@ -81,6 +81,8 @@ typedef struct PtrStack {
 
 // control stack entries
 typedef enum {
+    POS_NONE = 0,
+
     POS_COLON_START, POS_BEGIN_START, POS_DO_START, POS_CASE_START,
 
     POS_BEGIN_BACK, POS_DO_BACK,
@@ -370,22 +372,10 @@ void f_convert(void);
 void f_to_float(void);
 
 //-----------------------------------------------------------------------------
-// execution
+// main Forth interpreter loop
 //-----------------------------------------------------------------------------
 void f_run(void);
-void f_docol(Word* word);
-void f_exit(void);
 void f_execute(int xt);
-void f_branch(void);
-void f_0branch(void);
-
-//-----------------------------------------------------------------------------
-// compiler
-//-----------------------------------------------------------------------------
-void f_colon(void);
-Word* f_colon_noname(void);
-void f_semicolon(void);
-void f_immediate(void);
 
 //-----------------------------------------------------------------------------
 // declare xtWORDS and their functions
@@ -396,41 +386,6 @@ typedef struct Word Word;
     void f##ident(Word* word);
 #include "words.def"
 #undef X
-
-//-----------------------------------------------------------------------------
-// declare primitives
-//-----------------------------------------------------------------------------
-void do_to_body(Word* word);
-void do_marker(Word* word);
-void do_xmarker(Word* word);
-void do_create(Word* word);
-void do_variable(Word* word);
-void do_xdovar(Word* word);
-void do_constant(Word* word);
-void do_2constant(Word* word);
-void do_value(Word* word);
-void do_2value(Word* word);
-void do_xconst(Word* word);
-void do_x2const(Word* word);
-void do_to(Word* word);
-void do_does(Word* word);
-void do_xdoes_define(Word* word);
-void do_xdoes_run(Word* word);
-void do_postpone(Word* word);
-void do_compile_comma(Word* word);
-void do_bracket_compile(Word* word);
-void do_defer(Word* word);
-void do_xdefer(Word* word);
-void do_defer_fetch(Word* word);
-void do_defer_store(Word* word);
-void do_action_of(Word* word);
-void do_is(Word* word);
-void do_abort(Word* word);
-
-void interpret_push(InterpretFrame frame);
-InterpretFrame interpret_pop(void);
-int interpret_depth(void);
-void clear_interpret_stack(void);
 
 extern VM vm;
 

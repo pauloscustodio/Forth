@@ -60,7 +60,7 @@ forth_ok( ':NONAME ; DROP 0 PAD C! PAD FIND NIP 0= .S', "( -1 )" );
 note "Test CREATE";
 forth_nok( "CREATE", "\nError: Missing word name\n" );
 forth_ok( "CREATE " . ( "x" x 255 ), "" );
-forth_ok( "CREATE x 123 , x @ .S", "( 123 )" );
+forth_ok( "CREATE x 123 , x @ .S",   "( 123 )" );
 
 note "Test VARIABLE";
 forth_ok( "VARIABLE x  123 x !  ' x >BODY @  .S", "( 123 )" );
@@ -97,10 +97,8 @@ forth_ok( "10 VALUE ten      20 TO ten     .S ten .S", "( )( 20 )" );
 forth_ok( "10 VALUE ten  : x 20 TO ten ; x .S ten .S", "( )( 20 )" );
 forth_nok( "10 CONSTANT ten 20 TO ten",
     "\nError: TO requires a VALUE, 2VALUE or FVALUE\n" );
-forth_nok(
-    "10 CONSTANT ten : x 20 TO ten ;",
-    "\nError: TO requires a VALUE, 2VALUE or FVALUE\n"
-);
+forth_nok( "10 CONSTANT ten : x 20 TO ten ;",
+    "\nError: TO requires a VALUE, 2VALUE or FVALUE\n" );
 
 note "Test 2VALUE";
 note "Test TO";
@@ -162,15 +160,12 @@ forth_ok( <<'END', "( 246 )" );
 END
 
 note "Test [COMPILE]";
-diag "Skip, needs THEN";
-if (0) {
-    my $func = <<END;
+my $func = <<END;
 	: ENDIF [COMPILE] THEN ; IMMEDIATE  
 	: x IF 1 . ELSE 2 . ENDIF ;
 END
-    forth_ok( "$func  0 x", "2 " );
-    forth_ok( "$func -1 x", "1 " );
-}
+forth_ok( "$func  0 x", "2 " );
+forth_ok( "$func -1 x", "1 " );
 
 note "Test DEFER";
 note "Test DEFER@";
@@ -251,5 +246,105 @@ END
 
 note "Test IMMEDIATE";
 forth_ok( ": x 33 EMIT ; IMMEDIATE : y x ;", "!" );
+
+note "Test IF";
+note "Test ELSE";
+note "Test THEN";
+forth_ok( ": x IF 1        THEN ;  0 x .S", "( )" );
+forth_ok( ": x IF 1        THEN ; -1 x .S", "( 1 )" );
+forth_ok( ": x IF 1 ELSE 2 THEN ;  0 x .S", "( 2 )" );
+forth_ok( ": x IF 1 ELSE 2 THEN ; -1 x .S", "( 1 )" );
+
+note "Test DO";
+note "Test ?DO";
+note "Test LOOP";
+note "Test +LOOP";
+note "Test I";
+note "Test J";
+note "Test LEAVE";
+note "Test UNLOOP";
+
+forth_ok( ": x 5 0 DO I .     LOOP ; x",                "0 1 2 3 4 " );
+forth_ok( "HEX : x -80000000 7FFFFFFF DO I . LOOP ; x", "7FFFFFFF " );
+forth_ok( ": x 0 5 DO I . -1 +LOOP ; x",                "5 4 3 2 1 0 " );
+forth_ok( "HEX : x 7FFFFFFF -80000000 DO I . -1 +LOOP ; x",
+    "-80000000 7FFFFFFF " );
+forth_ok( ": x 0 5 DO I . -2 +LOOP ; x", "5 3 1 " );
+
+forth_ok( ": x 0 0 ?DO I .     LOOP ; x", "" );
+forth_ok( ": x 5 0 ?DO I .     LOOP ; x", "0 1 2 3 4 " );
+forth_ok( ": x 0 5 ?DO I . -1 +LOOP ; x", "5 4 3 2 1 0 " );
+forth_ok( ": x 0 5 ?DO I . -2 +LOOP ; x", "5 3 1 " );
+
+forth_ok( ": x 2 0 DO 4 2 DO J . I . LOOP LOOP ; x", "0 2 0 3 1 2 1 3 " );
+
+forth_ok( ": x 10 0 DO I . I 1 = IF LEAVE THEN I 5 = IF LEAVE THEN LOOP .S ; x",
+    "0 1 ( )" );
+forth_ok( ": x 10 0 DO I . I 5 = IF LEAVE THEN I 1 = IF LEAVE THEN LOOP .S ; x",
+    "0 1 ( )" );
+
+forth_ok( ": x 10 0 DO I . I 5 = IF UNLOOP EXIT THEN LOOP ; x",
+    "0 1 2 3 4 5 " );
+
+# John Hayes failing test
+forth_ok( <<'END', "( 1 0 -1 -2 -3 -4 6 )" );
+VARIABLE ITERS
+VARIABLE INCRMNT
+
+: QD6 ( limit start increment -- )
+   INCRMNT !
+   0 ITERS !
+   ?DO
+      1 ITERS +!
+      I
+      ITERS @  6 = IF LEAVE THEN
+      INCRMNT @
+   +LOOP ITERS @
+;
+
+4  1 -1 QD6 
+
+.S
+END
+
+note "Test BEGIN";
+note "Test AGAIN";
+forth_ok( ": x 0 BEGIN DUP . DUP 5 = IF DROP EXIT THEN 1+ AGAIN ; x",
+    "0 1 2 3 4 5 " );
+
+note "Test BEGIN";
+note "Test UNTIL";
+forth_ok( ": x 0 BEGIN DUP . 1+ DUP 6 = UNTIL DROP ; x", "0 1 2 3 4 5 " );
+
+note "Test BEGIN";
+note "Test WHILE";
+note "Test REPEAT";
+forth_ok( ": x 0 BEGIN DUP 6 <> WHILE DUP . 1+ REPEAT DROP ; x",
+    "0 1 2 3 4 5 " );
+
+note "Test RECURSE";
+forth_ok(
+    ": fact DUP 1 > IF DUP 1- RECURSE * THEN ; 1 fact 2 fact 3 fact 4 fact .S",
+    "( 1 2 6 24 )"
+);
+
+note "Test CASE";
+note "Test OF";
+note "Test ENDOF";
+note "Test ENDCASE";
+my $func = ": x CASE 33 EMIT ENDCASE ;";
+forth_ok( "$func 1 x .S", "!( )" );
+forth_ok( "$func 2 x .S", "!( )" );
+
+$func = <<END;
+		: x CASE 1 OF 1 . ENDOF 
+				 2 OF 2 . ENDOF 
+				 3 OF 3 . ENDOF 
+				  	  0 . ENDCASE ;
+END
+forth_ok( "$func 1 x .S", "1 ( )" );
+forth_ok( "$func 2 x .S", "2 ( )" );
+forth_ok( "$func 3 x .S", "3 ( )" );
+forth_ok( "$func 4 x .S", "0 ( )" );
 
 end_test;

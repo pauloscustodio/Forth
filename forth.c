@@ -329,14 +329,12 @@ void fill(int addr, int n, int size) {
     memset(mem_ptr(addr), n, size);
 }
 
-void fstore(int addr, double n)
-{
+void fstore(int addr, double n) {
     // memcpy because of alignment issues on some platforms
     memcpy(mem_ptr(addr), &n, sizeof(double));
 }
 
-double ffetch(int addr)
-{
+double ffetch(int addr) {
     // memcpy because of alignment issues on some platforms
     double value;
     memcpy(&value, mem_ptr(addr), sizeof(double));
@@ -433,7 +431,7 @@ Word* add_word(const char* name, int len, int flags, CODE code) {
     word->param = here();   // point at start of parameter field
 
     // link the new word into the dictionary list
-    DL_PREPEND(vm.words, word);         
+    DL_PREPEND(vm.words, word);
     return word;
 }
 
@@ -665,7 +663,8 @@ void input_push_file(const char* filename) {
         die("Input stack overflow");
     }
 
-    FILE* fp = fopen(filename, "r");
+    // open in binary mode so that fseek and ftell work correctly on Windows
+    FILE* fp = fopen(filename, "rb");
     if (fp == NULL) {
         die("Open file %s failed", filename);
     }
@@ -2278,7 +2277,12 @@ void fEXECUTE(Word* word) {
 
 void fEXIT(Word* word) {
     (void)word;
-    f_exit();
+    if (XT_DEPTH() <= 0) {
+        vm.running = false;
+    }
+    else {
+        vm.ip = XT_POP();
+    }
 }
 
 void fSTATE(Word* word) {
@@ -2288,21 +2292,66 @@ void fSTATE(Word* word) {
 
 void fCOLON(Word* word) {
     (void)word;
-    f_colon();
+    if (CS_DEPTH() > 0) {
+        die("Compiler nesting");
+    }
+
+    // TODO: clear locals
+
+    // enter colon to stack
+    ControlStackElem elem;
+    elem.type = POS_COLON_START;
+    elem.ptr = NULL; // ptr not used
+    CS_PUSH(elem);
+
+    // create a new word in the dictionary and change compile state
+    Word* new_word = parse_create(0, fDOCOL);
+    new_word->smudge = true;
+
+    vm.user->state = STATE_COMPILE;
 }
 
 void fCOLON_NONAME(Word* word) {
     (void)word;
-    PUSH(word_xt(f_colon_noname()));
+    if (CS_DEPTH() > 0) {
+        die("Compiler nesting");
+    }
+
+    // TODO: clear locals
+
+    // enter colon to stack
+    ControlStackElem elem;
+    elem.type = POS_COLON_START;
+    elem.ptr = NULL; // ptr not used
+    CS_PUSH(elem);
+
+    // create a hidden word in the dictionary and change compile state
+    Word* new_word = add_word("", 0, F_HIDDEN, fDOCOL);
+    new_word->smudge = true;
+    PUSH(word_xt(new_word));
+
+    vm.user->state = STATE_COMPILE;
 }
 
 void fSEMICOLON(Word* word) {
     (void)word;
-    f_semicolon();
+    if (CS_DEPTH() != 1 || CS_PEEK(0).type != POS_COLON_START) {
+        die("Compiler nesting");
+    }
+
+    CS_POP();
+    comma(xtEXIT);
+
+    // TODO: clear locals
+    Word* last_word = latest();
+    last_word->smudge = false;
+    vm.user->state = STATE_INTERPRET;
 }
 
 void fDOCOL(Word* word) {
-    f_docol(word);
+    (void)word;
+    XT_PUSH(vm.ip);
+    vm.ip = (int*)mem_ptr(word->param);
 }
 
 void fL_BRACKET(Word* word) {
@@ -2554,7 +2603,7 @@ void fXDOES_RUN(Word* word) {
 void fPOSTPONE(Word* word) {
     (void)word;
     int len;
-    const char* name = parse_word(BL,&len);
+    const char* name = parse_word(BL, &len);
     if (len <= 0) {
         die("No word found");
     }
@@ -2578,7 +2627,8 @@ void fPOSTPONE(Word* word) {
 
 void fIMMEDIATE(Word* word) {
     (void)word;
-    f_immediate();
+    Word* last_word = latest();
+    last_word->immediate = true;
 }
 
 void fCOMPILE_COMMA(Word* word) {
@@ -2691,10 +2741,428 @@ void fSHEBANG(Word* word) {
     fBACKSLASH(word);
 }
 
+void fBRANCH(Word* word) {
+    (void)word;
+    int offset = *vm.ip++;
+    vm.ip += offset;
+}
 
+void f0BRANCH(Word* word) {
+    (void)word;
+    int offset = *vm.ip++;
+    if (POP() == 0) {
+        vm.ip += offset;
+    }
+}
 
+static void comma_fwd_jump(int xt_jump, ControlStackEntryType type) {
+    if (type != POS_IF_FWD &&
+            type != POS_ELSE_FWD &&
+            type != POS_WHILE_FWD &&
+            type != POS_DO_FWD &&
+            type != POS_LEAVE_FWD &&
+            type != POS_OF_FWD &&
+            type != POS_ENDOF_FWD) {
+        die("Invalid control structure for forward jump");
+    }
+
+    comma(xt_jump);
+    ControlStackElem elem;
+    elem.type = type;
+    elem.ptr = mem_ptr(here());
+    CS_PUSH(elem);
+    comma(0);
+}
+
+static void resolve_fwd_jump() {
+    if (CS_DEPTH() < 1) {
+        die("Control structure mismatch");
+    }
+
+    ControlStackElem elem = CS_PEEK(0);
+    if (elem.type != POS_IF_FWD &&
+            elem.type != POS_ELSE_FWD &&
+            elem.type != POS_WHILE_FWD &&
+            elem.type != POS_DO_FWD &&
+            elem.type != POS_LEAVE_FWD &&
+            elem.type != POS_OF_FWD &&
+            elem.type != POS_ENDOF_FWD) {
+        die("Control structure mismatch");
+    }
+    CS_POP();
+
+    // offset is relative to ip after the operand has been fetched
+    int dist = (int)((int*)mem_ptr(here()) - (elem.ptr + 1));
+    *elem.ptr = dist;
+}
+
+static void mark_target_back_jump(ControlStackEntryType type) {
+    if (type != POS_BEGIN_BACK &&
+            type != POS_DO_BACK) {
+        die("Control structure mismatch");
+    }
+
+    ControlStackElem elem;
+    elem.type = type;
+    elem.ptr = mem_ptr(here());
+    CS_PUSH(elem);
+}
+
+static void resolve_back_jump(int xt_jump) {
+    if (CS_DEPTH() < 1) {
+        die("Control structure mismatch");
+    }
+
+    ControlStackElem elem = CS_PEEK(0);
+    if (elem.type != POS_BEGIN_BACK &&
+            elem.type != POS_DO_BACK) {
+        die("Control structure mismatch");
+    }
+    CS_POP();
+
+    comma(xt_jump);
+    // offset is relative to ip after the operand has been fetched
+    int dist = (int)(elem.ptr - ((int*)mem_ptr(here()) + 1));
+    comma(dist);
+}
+
+static bool search_resolve_fwd_jump(ControlStackEntryType type1,
+                                    ControlStackEntryType type2,
+                                    ControlStackEntryType type3
+                                   ) {
+    ControlStackElem* save_elems = NULL;
+    int save_size = 0;
+    int save_capacity = 0;
+    bool resolved = false;
+
+    while (CS_DEPTH() > 0) {
+        ControlStackElem elem = CS_PEEK(0);
+        if (elem.type == type1 ||
+                elem.type == type2 ||
+                elem.type == type3) {
+            resolve_fwd_jump();
+            resolved = true;
+            break;
+        }
+        else {
+            VECTOR_GROW(save_elems, save_size + 1, save_capacity, ControlStackElem);
+            save_elems[save_size++] = CS_POP();
+        }
+    }
+    while (save_size > 0) {
+        CS_PUSH(save_elems[--save_size]);
+    }
+
+    xfree(save_elems);
+    return resolved;
+}
+
+static bool resolve_all_fwd_jumps(ControlStackEntryType stop,
+                                  ControlStackEntryType type1,
+                                  ControlStackEntryType type2,
+                                  ControlStackEntryType type3
+                                 ) {
+    bool resolved = false;
+    while (CS_DEPTH() > 0) {
+        ControlStackElem elem = CS_PEEK(0);
+        if (elem.type == stop) {
+            CS_POP();      // found the end
+            break;
+        }
+        else if (elem.type == type1 ||
+                 elem.type == type2 ||
+                 elem.type == type3) {
+            resolve_fwd_jump();
+            resolved = true;
+        }
+        else {
+            resolved = false;   // other jumps unresolved
+            break;
+        }
+    }
+
+    return resolved;
+}
+
+static bool search_resolve_back_jump(int jump_xt,
+                                     ControlStackEntryType type1,
+                                     ControlStackEntryType type2,
+                                     ControlStackEntryType type3
+                                    ) {
+    ControlStackElem* save_elems = NULL;
+    int save_size = 0;
+    int save_capacity = 0;
+    bool resolved = false;
+    while (CS_DEPTH() > 0) {
+        ControlStackElem elem = CS_PEEK(0);
+        if (elem.type == type1 ||
+                elem.type == type2 ||
+                elem.type == type3) {
+            resolve_back_jump(jump_xt);
+            resolved = true;
+            break;
+        }
+        else {
+            VECTOR_GROW(save_elems, save_size + 1, save_capacity, ControlStackElem);
+            save_elems[save_size++] = CS_POP();
+        }
+    }
+    while (save_size > 0) {
+        CS_PUSH(save_elems[--save_size]);
+    }
+
+    xfree(save_elems);
+    return resolved;
+}
+
+void fIF(Word* word) {
+    (void)word;
+    comma_fwd_jump(xt0BRANCH, POS_IF_FWD);
+}
+
+void fELSE(Word* word) {
+    (void)word;
+    // make forward jump to THEN
+    comma_fwd_jump(xtBRANCH, POS_ELSE_FWD);
+
+    // patch forward jump at IF, ELSE or WHILE
+    ControlStackElem save_fwd_jump = CS_POP();
+    if (!search_resolve_fwd_jump(POS_IF_FWD, POS_ELSE_FWD, POS_WHILE_FWD)) {
+        die("Control structure mismatch");
+    }
+    CS_PUSH(save_fwd_jump);
+}
+
+void fTHEN(Word* word) {
+    (void)word;
+    // patch IF or ELSE or WHILE
+    if (!search_resolve_fwd_jump(POS_IF_FWD, POS_ELSE_FWD, POS_WHILE_FWD)) {
+        die("Control structure mismatch");
+    }
+}
+
+void fDO(Word* word) {
+    (void)word;
+    ControlStackElem elem;
+    elem.type = POS_DO_START;
+    elem.ptr = NULL;
+    CS_PUSH(elem);
+    comma_fwd_jump(xtXDO, POS_DO_FWD);
+    mark_target_back_jump(POS_DO_BACK);
+}
+
+void fXDO(Word* word) {
+    (void)word;
+    int start = POP();
+    int limit = POP();
+    R_PUSH(limit);
+    R_PUSH(start);
+    vm.ip++;
+}
+
+void fQUERY_DO(Word* word) {
+    (void)word;
+    ControlStackElem elem;
+    elem.type = POS_DO_START;
+    elem.ptr = NULL;
+    CS_PUSH(elem);
+    comma_fwd_jump(xtXQUERY_DO, POS_DO_FWD);
+    mark_target_back_jump(POS_DO_BACK);
+}
+
+void fXQUERY_DO(Word* word) {
+    (void)word;
+    int start = POP();
+    int limit = POP();
+    if (start != limit) {
+        R_PUSH(limit);
+        R_PUSH(start);
+        vm.ip++;
+    }
+    else {
+        int offset = *vm.ip++;
+        vm.ip += offset; // skip loop body
+    }
+}
+
+static void f_loop_plus_loop(int xt_jump) {
+    if (!search_resolve_back_jump(xt_jump, POS_DO_BACK, POS_NONE, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+
+    if (!resolve_all_fwd_jumps(POS_DO_START, POS_DO_FWD, POS_LEAVE_FWD, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+}
+
+// ANS Forth expects +LOOP to check if the index crossed the boundary
+static void f_xloop_step(int step) {
+    int old_i = R_POP();
+    int limit = R_POP();
+    int new_i = old_i + step;
+    int old_diff = old_i - limit;
+
+    // crossing code lifted from pforth/Gforth
+    // (x^y)<0 is equivalent to (x<0) != (y<0)
+    bool crossed =
+        (((old_diff ^ (old_diff + step))    // is the limit crossed?
+          & (old_diff ^ step))            // is it a wrap-around?
+         < 0);
+
+    if (!crossed) {     // loop
+        int offset = *vm.ip++;
+        vm.ip += offset;
+        R_PUSH(limit);
+        R_PUSH(new_i);
+    }
+    else {              // skip
+        vm.ip++;
+    }
+}
+
+void fLOOP(Word* word) {
+    (void)word;
+    f_loop_plus_loop(xtXLOOP);
+}
+
+void fXLOOP(Word* word) {
+    (void)word;
+    f_xloop_step(1);
+}
+
+void fPLUS_LOOP(Word* word) {
+    (void)word;
+    f_loop_plus_loop(xtXPLUS_LOOP);
+}
+
+void fXPLUS_LOOP(Word* word) {
+    (void)word;
+    int step = POP();
+    f_xloop_step(step);
+}
+
+void fLEAVE(Word* word) {
+    (void)word;
+    comma_fwd_jump(xtXLEAVE, POS_LEAVE_FWD);
+}
+
+void fXLEAVE(Word* word) {
+    (void)word;
+    R_POP();                // drop I
+    R_POP();                // drop limit
+    int offset = *vm.ip++;
+    vm.ip += offset;        // jump to end
+}
+
+void fUNLOOP(Word* word) {
+    (void)word;
+    comma(xtXUNLOOP);
+}
+
+void fXUNLOOP(Word* word) {
+    (void)word;
+    R_POP();                // drop I
+    R_POP();                // drop limit
+}
+
+void fBEGIN(Word* word) {
+    (void)word;
+    mark_target_back_jump(POS_BEGIN_BACK);
+}
+
+void fAGAIN(Word* word) {
+    (void)word;
+    // resolve jump to BEGIN
+    if (!search_resolve_back_jump(xtBRANCH, POS_BEGIN_BACK, POS_NONE, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+}
+
+void fUNTIL(Word* word) {
+    (void)word;
+    // resolve jump to BEGIN
+    if (!search_resolve_back_jump(xt0BRANCH, POS_BEGIN_BACK, POS_NONE, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+}
+
+void fWHILE(Word* word) {
+    (void)word;
+    comma_fwd_jump(xt0BRANCH, POS_WHILE_FWD);
+}
+
+void fREPEAT(Word* word) {
+    (void)word;
+    // go back in the stack looking for BEGIN (there can be more than one WHILE)
+    if (!search_resolve_back_jump(xtBRANCH, POS_BEGIN_BACK, POS_NONE, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+
+    // fix WHILE
+    if (!search_resolve_fwd_jump(POS_WHILE_FWD, POS_IF_FWD, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+}
+
+void fRECURSE(Word* word) {
+    (void)word;
+    Word* last_word = latest();
+    if (last_word == NULL || last_word->code != fDOCOL) {
+        die("RECURSE must be used inside a colon definition");
+    }
+    comma(word_xt(last_word));
+}
+
+void fCASE(Word* word) {
+    (void)word;
+    ControlStackElem elem;
+    elem.type = POS_CASE_START;
+    elem.ptr = NULL;
+    CS_PUSH(elem);
+}
+
+void fOF(Word* word) {
+    (void)word;
+    comma_fwd_jump(xtXOF, POS_OF_FWD);
+}
+
+void fXOF(Word* word) {
+    (void)word;
+    int b = POP();
+    int a = POP();
+    if (a != b) {
+        PUSH(a);                    // keep selector in stack
+        int offset = *vm.ip++;
+        vm.ip += offset;
+    }
+    else {
+        vm.ip++;    // drop selector and execute code
+    }
+}
+
+void fENDOF(Word* word) {
+    (void)word;
+    comma_fwd_jump(xtBRANCH, POS_ENDOF_FWD);    // jump to ENDCASE
+
+    if (!search_resolve_fwd_jump(POS_OF_FWD, POS_NONE, POS_NONE)) {
+        die("Control structure mismatch");
+    }
+}
+
+void fENDCASE(Word* word) {
+    (void)word;
+    comma(xtDROP);                  // discard selector
+
+    // ignore the status as a CASE without OF has no fwd jumps
+    resolve_all_fwd_jumps(POS_CASE_START, POS_ENDOF_FWD, POS_NONE, POS_NONE);
+}
 
 //-----------------------------------------------------------------------------
+
+void fAHEAD(Word* word) {
+    (void)word;
+    comma_fwd_jump(xtBRANCH, POS_IF_FWD);
+}
 
 void fQUIT(Word* word) {
     (void)word;
@@ -2836,8 +3304,37 @@ void fXABORT(Word* word) {
     exit(EXIT_FAILURE);
 }
 
+void fABORT_QUOTE(Word* word) {
+    (void)word;
+    int len;
+    const char* message = parse_word('"', &len);
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXABORT_QUOTE);
+        comma(len);
+        str_comma(message, len);
+    }
+    else {
+        int error_code = POP();
+        if (error_code != 0) {
+            die("%.*s", len, message);
+        }
+    }
+}
+
+void fXABORT_QUOTE(Word* word) {
+    (void)word;
+    int len = *vm.ip++;
+    const char* message = (char*)vm.ip;
+    // allocation was aligned to CELL_SZ
+    vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
+    int error_code = POP();
+    if (error_code != 0) {
+        die("%.*s", len, message);
+    }
+}
+
 //-----------------------------------------------------------------------------
-// execution
+// main Forth interpreter loop
 //-----------------------------------------------------------------------------
 void f_run(void) {
     vm.running = true;
@@ -2854,6 +3351,7 @@ void f_run(void) {
             xt = *vm.ip++;
         }
 
+        xassert(xt != 0);
         Word* word = (Word*)mem_ptr(xt);
         if (vm.user->trace) {
             int_stack_print(&vm.data_stack, "");
@@ -2864,123 +3362,8 @@ void f_run(void) {
     }
 }
 
-void f_docol(Word* word) {
-    XT_PUSH(vm.ip);
-    vm.ip = (int*)mem_ptr(word->param);
-}
-
-void f_exit(void) {
-    if (XT_DEPTH() <= 0) {
-        vm.running = false;
-    }
-    else {
-        vm.ip = XT_POP();
-    }
-}
-
 void f_execute(int xt) {
     vm.pending_xt = xt;
-}
-
-void f_branch(void) {
-    int offset = *vm.ip++;
-    vm.ip += offset;
-}
-
-void f_0branch(void) {
-    int offset = *vm.ip++;
-    if (POP()) {
-        vm.ip += offset;
-    }
-}
-
-//-----------------------------------------------------------------------------
-// compiler
-//-----------------------------------------------------------------------------
-void f_colon(void) {
-    if (CS_DEPTH() > 0) {
-        die("Compiler nesting");
-    }
-
-    // TODO: clear locals
-
-    // enter colon to stack
-    ControlStackElem elem;
-    elem.type = POS_COLON_START;
-    elem.ptr = NULL; // ptr not used
-    CS_PUSH(elem);
-
-    // create a new word in the dictionary and change compile state
-    Word* word = parse_create(0, fDOCOL);
-    word->smudge = true;
-
-    vm.user->state = STATE_COMPILE;
-}
-
-Word* f_colon_noname(void) {
-    if (CS_DEPTH() > 0) {
-        die("Compiler nesting");
-    }
-
-    // TODO: clear locals
-
-    // enter colon to stack
-    ControlStackElem elem;
-    elem.type = POS_COLON_START;
-    elem.ptr = NULL; // ptr not used
-    CS_PUSH(elem);
-
-    // create a hidden word in the dictionary and change compile state
-    Word* word = add_word("", 0, F_HIDDEN, fDOCOL);
-    word->smudge = true;
-
-    vm.user->state = STATE_COMPILE;
-    return word;
-}
-
-void f_semicolon(void) {
-    if (CS_DEPTH() != 1 || CS_PEEK(0).type != POS_COLON_START) {
-        die("Compiler nesting");
-    }
-
-    CS_POP();
-    comma(xtEXIT);
-
-    // TODO: clear locals
-    Word* last_word = latest();
-    last_word->smudge = false;
-    vm.user->state = STATE_INTERPRET;
-}
-
-void f_immediate(void) {
-    Word* last_word = latest();
-    last_word->immediate = true;
-}
-
-//-----------------------------------------------------------------------------
-// main Forth loop
-//-----------------------------------------------------------------------------
-void interpret_push(InterpretFrame frame) {
-    if (vm.old_interpret_depth >= INPUT_STACK) {
-        die("Interpret stack overflow");
-    }
-
-    vm.old_interpret_stack[vm.old_interpret_depth++] = frame;
-}
-
-InterpretFrame interpret_pop(void) {
-    if (vm.old_interpret_depth <= 0) {
-        die("Interpret stack underflow");
-    }
-    return vm.old_interpret_stack[--vm.old_interpret_depth];
-}
-
-int interpret_depth(void) {
-    return vm.old_interpret_depth;
-}
-
-void clear_interpret_stack(void) {
-    vm.old_interpret_depth = 0;
 }
 
 //-----------------------------------------------------------------------------
