@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "block.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -93,8 +94,8 @@ typedef enum {
 } ControlStackEntryType;
 
 typedef struct ControlStackElem {
-    ControlStackEntryType type;             // control structure type
-    int* ptr;                               // pointer to jump to
+    ControlStackEntryType type;     // control structure type
+    int* ptr;                       // pointer to jump to
 } ControlStackElem;
 
 typedef struct ControlStack {
@@ -104,8 +105,10 @@ typedef struct ControlStack {
 } ControlStack;
 
 typedef struct InterpretStackElem {
-    int input_depth;                        // input depth at the time of interpret
-    int* ip;                                // instruction pointer to return to
+    int input_depth;                // input depth at the time of interpret
+    int* ip;                        // ip to jump to after the current interpret frame
+    int next_blk;                   // next block to load after the current interpret frame
+    int last_blk;                   // last block to load after the current interpret frame
 } InterpretStackElem;
 
 typedef struct InterpretStack {
@@ -116,53 +119,51 @@ typedef struct InterpretStack {
 
 // input buffers
 typedef struct InputBuffer {
-    char buffer[BUFFER_SZ];                 // buffer for input line
-    const char* source;                     // SOURCE buffer address
-    int size;                               // number of characters in buffer
-    int pos;                                // current position in buffer
-    FILE* fp;                               // input stream, NULL for a string
-    bool needs_close;                       // need to close file handle
-    dint file_offset;                       // file offset of last string read
+    char buffer[BUFFER_SZ];         // buffer for input line
+    const char* source;             // SOURCE buffer address
+    int size;                       // number of characters in buffer
+    int pos;                        // current position in buffer
+    int blk;                        // BLK if reading from a block, 0 otherwise
+    FILE* fp;                       // input stream, NULL for a string
+    bool needs_close;               // need to close file handle
+    dint file_offset;               // file offset of last string read
 } InputBuffer;
 
 // user variables
 typedef struct User {
-    char pad[PAD_SZ];                       // buffer for temporary strings
-    char number_buffer[NUMBER_SZ];          // buffer for number conversion
-    int number_buffer_pos;                  // position in number_buffer
-    char word_buffer[BUFFER_SZ];            // buffer for WORD
-    int word_buffer_pos;                    // position in word_buffer
+    char pad[PAD_SZ];               // buffer for temporary strings
+    char number_buffer[NUMBER_SZ];  // buffer for number conversion
+    int number_buffer_pos;          // position in number_buffer
+    char word_buffer[BUFFER_SZ];    // buffer for WORD
+    int word_buffer_pos;            // position in word_buffer
     InputBuffer input_buffer[INPUT_STACK];  // stack of input buffers
-    int input_depth;                        // depth of input buffers
-    int base;                               // BASE
-    int state;                              // STATE
-    int dpl;                                // DPL
-    int span;                               // SPAN
-    bool trace;                             // TRACE
+    int input_depth;                // depth of input buffers
+    Blocks blocks;                  // block buffers
+    int base;                       // BASE
+    int state;                      // STATE
+    int dpl;                        // DPL
+    int span;                       // SPAN
+    int trace;                      // TRACE
+    int scr;                        // SCR
 } User;
 
 // dictionary word
 typedef struct Word Word;
 
-typedef void (*CODE)(Word* word);           // function to execute a word
+typedef void (*CODE)(Word* word);   // function to execute a word
 
 // word is allocated in mem, mem_addr(Word*) is the XT
 struct Word {
-    const char* name;                       // allocated in mem
-    Word* next, * prev;                     // linked list of words
-    bool immediate;
-    bool hidden;
-    bool smudge;
-    bool assignable;                        // distinguish VALUE and CONSTANT
-    int does;                               // xt of the DOES> code
-    CODE code;                              // primitive to execute the word
-    int param;                              // address of the parameter field in mem
+    const char* name;               // allocated in mem
+    Word* next, * prev;             // linked list of words
+    bool immediate;                 // word is immediate
+    bool hidden;                    // word is hidden
+    bool smudge;                    // word is smudged (incomplete)
+    bool assignable;                // distinguish VALUE and CONSTANT
+    int does;                       // xt of the DOES> code
+    CODE code;                      // primitive to execute the word
+    int param;                      // address of the parameter field in mem
 };
-
-typedef struct {
-    int* ip;
-    int input_depth;
-} InterpretFrame;
 
 typedef struct VM {
     // stacks
@@ -190,9 +191,6 @@ typedef struct VM {
     int continuation[2];            // save continuations
     const char* next_word;          // next word to execute
     int next_word_len;              // length of next word
-
-    InterpretFrame old_interpret_stack[INPUT_STACK];
-    int old_interpret_depth;
 
     bool running;                   // set to FALSE to stop f_run() loop
 } VM;
@@ -350,9 +348,12 @@ void clear_input(void);
 void input_push_fh(FILE* fp);
 void input_push_file(const char* filename);
 void input_push_str(const char* str, int len);
+void input_push_blk(int blk);
 void input_pop(void);
 bool refill_buffer(void);
-int get_input_depth(void);
+void f_evaluate(const char* str, int len);
+void f_load(int blk);
+void f_thru(int blk1, int blk2);
 
 // return empty string at the end of the current line
 const char* parse_word(char delimiter, int* len);
@@ -375,7 +376,6 @@ void f_to_float(void);
 // main Forth interpreter loop
 //-----------------------------------------------------------------------------
 void f_run(void);
-void f_execute(int xt);
 
 //-----------------------------------------------------------------------------
 // declare xtWORDS and their functions

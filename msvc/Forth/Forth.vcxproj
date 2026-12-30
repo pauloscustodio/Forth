@@ -22,17 +22,20 @@
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\block.c" />
     <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\double.c" />
     <ClCompile Include="..\..\forth.c" />
     <ClCompile Include="..\..\utils.c" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\block.h" />
     <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\double.h" />
     <ClInclude Include="..\..\forth.h" />
     <ClInclude Include="..\..\utils.h" />
     <ClInclude Include="..\..\utlist.h" />
+    <ClInclude Include="..\..\utstring.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <VCProjectVersion>15.0</VCProjectVersion>

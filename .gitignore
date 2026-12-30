@@ -15,12 +15,14 @@
 **/_prove
 **/lib*.a
 **/old/*
+.tidy-stamp
 msvc/Debug/
 msvc/Forth/Debug/
 msvc/Forth/Release/
 msvc/Forth/x64/
 msvc/Release/
-msvc/x64/
-.tidy-stamp
 msvc/blk2txt/x64/Debug/
+msvc/blk2txt/x64/Release/
 msvc/txt2blk/x64/Debug/
+msvc/txt2blk/x64/Release/
+msvc/x64/

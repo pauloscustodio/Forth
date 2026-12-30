@@ -482,15 +482,14 @@ char* add_word_buffer(const char* word, int len) {
     if (len < 0 || len > 255) {
         die("Invalid word length: %d", len);
     }
-    if (vm.user->word_buffer_pos + len + 2 > BUFFER_SZ) {
+    if (vm.user->word_buffer_pos + len + 1 > BUFFER_SZ) {
         vm.user->word_buffer_pos = 0;   // overwrite from start of buffer
     }
 
     char* ptr = vm.user->word_buffer + vm.user->word_buffer_pos;
     ptr[0] = (char)len; // store length in first byte
     memcpy(ptr + 1, word, len);
-    ptr[len + 1] = '\0'; // null terminator
-    vm.user->word_buffer_pos += len + 2;
+    vm.user->word_buffer_pos += len + 1;
     return ptr;
 }
 
@@ -629,9 +628,10 @@ static void alloc_buffer(void) {
     ib->needs_close = false;
     ib->file_offset = 0;
     ib->source = ib->buffer;
-    ib->buffer[0] = '\0';
+    memset(ib->buffer, 0, BUFFER_SZ);
     ib->size = 0;
     ib->pos = 0;
+    ib->blk = 0;
 }
 
 static InputBuffer* get_current_buffer(void) {
@@ -656,6 +656,7 @@ void input_push_fh(FILE* fp) {
     InputBuffer* ib = get_current_buffer();
     ib->fp = fp;
     ib->needs_close = false;
+    ib->blk = 0;
 }
 
 void input_push_file(const char* filename) {
@@ -673,6 +674,7 @@ void input_push_file(const char* filename) {
     InputBuffer* ib = get_current_buffer();
     ib->fp = fp;
     ib->needs_close = true;
+    ib->blk = 0;
 }
 
 void input_push_str(const char* str, int len) {
@@ -680,17 +682,32 @@ void input_push_str(const char* str, int len) {
         die("Input stack overflow");
     }
 
-    if (len + 1 > BUFFER_SZ) {
+    if (len > BUFFER_SZ) {
         die("Input buffer overflow");
     }
 
     alloc_buffer();
     InputBuffer* ib = get_current_buffer();
     ib->source = str;
-    strncpy(ib->buffer, str, len);
-    ib->buffer[len] = '\0';
+    memcpy(ib->buffer, str, len);
     ib->pos = 0;
     ib->size = len;
+    ib->blk = 0;
+}
+
+void input_push_blk(int blk) {
+    if (vm.user->input_depth >= INPUT_STACK) {
+        die("Input stack overflow");
+    }
+    Block* block = blocks_get(&vm.user->blocks, blk, true);
+
+    alloc_buffer();
+    InputBuffer* ib = get_current_buffer();
+    ib->source = block->data;
+    memcpy(ib->buffer, block->data, BLOCK_SZ);
+    ib->pos = 0;
+    ib->size = BLOCK_SZ;
+    ib->blk = blk;
 }
 
 void input_pop(void) {
@@ -708,6 +725,23 @@ void input_pop(void) {
 // read the next line from the current input stream into the current input buffer
 bool refill_buffer(void) {
     InputBuffer* ib = get_current_buffer();
+
+    // check if reading from a block
+    if (ib->blk > 0) {
+        if (ib->blk + 1 >= blocks_num_blocks(&vm.user->blocks)) {
+            return false;   // next block does not exist
+        }
+
+        ++ib->blk;
+        Block* block = blocks_get(&vm.user->blocks, ib->blk, true);
+        ib->source = block->data;
+        memcpy(ib->buffer, block->data, BLOCK_SZ);
+        ib->pos = 0;
+        ib->size = BLOCK_SZ;
+        return true;
+    }
+
+    // check if reading from a string
     if (ib->fp == NULL) {
         return false; // no more input or reading string
     }
@@ -722,15 +756,52 @@ bool refill_buffer(void) {
         ib->size = 0;
         return false; // no more input
     }
-
-    if (strlen(ib->buffer) == BUFFER_SZ - 1) {
+    int len = (int)strlen(ib->buffer);
+    if (len == BUFFER_SZ - 1) {
         die("Input line too long");
     }
 
     ib->pos = 0;
-    ib->size = (int)strlen(ib->buffer);
+    ib->size = len;
     ib->source = ib->buffer;
     return true;
+}
+
+void f_evaluate(const char* str, int len) {
+    // PUSH an interpreter frame
+    InterpretStackElem elem = { 0 };
+    elem.ip = vm.ip;
+    elem.input_depth = vm.user->input_depth + 1;
+    IS_PUSH(elem);
+    input_push_str(str, len);
+
+    vm.pending_xt = xtQUIT_NEXT;
+}
+
+void f_load(int blk) {
+    // PUSH an interpreter frame
+    InterpretStackElem elem = { 0 };
+    elem.ip = vm.ip;
+    elem.input_depth = vm.user->input_depth + 1;
+    elem.next_blk = blk + 1;
+    elem.last_blk = blk;
+    IS_PUSH(elem);
+    input_push_blk(blk);
+
+    vm.pending_xt = xtQUIT_NEXT;
+}
+
+void f_thru(int blk1, int blk2) {
+    // PUSH an interpreter frame
+    InterpretStackElem elem = { 0 };
+    elem.ip = vm.ip;
+    elem.input_depth = vm.user->input_depth + 1;
+    elem.next_blk = blk1 + 1;
+    elem.last_blk = blk2;
+    IS_PUSH(elem);
+    input_push_blk(blk1);
+
+    vm.pending_xt = xtQUIT_NEXT;
 }
 
 static bool skip_leading_spaces(InputBuffer* ib, char delimiter) {
@@ -798,7 +869,7 @@ const char* parse_word_to_depth(char delimiter, int min_depth, int* len) {
 
         // check for end of buffer
         if (ib->pos >= ib->size) {
-            if (refill_buffer()) { // got next line
+            if (ib->blk == 0 && refill_buffer()) { // got next line
                 continue;
             }
 
@@ -2007,8 +2078,9 @@ void fSAVE_INPUT(Word* word) {
     DPUSH(ib->file_offset);
     PUSH(ib->pos);
     PUSH(ib->size);
+    PUSH(ib->blk);
     PUSH(vm.user->input_depth);
-    PUSH(5);
+    PUSH(6);
 }
 
 void fRESTORE_INPUT(Word* word) {
@@ -2017,7 +2089,7 @@ void fRESTORE_INPUT(Word* word) {
     if (count < 0 || count > DEPTH()) {
         die("Invalid RESTORE-INPUT state");
     }
-    if (count != 5) {
+    if (count != 6) {
         while (count-- > 0) {
             (void)POP();
         }
@@ -2026,6 +2098,7 @@ void fRESTORE_INPUT(Word* word) {
     }
 
     int input_depth = POP();
+    int BLK = POP();
     int size = POP();
     int pos = POP();
     dint file_offset = DPOP();
@@ -2046,6 +2119,7 @@ void fRESTORE_INPUT(Word* word) {
 
     ib->pos = pos;
     ib->size = size;
+    ib->blk = BLK;
     PUSH(F_FALSE);  // false indicates success
 }
 
@@ -2258,21 +2332,13 @@ void fEVALUATE(Word* word) {
     (void)word;
     int len = POP();
     char* str = mem_ptr(POP());
-
-    // PUSH an interpreter frame
-    InterpretStackElem elem;
-    elem.ip = vm.ip;
-    elem.input_depth = vm.user->input_depth + 1;
-    IS_PUSH(elem);
-    input_push_str(str, len);
-
-    vm.pending_xt = xtQUIT_NEXT;
+    f_evaluate(str, len);
 }
 
 void fEXECUTE(Word* word) {
     (void)word;
     int xt = POP();
-    f_execute(xt);
+    vm.pending_xt = xt;
 }
 
 void fEXIT(Word* word) {
@@ -2651,7 +2717,7 @@ void fDEFER(Word* word) {
 void fXDEFER(Word* word) {
     (void)word;
     int xt = fetch(word->param);
-    f_execute(xt);
+    vm.pending_xt = xt;
 }
 
 void fDEFER_FETCH(Word* word) {
@@ -2711,7 +2777,7 @@ void fOPEN_PAREN(Word* word) {
     while (true) {
         InputBuffer* ib = get_current_buffer();
         if (ib->pos >= ib->size) {
-            if (!refill_buffer()) {
+            if (ib->blk > 0 || !refill_buffer()) {
                 break;
             }
             continue;
@@ -2732,8 +2798,13 @@ void fBACKSLASH(Word* word) {
     (void)word;
     // TODO: skip lines in blocks
     InputBuffer* ib = get_current_buffer();
-    while (ib->pos < ib->size && ib->buffer[ib->pos] != '\n') {
-        ib->pos++;
+    if (ib->blk > 0) {
+        ib->pos = ALIGN(ib->pos, BLOCK_COLS);
+    }
+    else {
+        while (ib->pos < ib->size && ib->buffer[ib->pos] != '\n') {
+            ib->pos++;
+        }
     }
 }
 
@@ -3184,8 +3255,16 @@ void fQUIT_NEXT(Word* word) {
     const char* next_word = parse_word_to_depth(BL, min_depth, &len);
     if (next_word == NULL) {
         if (IS_DEPTH() > 0) {
-            input_pop();
             InterpretStackElem frame = IS_POP();
+            int next_blk = get_current_buffer()->blk + 1;
+            input_pop();
+            if (frame.last_blk > 0 && next_blk <= frame.last_blk) {
+                frame.next_blk = next_blk + 1;
+                IS_PUSH(frame);
+                input_push_blk(next_blk);
+                vm.pending_xt = xtQUIT_NEXT;
+                return;
+            }
             vm.ip = frame.ip;
             return;
         }
@@ -3208,6 +3287,92 @@ void fBYE(Word* word) {
     (void)word;
     vm.running = false;
 }
+
+void fBLK(Word* word) {
+    (void)word;
+    InputBuffer* ib = get_current_buffer();
+    PUSH(mem_addr(&ib->blk));
+}
+
+void fSCR(Word* word) {
+    (void)word;
+    PUSH(mem_addr(&vm.user->scr));
+}
+
+void fBLOCK(Word* word) {
+    (void)word;
+    int blk = POP();
+    if (blk < 1 || blk >= blocks_num_blocks(&vm.user->blocks)) {
+        die("Invalid block number: %d", blk);
+    }
+    Block* block = blocks_get(&vm.user->blocks, blk, true);
+    PUSH(mem_addr(block->data));
+}
+
+void fBUFFER(Word* word) {
+    (void)word;
+    int blk = POP();
+    if (blk < 1) {  // allow extension of the block file
+        die("Invalid block number: %d", blk);
+    }
+    Block* block = blocks_get(&vm.user->blocks, blk, false);
+    PUSH(mem_addr(block->data));
+}
+
+void fSAVE_BUFFERS(Word* word) {
+    (void)word;
+    blocks_save(&vm.user->blocks);
+}
+
+void fEMPTY_BUFFERS(Word* word) {
+    (void)word;
+    blocks_empty(&vm.user->blocks);
+}
+
+void fFLUSH(Word* word) {
+    (void)word;
+    blocks_flush(&vm.user->blocks);
+}
+
+void fLOAD(Word* word) {
+    (void)word;
+    int blk = POP();
+    if (blk < 1 || blk >= blocks_num_blocks(&vm.user->blocks)) {
+        die("Invalid block number: %d", blk);
+    }
+    f_load(blk);
+}
+
+void fUPDATE(Word* word) {
+    (void)word;
+    blocks_update(&vm.user->blocks);
+}
+
+void fLIST(Word* word) {
+    (void)word;
+    int blk = POP();
+    if (blk < 1 || blk >= blocks_num_blocks(&vm.user->blocks)) {
+        die("Invalid block number: %d", blk);
+    }
+    blocks_list(&vm.user->blocks, blk);
+}
+
+void fTHRU(Word* word) {
+    (void)word;
+    int blk2 = POP();
+    int blk1 = POP();
+    if (blk1 < 1 || blk1 >= blocks_num_blocks(&vm.user->blocks)) {
+        die("Invalid block number: %d", blk1);
+    }
+    if (blk2 < 1 || blk2 >= blocks_num_blocks(&vm.user->blocks)) {
+        die("Invalid block number: %d", blk2);
+    }
+    if (blk2 < blk1) {
+        die("Invalid block range: %d THRU %d", blk1, blk2);
+    }
+    f_thru(blk1, blk2);
+}
+
 
 //-----------------------------------------------------------------------------
 
@@ -3362,10 +3527,6 @@ void f_run(void) {
     }
 }
 
-void f_execute(int xt) {
-    vm.pending_xt = xt;
-}
-
 //-----------------------------------------------------------------------------
 // main
 //-----------------------------------------------------------------------------
@@ -3378,6 +3539,9 @@ int main(int argc, char* argv[]) {
     // define user variables
     vm.user = (User*)alloc_bot(sizeof(User), DCELL_SZ);
     vm.user->base = 10;
+
+    // init structures
+    blocks_open(&vm.user->blocks);
 
     // create dictionary
 #define X(name, ident, flags) \
@@ -3411,5 +3575,7 @@ int main(int argc, char* argv[]) {
     // execute QUIT
     vm.pending_xt = xtQUIT_NEXT;
     f_run();
-}
 
+    // terminate
+    blocks_close(&vm.user->blocks);
+}

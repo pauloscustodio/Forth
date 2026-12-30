@@ -17,7 +17,7 @@
         } \
     } while (0)
 
-void die(const char* fmt, ...);
+_Noreturn void die(const char* fmt, ...);
 
 // memory allocation that dies on failure
 void* xmalloc_check_(void* p, const char* file, int line_num);

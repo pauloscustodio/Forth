@@ -26,14 +26,10 @@ In non-interactive mode, QUIT terminates script execution rather than switching 
 # Implemented WORDS
 ```
 BLOCK:
-    EVALUATE
-  Missing:
-    BLK BLOCK BUFFER FLUSH LOAD SAVE-BUFFERS UPDATE
+    BLK BLOCK BUFFER EVALUATE FLUSH LOAD SAVE-BUFFERS UPDATE
 
 BLOCK EXT:
-    REFILL \
-  Missing:
-    EMPTY-BUFFERS LIST SCR THRU
+    EMPTY-BUFFERS LIST REFILL SCR THRU \
 
 CORE:
     ! # #> #S ' ( * */ */MOD + +! +LOOP , - . / /MOD 0< 0= 1+ 1- 2! 2* 2/

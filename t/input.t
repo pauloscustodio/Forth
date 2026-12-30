@@ -59,7 +59,7 @@ capture_ok( 'echo .S | forth -e "1 2 QUERY INTERPRET"', "( 1 2 )" );
 note "Test SAVE-INPUT";
 note "Test RESTORE-INPUT";
 forth_ok( ': x SAVE-INPUT S" .S" EVALUATE RESTORE-INPUT ; x .S',
-    '( 0 0 49 51 1 5 )( 0 )' );
+    '( 0 0 49 51 0 1 6 )( 0 )' );
 forth_ok( ': x SAVE-INPUT S" 123" EVALUATE DROP RESTORE-INPUT ; x .S',
     '( 0 )' );
 forth_ok( '0 RESTORE-INPUT .S',                               '( -1 )' );
