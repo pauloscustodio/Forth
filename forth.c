@@ -3277,6 +3277,9 @@ void fQUIT_NEXT(Word* word) {
             vm.pending_xt = xtQUIT_NEXT;
         }
         else {
+            if (vm.user->trace) {
+                printf("\"%.*s\" ", len, next_word);
+            }
             vm.pending_xt = xtINTERPRET_NEXT;
         }
     }
@@ -3649,12 +3652,19 @@ void f_run(void) {
 
         xassert(xt != 0);
         Word* word = (Word*)mem_ptr(xt);
-        if (vm.user->trace) {
-            int_stack_print(&vm.data_stack, "");
-            printf(" %s\n", word->name);
+        bool trace = vm.user->trace &&
+                     word->code != fQUIT_NEXT &&
+                     word->code != fINTERPRET_NEXT;
+        if (trace) {
+            printf("\n>> %s ", word->name);
         }
 
         word->code(word);
+
+        if (trace) {
+            int_stack_print(&vm.data_stack, "");
+            putchar(BL);
+        }
     }
 }
 

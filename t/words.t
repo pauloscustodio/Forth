@@ -16,6 +16,8 @@ for (@words) {
     $words{$_} = 1;
 }
 
+die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
+
 #------------------------------------------------------------------------------
 # check WORDS output
 #------------------------------------------------------------------------------
@@ -41,6 +43,8 @@ CELL+ CHARS CHAR+ MIN MAX ABS UM* S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM
 UM/MOD FM/MOD */MOD */ /MOD MOD / - * + HEX DECIMAL BASE TRUE FALSE PAD BL 
 END
 
+die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
+
 #------------------------------------------------------------------------------
 # check non-standard words
 #------------------------------------------------------------------------------
@@ -59,6 +63,8 @@ while (<>) {
 
 note "Non-standard words: ", join( ' ', sort keys %not_standard_words );
 
+die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
+
 #------------------------------------------------------------------------------
 # check not-documented words of the non-standard ones
 #------------------------------------------------------------------------------
@@ -72,6 +78,8 @@ while (<>) {
 }
 my @not_documented_words = sort keys %not_documented_words;
 ok @not_documented_words == 0, "Not documented words: @not_documented_words";
+
+die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
 
 #------------------------------------------------------------------------------
 # check not-tested words
@@ -92,18 +100,20 @@ for ( sort keys %untested ) {
     diag "$_ not tested";
 }
 
+die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
+
 #------------------------------------------------------------------------------
 # show ANS words that are not implemented
 #------------------------------------------------------------------------------
 
 for (
-    [ 'CORE' => 0 ],
+    [ 'CORE'       => 1 ],
+    [ 'CORE EXT'   => 1 ],
+    [ 'BLOCK'      => 1 ],
+    [ 'BLOCK EXT'  => 1 ],
+    [ 'DOUBLE'     => 1 ],
+    [ 'DOUBLE EXT' => 1 ],
 
-    #    [ 'CORE EXT'         => 0 ],
-    #    [ 'BLOCK'            => 0 ],
-    #    [ 'BLOCK EXT'        => 0 ],
-    #    [ 'DOUBLE'           => 0 ],
-    #    [ 'DOUBLE EXT'       => 0 ],
     #    [ 'EXCEPTION'        => 0 ],
     #    [ 'EXCEPTION EXT'    => 0 ],
     #    [ 'FACILITY'         => 0 ],

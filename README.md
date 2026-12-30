@@ -170,6 +170,16 @@ NOT STANDARD:
 
 Returns the address of a cell containing the number of characters in the current input buffer.
 
+## TIB
+( -- c-addr )
+
+Returns the address of the current input buffer.
+
+## #TIB
+( -- a-addr )
+
+Returns the address of a cell containing the number of characters in the current input buffer.
+
 ## 0<=
 ( n -- flag )
 
@@ -189,6 +199,61 @@ flag is true if and only if n1 is less or equal to n2.
 ( n1 n2 -- flag )
 
 flag is true if and only if n1 is greater or equal to n2.
+
+## D0<=
+( d -- flag )
+
+flag is true if and only if d is less or equal to zero.
+
+## D0<>
+( d -- flag )
+
+flag is true if and only if d is not zero.
+
+## D0>
+( d -- flag )
+
+flag is true if and only if d is greater than zero.
+
+## D0>=
+( d -- flag )
+
+flag is true if and only if d is greater or equal to zero.
+
+## D<=
+( d1 d2 -- flag )
+
+flag is true if and only if d1 is less or equal to d2.
+
+## D<>
+( d1 d2 -- flag )
+
+flag is true if and only if d1 is different from d2.
+
+## D>
+( d1 d2 -- flag )
+
+flag is true if and only if d1 is greater than d2.
+
+## D>=
+( d1 d2 -- flag )
+
+flag is true if and only if d1 is greater or equal to d2.
+
+## DU<=
+( ud1 ud2 -- flag )
+
+flag is true if and only if ud1 is less or equal to ud2.
+
+## DU>
+( ud1 ud2 -- flag )
+
+flag is true if and only if ud1 greater than ud2.
+
+## DU>=
+( ud1 ud2 -- flag )
+
+flag is true if and only if ud1 greater or equal to ud2.
 
 ## U<=
 ( u1 u2 -- flag )
@@ -222,9 +287,88 @@ Eliminate the top item of the return stack.
 
 Copy and display the values currently on the return stack. The format of the display is implementation-dependent.
 
+## .FS
+( -- )
+
+Copy and display the values currently on the floating point stack. The format of the display is implementation-dependent.
+
 ## #!
 ( - )
 
 Same as \\. Ignore the text up to the end of the line, immediate word i.e. 
 works both in interpret and compile mode.
+
+## LATEST
+( -- a-addr )
+
+Return the address of the header of the word being defined, or the last word defined.
+
+## PARSE-WORD
+( "<spaces>name<space>" -- c-addr u )
+
+Skip leading space delimiters. Parse name delimited by a space.
+
+c-addr is the address of the selected string within the input buffer and u is its length in characters. If the parse area is empty or contains only white space, the resulting string has length zero.
+
+## CONVERT
+( ud1 c-addr1 -- ud2 c-addr2 )
+
+Take a double-cell unsigned number ud1 and a counted string at c-addr1, and 
+attempt to convert the next character(s) of the string into a number using the 
+current numeric base. It returns the updated number ud2 and the address of the 
+first character that could not be converted c-addr2. It is used to incrementally 
+parse a string of digits. If the next character is not a valid digit in the 
+current base, conversion stops.
+
+## NUMBER
+( c-addr u -- d )
+
+Converts the string at c-addr and length u into a double-cell number d, using 
+the current numeric base. If the string is not a valid number, it throws an 
+error.
+
+## NUMBER?
+( c-addr u -- d 2 )  	\ double number conversion
+( c-addr u -- n 1 )  	\ single number conversion
+( c-addr u -- n 0 )  	\ conversion failed
+
+Attempts to interpret the string at c-addr u as a number using the current base. 
+If successful, it returns the number and the number of cells of the result; 
+otherwise, it returns zero.
+
+## DPL
+( -- a-addr )
+
+Return the address of a cell containing the number of digits after the last 
+punctuation character in a double number conversion.
+
+## EXPECT
+( c-addr +n -- )
+
+Reads up to +n characters from the input source (typically the keyboard) and 
+stores them at the address c-addr. The input ends when the user presses Enter 
+or when +n characters have been read. The characters are stored starting at 
+c-addr, and the actual number of characters read is stored in the system 
+variable SPAN.
+
+## SPAN
+( -- a-addr )
+
+Return the address of a cell containing the number of characters read by 
+EXPECT.
+
+## QUERY
+( -- )
+
+Read a line of input from the user (typically from the keyboard) and store it 
+in the terminal input buffer (TIB). It also sets the system variable #TIB to 
+the number of characters read.
+
+## TRACE
+( -- a-addr )
+
+Returns the address of the TRACE flag. If the TRACE flag is TRUE, either by being 
+set by the program, or by the forth interpreter being called with the -t option, then
+before each word execution the name of the word is output, and after execution
+the contents of the stack is output.
 
