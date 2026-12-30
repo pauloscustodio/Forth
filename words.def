@@ -310,6 +310,39 @@ X("UPDATE", UPDATE, 0)
 X("LIST", LIST, 0)
 X("THRU", THRU, 0)
 
+// double
+X("D+", DPLUS, 0)
+X("D-", DMINUS, 0)
+
+X("D2*", D2MULT, 0)
+X("D2/", D2DIV, 0)
+
+X("D=", DEQUAL, 0)
+X("D<>", DDIFFERENT, 0)
+X("D<", DLESS, 0)
+X("D<=", DLESS_EQUAL, 0)
+X("D>", DGREATER, 0)
+X("D>=", DGREATER_EQUAL, 0)
+
+X("DU<", DU_LESS, 0)
+X("DU<=", DU_LESS_EQUAL, 0)
+X("DU>", DU_GREATER, 0)
+X("DU>=", DU_GREATER_EQUAL, 0)
+
+X("D0=", DZERO_EQUAL, 0)
+X("D0<>", DZERO_DIFFERENT, 0)
+X("D0<", DZERO_LESS, 0)
+X("D0<=", DZERO_LESS_EQUAL, 0)
+X("D0>", DZERO_GREATER, 0)
+X("D0>=", DZERO_GREATER_EQUAL, 0)
+
+X("D>S", D_TO_S, 0)
+
+X("DABS", DABS, 0)
+X("DMAX", DMAX, 0)
+X("DMIN", DMIN, 0)
+X("DNEGATE", DNEGATE, 0)
+
 #if 0
 
 // exceptions
@@ -331,8 +364,6 @@ X("COUNT", COUNT, 0, do_count(word))
 
 // input
 
-X("DABS", DABS, 0, do_dabs(word))
-
 X(".S", DOT_S, 0, do_dot_s(word))
 X(".RS", DOT_RS, 0, do_dot_rs(word))
 X("WORDS", WORDS, 0, do_words(word))
@@ -353,7 +384,6 @@ X("COUNT", COUNT, 0)
 X("(S\")", XSLITERAL, F_HIDDEN)
 X("S\"", S_QUOTE, F_IMMEDIATE)
 X(">FLOAT", TO_FLOAT, 0)
-X("DABS", DABS, 0)
 X("ABORT", ABORT, 0)
 X("(ABORT)", XABORT, F_HIDDEN)
 X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE)

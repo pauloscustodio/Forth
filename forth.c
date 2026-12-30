@@ -4,7 +4,6 @@
 // License: GPL3 https://www.gnu.org/licenses/gpl-3.0.html
 //-----------------------------------------------------------------------------
 
-#include "double.h"
 #include "forth.h"
 #include "math.h"
 #include "utils.h"
@@ -3373,6 +3372,144 @@ void fTHRU(Word* word) {
     f_thru(blk1, blk2);
 }
 
+void fDPLUS(Word* word) {
+    (void)word;
+    DPUSH(DPOP() + DPOP());
+}
+
+void fDMINUS(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    DPUSH(DPOP() - b);
+}
+
+void fD2MULT(Word* word) {
+    (void)word;
+    DPUSH(DPOP() << 1);
+}
+
+void fD2DIV(Word* word) {
+    (void)word;
+    DPUSH(DPOP() >> 1); // signed shift
+}
+
+void fDEQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() == DPOP()));
+}
+
+void fDDIFFERENT(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() != DPOP()));
+}
+
+void fDLESS(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    PUSH(F_BOOL(DPOP() < b));
+}
+
+void fDLESS_EQUAL(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    PUSH(F_BOOL(DPOP() <= b));
+}
+
+void fDGREATER(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    PUSH(F_BOOL(DPOP() > b));
+}
+
+void fDGREATER_EQUAL(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    PUSH(F_BOOL(DPOP() >= b));
+}
+
+void fDU_LESS(Word* word) {
+    (void)word;
+    udint b = DPOP();
+    PUSH(F_BOOL((udint)DPOP() < b));
+}
+
+void fDU_LESS_EQUAL(Word* word) {
+    (void)word;
+    udint b = DPOP();
+    PUSH(F_BOOL((udint)DPOP() <= b));
+}
+
+void fDU_GREATER(Word* word) {
+    (void)word;
+    udint b = DPOP();
+    PUSH(F_BOOL((udint)DPOP() > b));
+}
+
+void fDU_GREATER_EQUAL(Word* word) {
+    (void)word;
+    udint b = DPOP();
+    PUSH(F_BOOL((udint)DPOP() >= b));
+}
+
+void fDZERO_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() == 0));
+}
+
+void fDZERO_DIFFERENT(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() != 0));
+}
+
+void fDZERO_LESS(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() < 0));
+}
+
+void fDZERO_LESS_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() <= 0));
+}
+
+void fDZERO_GREATER(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() > 0));
+}
+
+void fDZERO_GREATER_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(DPOP() >= 0));
+}
+
+void fD_TO_S(Word* word) {
+    (void)word;
+    PUSH(DPOP() & 0xFFFFFFFF);
+}
+
+void fDABS(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    DPUSH(value < 0 ? -value : value);
+}
+
+void fDMAX(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    dint a = DPOP();
+    DPUSH(a > b ? a : b);
+}
+
+void fDMIN(Word* word) {
+    (void)word;
+    dint b = DPOP();
+    dint a = DPOP();
+    DPUSH(a < b ? a : b);
+}
+
+void fDNEGATE(Word* word) {
+    (void)word;
+    DPUSH(-DPOP());
+}
 
 //-----------------------------------------------------------------------------
 
@@ -3451,12 +3588,6 @@ void fS_QUOTE(Word* word) {
 void fTO_FLOAT(Word* word) {
     (void)word;
     f_to_float();
-}
-
-void fDABS(Word* word) {
-    (void)word;
-    dint value = DPOP();
-    DPUSH(value < 0 ? -value : value);
 }
 
 void fABORT(Word* word) {
