@@ -37,12 +37,13 @@ _Static_assert(DCELL_SZ == 8, "dint must be 8 bytes");
 //-----------------------------------------------------------------------------
 #define DINT_MIN INT64_MIN
 
-#define MEM_SZ      (1024*1024)
-#define BUFFER_SZ   1024
-#define INPUT_STACK 16
-#define NUMBER_SZ   256
-#define PAD_SZ      256
-#define MAX_WIDTH   80
+#define MEM_SZ          (1024*1024)
+#define BUFFER_SZ       1024
+#define INPUT_STACK     16
+#define NUMBER_SZ       256
+#define PAD_SZ          256
+#define MAX_WIDTH       80
+#define MAX_CSTRING_SZ  255
 
 #define BL ' '
 #define CR '\n'
@@ -371,6 +372,11 @@ void f_number(void);
 void f_to_number(void);
 void f_convert(void);
 void f_to_float(void);
+
+//-----------------------------------------------------------------------------
+// environment queries
+//-----------------------------------------------------------------------------
+void f_environment_q(const char* str, int len);
 
 //-----------------------------------------------------------------------------
 // main Forth interpreter loop

@@ -24,23 +24,24 @@ die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
 
 note "Test WORDS";
 forth_ok( "WORDS", <<'END' );
-AHEAD ABORT" ABORT >FLOAT S" COUNT WORDS .FS .RS .S DNEGATE DMIN DMAX DABS D>S 
-D0>= D0> D0<= D0< D0<> D0= DU>= DU> DU<= DU< D>= D> D<= D< D<> D= D2/ D2* D- D+ 
-THRU LIST UPDATE LOAD FLUSH EMPTY-BUFFERS SAVE-BUFFERS BUFFER BLOCK SCR BLK BYE 
-QUIT ENDCASE ENDOF OF CASE RECURSE REPEAT WHILE UNTIL AGAIN BEGIN UNLOOP LEAVE 
-+LOOP LOOP ?DO DO THEN ELSE IF #! \ ( IS ACTION-OF DEFER! DEFER@ DEFER 
-[COMPILE] COMPILE, IMMEDIATE POSTPONE DOES> FLITERAL 2LITERAL LITERAL TO FVALUE 
-2VALUE VALUE FCONSTANT 2CONSTANT CONSTANT BUFFER: FVARIABLE 2VARIABLE VARIABLE 
-CREATE ['] ' ] [ ; :NONAME : STATE EXIT EXECUTE EVALUATE TRACE U.R .R U. D.R D. 
-? . #> SIGN HOLDS HOLD #S # <# SPACES SPACE CR EMIT TYPE QUERY RESTORE-INPUT 
-SAVE-INPUT SPAN EXPECT ACCEPT REFILL #TIB TIB SOURCE-ID SOURCE #IN >IN CONVERT 
->NUMBER NUMBER NUMBER? DPL [CHAR] CHAR PARSE-NAME PARSE-WORD PARSE WORD MARKER 
-UNUSED ALLOT ALIGNED ALIGN >BODY FIND LATEST HERE C, , RDROP 2R@ 2R> 2>R J I R@ 
-R> >R -2ROT 2ROT 2OVER 2DUP 2SWAP 2DROP TUCK ROLL PICK NIP DEPTH -ROT ROT OVER 
-?DUP DUP SWAP DROP MOVE ERASE FILL 2@ 2! C@ C! +! F@ F! @ ! 0>= 0<= 0> 0< 0<> 
-0= U>= U<= U> U< >= <= > < <> = RSHIFT LSHIFT INVERT XOR OR AND WITHIN CELLS 
-CELL+ CHARS CHAR+ MIN MAX ABS UM* S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM 
-UM/MOD FM/MOD */MOD */ /MOD MOD / - * + HEX DECIMAL BASE TRUE FALSE PAD BL 
+ENVIRONMENT? ." AHEAD ABORT" ABORT >FLOAT S" COUNT WORDS .FS .RS .S DNEGATE 
+DMIN DMAX DABS D>S D0>= D0> D0<= D0< D0<> D0= DU>= DU> DU<= DU< D>= D> D<= D< 
+D<> D= D2/ D2* D- D+ THRU LIST UPDATE LOAD FLUSH EMPTY-BUFFERS SAVE-BUFFERS 
+BUFFER BLOCK SCR BLK BYE QUIT ENDCASE ENDOF OF CASE RECURSE REPEAT WHILE UNTIL 
+AGAIN BEGIN UNLOOP LEAVE +LOOP LOOP ?DO DO THEN ELSE IF #! \ ( IS ACTION-OF 
+DEFER! DEFER@ DEFER [COMPILE] COMPILE, IMMEDIATE POSTPONE DOES> FLITERAL 
+2LITERAL LITERAL TO FVALUE 2VALUE VALUE FCONSTANT 2CONSTANT CONSTANT BUFFER: 
+FVARIABLE 2VARIABLE VARIABLE CREATE ['] ' ] [ ; :NONAME : STATE EXIT EXECUTE 
+EVALUATE TRACE U.R .R U. D.R D. ? . #> SIGN HOLDS HOLD #S # <# SPACES SPACE CR 
+EMIT TYPE QUERY RESTORE-INPUT SAVE-INPUT SPAN EXPECT ACCEPT REFILL #TIB TIB 
+SOURCE-ID SOURCE #IN >IN CONVERT >NUMBER NUMBER NUMBER? DPL [CHAR] CHAR 
+PARSE-NAME PARSE-WORD PARSE WORD MARKER UNUSED ALLOT ALIGNED ALIGN >BODY FIND 
+LATEST HERE C, , RDROP 2R@ 2R> 2>R J I R@ R> >R -2ROT 2ROT 2OVER 2DUP 2SWAP 
+2DROP TUCK ROLL PICK NIP DEPTH -ROT ROT OVER ?DUP DUP SWAP DROP MOVE ERASE FILL 
+2@ 2! C@ C! +! F@ F! @ ! 0>= 0<= 0> 0< 0<> 0= U>= U<= U> U< >= <= > < <> = 
+RSHIFT LSHIFT INVERT XOR OR AND WITHIN CELLS CELL+ CHARS CHAR+ MIN MAX ABS UM* 
+S>D NEGATE 2/ 2* 1- 1+ M+ M*/ M* SM/REM UM/MOD FM/MOD */MOD */ /MOD MOD / - * + 
+HEX DECIMAL BASE TRUE FALSE PAD BL 
 END
 
 die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
@@ -107,30 +108,29 @@ die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
 #------------------------------------------------------------------------------
 
 for (
-    [ 'CORE'       => 1 ],
-    [ 'CORE EXT'   => 1 ],
-    [ 'BLOCK'      => 1 ],
-    [ 'BLOCK EXT'  => 1 ],
-    [ 'DOUBLE'     => 1 ],
-    [ 'DOUBLE EXT' => 1 ],
-
-    #    [ 'EXCEPTION'        => 0 ],
-    #    [ 'EXCEPTION EXT'    => 0 ],
-    #    [ 'FACILITY'         => 0 ],
-    #    [ 'FACILITY EXT'     => 0 ],
-    #    [ 'FILE'             => 0 ],
-    #    [ 'FILE EXT'         => 0 ],
-    #    [ 'FLOATING'         => 0 ],
-    #    [ 'FLOATING EXT'     => 0 ],
-    #    [ 'LOCAL'            => 0 ],
-    #    [ 'LOCAL EXT'        => 0 ],
-    #    [ 'MEMORY'           => 0 ],
-    #    [ 'TOOLS'            => 0 ],
-    #    [ 'TOOLS EXT'        => 0 ],
-    #    [ 'SEARCH-ORDER'     => 0 ],
-    #    [ 'SEARCH-ORDER-EXT' => 0 ],
-    #    [ 'STRING'           => 0 ],
-    #    [ 'STRING-EXT'       => 0 ]
+    [ 'CORE'             => 1 ],
+    [ 'CORE EXT'         => 1 ],
+    [ 'BLOCK'            => 1 ],
+    [ 'BLOCK EXT'        => 1 ],
+    [ 'DOUBLE'           => 1 ],
+    [ 'DOUBLE EXT'       => 1 ],
+    [ 'EXCEPTION'        => 1 ],
+    [ 'EXCEPTION EXT'    => 1 ],
+    [ 'FACILITY'         => 1 ],
+    [ 'FACILITY EXT'     => 1 ],
+    [ 'FILE'             => 1 ],
+    [ 'FILE EXT'         => 1 ],
+    [ 'FLOATING'         => 1 ],
+    [ 'FLOATING EXT'     => 1 ],
+    [ 'LOCAL'            => 1 ],
+    [ 'LOCAL EXT'        => 1 ],
+    [ 'MEMORY'           => 1 ],
+    [ 'TOOLS'            => 1 ],
+    [ 'TOOLS EXT'        => 1 ],
+    [ 'SEARCH-ORDER'     => 1 ],
+    [ 'SEARCH-ORDER-EXT' => 1 ],
+    [ 'STRING'           => 1 ],
+    [ 'STRING-EXT'       => 1 ]
     )
 {
     my ( $wordset, $included ) = @$_;
@@ -158,7 +158,30 @@ for (
         }
     }
 
-    note "$wordset not implemented: @pending";
+    if ($included) {
+        forth_ok( "BL WORD $env_query COUNT ENVIRONMENT? .S", "( -1 -1 )" );
+        ok 0 == @pending, "$wordset not implemented: @pending";
+    }
+    else {
+        forth_ok( "BL WORD $env_query COUNT ENVIRONMENT? .S", "( 0 -1 )" );
+        note "$wordset not implemented: @pending";
+    }
 }
+
+die if ( !Test::More->builder->is_passing && $ENV{DEBUG} );
+
+#------------------------------------------------------------------------------
+# show GForth words that are not implemented
+#------------------------------------------------------------------------------
+
+# show gforth words that are not implemented
+my @gforth = split( " ", path("t/gforth.txt")->slurp );
+my @missing;
+for (@gforth) {
+    if ( !exists $words{ uc($_) } ) {
+        push( @missing, $_ );
+    }
+}
+note "Gforth words missing ", scalar(@missing), ": @missing";
 
 end_test;

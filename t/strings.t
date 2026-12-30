@@ -2,6 +2,13 @@
 
 BEGIN { use lib 't'; require 'testlib.pl'; }
 
+note 'Test ."';
+forth_ok( '     ." "    ',                       "" );
+forth_ok( ' : x ." " ; x',                       "" );
+forth_ok( '     ." 123"    ',                    "123" );
+forth_ok( ' : x ." 123" ; x',                    "123" );
+forth_ok( ' : x ." ' . ( 'x' x 1000 ) . '" ; x', 'x' x 1000 );
+
 note 'Test S"';
 forth_ok( '     S" "        TYPE',                    "" );
 forth_ok( ' : x S" "    ; x TYPE',                    "" );

@@ -354,20 +354,12 @@ X("ABORT", ABORT, 0, do_abort(word))
 X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE, f_abort_quote())
 X("(ABORT\")", XABORT_QUOTE, F_HIDDEN, f_xabort_quote())
 
-// execution engine
-
-
-// input/output
-
 // output
 X("COUNT", COUNT, 0, do_count(word))
-
-// input
 
 X(".S", DOT_S, 0, do_dot_s(word))
 X(".RS", DOT_RS, 0, do_dot_rs(word))
 X("WORDS", WORDS, 0, do_words(word))
-
 
 // strings
 X("(S\")", XSLITERAL, F_HIDDEN, do_xsliteral(word))
@@ -389,3 +381,6 @@ X("(ABORT)", XABORT, F_HIDDEN)
 X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE)
 X("(ABORT\")", XABORT_QUOTE, F_HIDDEN)
 X("AHEAD", AHEAD, F_IMMEDIATE)
+X(".\"", DOT_QUOTE, F_IMMEDIATE)
+X("(.\")", XDOT_QUOTE, F_HIDDEN)
+X("ENVIRONMENT?", ENVIRONMENT_Q, 0)

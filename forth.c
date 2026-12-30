@@ -8,6 +8,8 @@
 #include "math.h"
 #include "utils.h"
 #include "utlist.h"
+#include "utstring.h"
+#include <float.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -3630,6 +3632,205 @@ void fXABORT_QUOTE(Word* word) {
     if (error_code != 0) {
         die("%.*s", len, message);
     }
+}
+
+void fDOT_QUOTE(Word* word) {
+    (void)word;
+    int len;
+    const char* str = parse_word('"', &len);
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXDOT_QUOTE);
+        comma(len);
+        str_comma(str, len);
+    }
+    else {
+        printf("%.*s", len, str);
+    }
+}
+
+void fXDOT_QUOTE(Word* word) {
+    (void)word;
+    int len = *vm.ip++;
+    const char* str = (char*)vm.ip;
+    // allocation was aligned to CELL_SZ
+    vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
+    printf("%.*s", len, str);
+}
+
+void fENVIRONMENT_Q(Word* word) {
+    (void)word;
+    int len = POP();
+    const char* query = (char*)mem_ptr(POP());
+    f_environment_q(query, len);
+}
+
+//-----------------------------------------------------------------------------
+// environment queries
+//-----------------------------------------------------------------------------
+void f_environment_q(const char* query_, int len) {
+    UT_string* query;
+    utstring_new(query);
+    utstring_bincpy(query, query_, len);
+    str_toupper(utstring_body(query));
+
+#define IS(s) strcmp(utstring_body(query), s) == 0
+
+    if (IS("/COUNTED-STRING")) {
+        PUSH(MAX_CSTRING_SZ);
+        PUSH(F_TRUE);
+    }
+    else if (IS("/HOLD")) {
+        PUSH(NUMBER_SZ - 1);
+        PUSH(F_TRUE);
+    }
+    else if (IS("/PAD")) {
+        PUSH(PAD_SZ);
+        PUSH(F_TRUE);
+    }
+    else if (IS("ADDRESS-UNIT-BITS")) {
+        PUSH(CHAR_SZ * 8);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FLOORED")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("MAX-CHAR")) {
+        PUSH(CHAR_MAX);
+        PUSH(F_TRUE);
+    }
+    else if (IS("MAX-D")) {
+        DPUSH(INT64_MAX);
+        PUSH(F_TRUE);
+    }
+    else if (IS("MAX-N")) {
+        PUSH(INT_MAX);
+        PUSH(F_TRUE);
+    }
+    else if (IS("MAX-U")) {
+        PUSH(UINT_MAX);
+        PUSH(F_TRUE);
+    }
+    else if (IS("MAX-UD")) {
+        DPUSH(UINT64_MAX);
+        PUSH(F_TRUE);
+    }
+    else if (IS("RETURN-STACK-CELLS")) {
+        PUSH(F_FALSE);
+    }
+    else if (IS("STACK-CELLS")) {
+        PUSH(F_FALSE);
+    }
+    else if (IS("CORE")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("CORE-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("BLOCK")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("BLOCK-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("DOUBLE")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("DOUBLE-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("EXCEPTION")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("EXCEPTION-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FACILITY")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FACILITY-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FILE")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FILE-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FLOATING")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FLOATING-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("FLOATING-STACK")) {
+        PUSH(F_FALSE);
+    }
+    else if (IS("MAX-FLOAT")) {
+        F_PUSH(DBL_MAX);
+        PUSH(F_TRUE);
+    }
+    else if (IS("LOCAL")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("LOCAL-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("#LOCALS")) {
+        PUSH(F_FALSE);
+    }
+    else if (IS("MEMORY")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("TOOLS")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("TOOLS-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("SEARCH-ORDER")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("SEARCH-ORDER-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("WORDLISTS")) {
+        PUSH(F_FALSE);
+    }
+    else if (IS("STRING")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else if (IS("STRING-EXT")) {
+        PUSH(F_TRUE);
+        PUSH(F_TRUE);
+    }
+    else {
+        PUSH(F_FALSE);
+    }
+#undef IS
+    utstring_free(query);
 }
 
 //-----------------------------------------------------------------------------

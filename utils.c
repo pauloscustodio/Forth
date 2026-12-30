@@ -75,6 +75,15 @@ int case_compare_n(const char* s1, const char* s2, int n) {
     return 0;
 }
 
+void str_toupper(char* str)
+{
+    for (; *str; ++str) {
+        if (*str >= 'a' && *str <= 'z') {
+            *str -= 'a' - 'A';
+        }
+    }
+}
+
 static int numbered_file_suffix(const char* name, const char* base,
                                 int* number) {
     size_t base_len = strlen(base);

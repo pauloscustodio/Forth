@@ -49,6 +49,7 @@ char* xmalloc_strndup_(const char* str, size_t n);
 
 // strings
 int case_compare_n(const char* s1, const char* s2, int n);
+void str_toupper(char* str);
 
 // Enumerate regular files named <base>-<digits>.fth, in unspecified order.
 // The callback's path is valid only for the duration of the call.
