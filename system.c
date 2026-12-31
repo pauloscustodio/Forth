@@ -78,7 +78,7 @@ bool key_available() {
     FD_ZERO(&read_fds);
     FD_SET(STDIN_FILENO, &read_fds);
 
-    return select(STDIN_FILENO + 1, &read_fds, nullptr, nullptr, &timeout) > 0;
+    return select(STDIN_FILENO + 1, &read_fds, NULL, NULL, &timeout) > 0;
 #endif
 }
 
@@ -310,25 +310,25 @@ uint32_t get_ekey() {
         // Modifier mapping based on xterm conventions
         switch (param2) {
         case 2:
-            modifiers |= MOD_SHIFT;
+            modifiers |= KMOD_SHIFT;
             break;
         case 3:
-            modifiers |= MOD_ALT;
+            modifiers |= KMOD_ALT;
             break;
         case 4:
-            modifiers |= MOD_SHIFT | MOD_ALT;
+            modifiers |= KMOD_SHIFT | KMOD_ALT;
             break;
         case 5:
-            modifiers |= MOD_CTRL;
+            modifiers |= KMOD_CTRL;
             break;
         case 6:
-            modifiers |= MOD_SHIFT | MOD_CTRL;
+            modifiers |= KMOD_SHIFT | KMOD_CTRL;
             break;
         case 7:
-            modifiers |= MOD_ALT | MOD_CTRL;
+            modifiers |= KMOD_ALT | KMOD_CTRL;
             break;
         case 8:
-            modifiers |= MOD_SHIFT | MOD_ALT | MOD_CTRL;
+            modifiers |= KMOD_SHIFT | KMOD_ALT | KMOD_CTRL;
             break;
         }
     }
