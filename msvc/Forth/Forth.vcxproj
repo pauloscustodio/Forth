@@ -19,6 +19,7 @@
     </ProjectConfiguration>
   </ItemGroup>
   <ItemGroup>
+    <None Include="..\..\errors.def" />
     <None Include="..\..\words.def" />
   </ItemGroup>
   <ItemGroup>

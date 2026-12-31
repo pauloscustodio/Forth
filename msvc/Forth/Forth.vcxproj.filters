@@ -18,6 +18,9 @@
     <None Include="..\..\words.def">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="..\..\errors.def">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\forth.c">

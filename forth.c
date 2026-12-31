@@ -10,6 +10,7 @@
 #include "utlist.h"
 #include "utstring.h"
 #include <float.h>
+#include <limits.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -241,6 +242,33 @@ InterpretStackElem interpret_stack_peek(InterpretStack* stack, int depth) {
 }
 
 int interpret_stack_depth(InterpretStack* stack) {
+    return stack->size;
+}
+
+void except_stack_clear(ExceptStack* stack) {
+    stack->size = 0;
+}
+
+void except_stack_push(ExceptStack* stack, ExceptStackElem elem) {
+    VECTOR_GROW(stack->data, stack->size + 1, stack->capacity, ExceptStackElem);
+    stack->data[stack->size++] = elem;
+}
+
+ExceptStackElem except_stack_pop(ExceptStack* stack) {
+    if (stack->size <= 0) {
+        die("Stack underflow");
+    }
+    return stack->data[--stack->size];
+}
+
+ExceptStackElem except_stack_peek(ExceptStack* stack, int depth) {
+    if (depth < 0 || depth >= stack->size) {
+        die("Stack underflow");
+    }
+    return stack->data[stack->size - depth - 1];
+}
+
+int except_stack_depth(ExceptStack* stack) {
     return stack->size;
 }
 
@@ -2280,9 +2308,9 @@ void fINTERPRET_NEXT(Word* word) {
         }
         else {
             // create continuation to schedule execution
-            vm.continuation[0] = xt;
-            vm.continuation[1] = xtQUIT_NEXT;
-            vm.ip = vm.continuation;
+            vm.interpret_continuation[0] = xt;
+            vm.interpret_continuation[1] = xtQUIT_NEXT;
+            vm.ip = vm.interpret_continuation;
             return;
         }
     }
@@ -3238,6 +3266,7 @@ void fQUIT(Word* word) {
     ptr_stack_clear(&vm.xt_stack);
     control_stack_clear(&vm.control_stack);
     interpret_stack_clear(&vm.interpret_stack);
+    except_stack_clear(&vm.except_stack);
 
     // clear input buffers
     clear_input();
@@ -3516,6 +3545,59 @@ void fDNEGATE(Word* word) {
     DPUSH(-DPOP());
 }
 
+void fTHROW(Word* word) {
+    (void)word;
+    int ec = POP();
+    f_throw(ec);
+}
+
+void fCATCH(Word* word) {
+    (void)word;
+    int xt = POP();
+    f_catch(xt);
+}
+
+void fXCATCH_DONE(Word* word) {
+    (void)word;
+    ES_POP();           // remove catch frame
+    PUSH(ErrorNone);    // signal no-error
+    vm.ip = XT_POP();   // return to caller just after CATCH
+}
+
+void fABORT(Word* word) {
+    (void)word;
+    f_abort(ErrorAbort, "");
+}
+
+void fABORT_QUOTE(Word* word) {
+    (void)word;
+    int len;
+    const char* message = parse_word('"', &len);
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXABORT_QUOTE);
+        comma(len);
+        str_comma(message, len);
+    }
+    else {
+        int ec = POP();
+        if (ec != ErrorNone) {
+            f_abort(ErrorAbortQuote, "%.*s", len, message);
+        }
+    }
+}
+
+void fXABORT_QUOTE(Word* word) {
+    (void)word;
+    int len = *vm.ip++;
+    const char* message = (char*)vm.ip;
+    // allocation was aligned to CELL_SZ
+    vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
+    int ec = POP();
+    if (ec != ErrorNone) {
+        f_abort(ErrorAbortQuote, "%.*s", len, message);
+    }
+}
+
 //-----------------------------------------------------------------------------
 
 void fAHEAD(Word* word) {
@@ -3593,45 +3675,6 @@ void fS_QUOTE(Word* word) {
 void fTO_FLOAT(Word* word) {
     (void)word;
     f_to_float();
-}
-
-void fABORT(Word* word) {
-    (void)word;
-    exit(EXIT_FAILURE);
-}
-
-void fXABORT(Word* word) {
-    (void)word;
-    exit(EXIT_FAILURE);
-}
-
-void fABORT_QUOTE(Word* word) {
-    (void)word;
-    int len;
-    const char* message = parse_word('"', &len);
-    if (vm.user->state == STATE_COMPILE) {
-        comma(xtXABORT_QUOTE);
-        comma(len);
-        str_comma(message, len);
-    }
-    else {
-        int error_code = POP();
-        if (error_code != 0) {
-            die("%.*s", len, message);
-        }
-    }
-}
-
-void fXABORT_QUOTE(Word* word) {
-    (void)word;
-    int len = *vm.ip++;
-    const char* message = (char*)vm.ip;
-    // allocation was aligned to CELL_SZ
-    vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
-    int error_code = POP();
-    if (error_code != 0) {
-        die("%.*s", len, message);
-    }
 }
 
 void fDOT_QUOTE(Word* word) {
@@ -3834,6 +3877,126 @@ void f_environment_q(const char* query_, int len) {
 }
 
 //-----------------------------------------------------------------------------
+// Exceptions
+//-----------------------------------------------------------------------------
+_Noreturn static void output_error(const char* message,
+                                   const char* user_message) {
+    fprintf(stderr, "\nError: %s", message);
+    if (user_message[0] != '\0') {
+        fprintf(stderr, ": %s", user_message);
+    }
+    fprintf(stderr, "\n");
+    exit(EXIT_FAILURE);
+}
+
+_Noreturn static void exit_error(int ec, const char* user_message) {
+    if (ec == ErrorNone) {
+        exit(EXIT_SUCCESS);
+    }
+
+    if (ec == ErrorAbort) {
+        exit(EXIT_FAILURE);
+    }
+
+    if (ec == ErrorAbortQuote) {
+        fprintf(stderr, "\nAborted: %s\n", user_message);
+        exit(EXIT_FAILURE);
+    }
+
+    switch (ec) {
+#define X(code, id, message) case code: output_error(message, user_message); break;
+#include "errors.def"
+#undef X
+    default: {
+        char msg[PAD_SZ];
+        sprintf(msg, "%d", ec);
+        output_error(msg, user_message);
+        break;
+    }
+    }
+}
+
+void error(int ec, const char* arg_fmt, ...) {
+    // collect error message
+    va_list args;
+    va_start(args, arg_fmt);
+    utstring_clear(vm.error_message);
+    utstring_printf_va(vm.error_message, arg_fmt, args);
+    va_end(args);
+
+    // throw error code; does nothing if ec is 0
+    f_throw(ec);
+}
+
+void f_throw(int ec) {
+    if (ec == 0) {
+        return;
+    }
+
+    if (ES_DEPTH() < 1) {
+        exit_error(ec, utstring_body(vm.error_message));
+    }
+
+    // unwind the stacks to the state saved in the exception stack
+    ExceptStackElem elem = ES_POP();
+    vm.ip = elem.ip;
+    vm.data_stack.size = elem.data_stack_depth;
+    vm.float_stack.size = elem.float_stack_depth;
+    vm.return_stack.size = elem.return_stack_depth;
+    vm.xt_stack.size = elem.xt_stack_depth;
+    vm.control_stack.size = elem.control_stack_depth;
+    vm.interpret_stack.size = elem.interpret_stack_depth;
+
+    // restore input buffers
+    while (vm.user->input_depth > elem.input_depth) {
+        input_pop();
+    }
+
+    PUSH(ec);
+}
+
+void f_catch(int xt) {
+    // create a new exception frame and push it to the exception stack
+    ExceptStackElem elem;
+    elem.ip = vm.ip;
+    elem.data_stack_depth = vm.data_stack.size;
+    elem.float_stack_depth = vm.float_stack.size;
+    elem.return_stack_depth = vm.return_stack.size;
+    elem.xt_stack_depth = vm.xt_stack.size;
+    elem.control_stack_depth = vm.control_stack.size;
+    elem.interpret_stack_depth = vm.interpret_stack.size;
+    elem.input_depth = vm.user->input_depth;
+    ES_PUSH(elem);
+
+    // create a continuation to return to after the CATCH is done
+    vm.catch_continuation[0] = xtXCATCH_DONE;
+
+    XT_PUSH(vm.ip);
+    vm.ip = vm.catch_continuation;
+    vm.pending_xt = xt;
+}
+
+void f_abort(int ec, const char* fmt, ...) {
+    // collect error message
+    va_list args;
+    va_start(args, fmt);
+    utstring_clear(vm.error_message);
+    utstring_printf_va(vm.error_message, fmt, args);
+    va_end(args);
+
+    // clear stacks
+    int_stack_clear(&vm.data_stack);
+    float_stack_clear(&vm.float_stack);
+    int_stack_clear(&vm.return_stack);
+    ptr_stack_clear(&vm.xt_stack);
+    control_stack_clear(&vm.control_stack);
+    interpret_stack_clear(&vm.interpret_stack);
+    except_stack_clear(&vm.except_stack);
+
+    f_throw(ec);
+}
+
+//-----------------------------------------------------------------------------
 // main Forth interpreter loop
 //-----------------------------------------------------------------------------
 void f_run(void) {
@@ -3877,6 +4040,7 @@ int main(int argc, char* argv[]) {
     vm.mem = xcalloc(MEM_SZ, 1);
     vm.mem_bot = 0;
     vm.mem_top = MEM_SZ;
+    utstring_new(vm.error_message);
 
     // define user variables
     vm.user = (User*)alloc_bot(sizeof(User), DCELL_SZ);
@@ -3920,4 +4084,17 @@ int main(int argc, char* argv[]) {
 
     // terminate
     blocks_close(&vm.user->blocks);
+
+    // free memory
+    xfree(vm.mem);
+    utstring_free(vm.error_message);
+    xfree(vm.data_stack.data);
+    xfree(vm.float_stack.data);
+    xfree(vm.return_stack.data);
+    xfree(vm.xt_stack.data);
+    xfree(vm.control_stack.data);
+    xfree(vm.interpret_stack.data);
+    xfree(vm.except_stack.data);
+
+    return EXIT_SUCCESS;
 }

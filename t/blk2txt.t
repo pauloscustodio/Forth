@@ -2,6 +2,8 @@
 
 BEGIN { use lib 't'; require 'testlib.pl'; }
 
+system("dir");
+
 # no arguments
 capture_nok( "blk2txt", "Usage: blk2txt <block-file> <text-file-base>\n" );
 

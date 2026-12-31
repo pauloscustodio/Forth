@@ -343,16 +343,16 @@ X("DMAX", DMAX, 0)
 X("DMIN", DMIN, 0)
 X("DNEGATE", DNEGATE, 0)
 
-#if 0
-
 // exceptions
-X("THROW", THROW, 0, f_throw())
-X("CATCH", CATCH, 0, f_catch())
+X("THROW", THROW, 0)
+X("CATCH", CATCH, 0)
+X("(CATCH-DONE)", XCATCH_DONE, F_HIDDEN)
 
-X("ABORT", ABORT, 0, do_abort(word))
+X("ABORT", ABORT, 0)
+X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE)
+X("(ABORT\")", XABORT_QUOTE, F_HIDDEN)
 
-X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE, f_abort_quote())
-X("(ABORT\")", XABORT_QUOTE, F_HIDDEN, f_xabort_quote())
+#if 0
 
 // output
 X("COUNT", COUNT, 0, do_count(word))
@@ -376,10 +376,6 @@ X("COUNT", COUNT, 0)
 X("(S\")", XSLITERAL, F_HIDDEN)
 X("S\"", S_QUOTE, F_IMMEDIATE)
 X(">FLOAT", TO_FLOAT, 0)
-X("ABORT", ABORT, 0)
-X("(ABORT)", XABORT, F_HIDDEN)
-X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE)
-X("(ABORT\")", XABORT_QUOTE, F_HIDDEN)
 X("AHEAD", AHEAD, F_IMMEDIATE)
 X(".\"", DOT_QUOTE, F_IMMEDIATE)
 X("(.\")", XDOT_QUOTE, F_HIDDEN)

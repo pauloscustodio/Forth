@@ -75,8 +75,7 @@ int case_compare_n(const char* s1, const char* s2, int n) {
     return 0;
 }
 
-void str_toupper(char* str)
-{
+void str_toupper(char* str) {
     for (; *str; ++str) {
         if (*str >= 'a' && *str <= 'z') {
             *str -= 'a' - 'A';

@@ -7,6 +7,7 @@
 #pragma once
 
 #include "block.h"
+#include "utstring.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -59,6 +60,15 @@ _Static_assert(DCELL_SZ == 8, "dint must be 8 bytes");
 #define F_HIDDEN    2
 
 //-----------------------------------------------------------------------------
+// error codes
+//-----------------------------------------------------------------------------
+enum {
+#define X(code, id, message) Error##id = code,
+#include "errors.def"
+#undef X
+};
+
+//-----------------------------------------------------------------------------
 // VM
 //-----------------------------------------------------------------------------
 
@@ -105,6 +115,7 @@ typedef struct ControlStack {
     int capacity;
 } ControlStack;
 
+// interpret stack entries
 typedef struct InterpretStackElem {
     int input_depth;                // input depth at the time of interpret
     int* ip;                        // ip to jump to after the current interpret frame
@@ -117,6 +128,25 @@ typedef struct InterpretStack {
     int size;
     int capacity;
 } InterpretStack;
+
+// exception stack entries
+typedef struct ExceptStackElem {
+    int* ip;                        // ip to jump to after the current catch frame
+    int data_stack_depth;           // data stack depth at the time of catch
+    int float_stack_depth;          // float stack depth at the time of catch
+    int return_stack_depth;         // return stack depth at the time of catch
+    int xt_stack_depth;             // xt stack depth at the time of catch
+    int control_stack_depth;        // control stack depth at the time of catch
+    int interpret_stack_depth;      // interpret stack depth at the time of catch
+    int input_depth;                // input depth at the time of catch
+    // TODO: add local variables stack depth if implemented
+} ExceptStackElem;
+
+typedef struct ExceptStack {
+    ExceptStackElem* data;
+    int size;
+    int capacity;
+} ExceptStack;
 
 // input buffers
 typedef struct InputBuffer {
@@ -174,6 +204,7 @@ typedef struct VM {
     PtrStack xt_stack;
     ControlStack control_stack;
     InterpretStack interpret_stack;
+    ExceptStack except_stack;
 
     // user variables
     User* user;
@@ -187,9 +218,10 @@ typedef struct VM {
     Word* words;
 
     int* ip;                        // instruction pointer
-
+    UT_string* error_message;       // error message from ABORT
     int pending_xt;                 // xt waiting execution, 0 for none
-    int continuation[2];            // save continuations
+    int interpret_continuation[2];  // continuation for INTERPRET_NEXT
+    int catch_continuation[1];      // continuation for CATCH
     const char* next_word;          // next word to execute
     int next_word_len;              // length of next word
 
@@ -275,8 +307,18 @@ int interpret_stack_depth(InterpretStack* stack);
 #define IS_PUSH(n) interpret_stack_push(&vm.interpret_stack, (n))
 #define IS_POP() interpret_stack_pop(&vm.interpret_stack)
 #define IS_PEEK(depth) interpret_stack_peek(&vm.interpret_stack, (depth))
-#define IS_ROLL(depth) interpret_stack_roll(&vm.interpret_stack, (depth))
 #define IS_DEPTH() interpret_stack_depth(&vm.interpret_stack)
+
+void except_stack_clear(ExceptStack* stack);
+void except_stack_push(ExceptStack* stack, ExceptStackElem elem);
+ExceptStackElem except_stack_pop(ExceptStack* stack);
+ExceptStackElem except_stack_peek(ExceptStack* stack, int depth);
+int except_stack_depth(ExceptStack* stack);
+
+#define ES_PUSH(n) except_stack_push(&vm.except_stack, (n))
+#define ES_POP() except_stack_pop(&vm.except_stack)
+#define ES_PEEK(depth) except_stack_peek(&vm.except_stack, (depth))
+#define ES_DEPTH() except_stack_depth(&vm.except_stack)
 
 //-----------------------------------------------------------------------------
 // memory
@@ -377,6 +419,14 @@ void f_to_float(void);
 // environment queries
 //-----------------------------------------------------------------------------
 void f_environment_q(const char* str, int len);
+
+//-----------------------------------------------------------------------------
+// Exceptions
+//-----------------------------------------------------------------------------
+void error(int ec, const char* arg_fmt, ...);
+void f_throw(int ec);
+void f_catch(int xt);
+void f_abort(int ec, const char* fmt, ...);
 
 //-----------------------------------------------------------------------------
 // main Forth interpreter loop
