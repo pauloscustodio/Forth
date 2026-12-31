@@ -3802,6 +3802,88 @@ void fTIME_DATE(Word* word) {
     PUSH(year);
 }
 
+static int field(int offset, int size, bool do_align) {
+    if (do_align) {
+        offset = ALIGN(offset, CELL_SZ);
+    }
+
+    parse_create(0, fXPLUS_FIELD);
+    comma(offset);                   // offset of field
+
+    offset += size;
+
+    return offset;                   // new offset
+}
+
+void fBEGIN_STRUCTURE(Word* word) {
+    (void)word;
+    parse_create(0, fXDOCONST);
+    int addr = here();              // address to store size of structure
+    comma(0);                       // reserve space for size
+
+    PUSH(addr);                     // push address of size
+    PUSH(0);                        // initial offset is 0
+}
+
+void fPLUS_FIELD(Word* word) {
+    (void)word;
+    int size = POP();
+    int offset = POP();
+    offset = field(offset, size, false);
+    PUSH(offset);                    // new offset
+}
+
+void fXPLUS_FIELD(Word* word) {
+    int base_addr = POP();
+    int offset = fetch(word->param);
+    int field_addr = base_addr + offset;
+    PUSH(field_addr);
+}
+
+void fCFIELD_COLON(Word* word) {
+    (void)word;
+    int offset = POP();
+    offset = field(offset, CHAR_SZ, false);
+    PUSH(offset);                    // new offset
+}
+
+void fFIELD_COLON(Word* word) {
+    (void)word;
+    int offset = POP();
+    offset = field(offset, CELL_SZ, true);
+    PUSH(offset);                    // new offset
+}
+
+void fTWO_FIELD_COLON(Word* word) {
+    (void)word;
+    int offset = POP();
+    offset = field(offset, DCELL_SZ, true);
+    PUSH(offset);                    // new offset
+}
+
+void fFFIELD_COLON(Word* word) {
+    (void)word;
+    int offset = POP();
+    offset = field(offset, FCELL_SZ, true);
+    PUSH(offset);                    // new offset
+}
+
+void fSFFIELD_COLON(Word* word) {
+    fFFIELD_COLON(word);
+}
+
+void fDFFIELD_COLON(Word* word) {
+    fFFIELD_COLON(word);
+}
+
+void fEND_STRUCTURE(Word* word) {
+    (void)word;
+    int offset = POP();
+    int addr = POP();
+    store(addr, offset); // store size of structure
+}
+
+
 //-----------------------------------------------------------------------------
 
 void fAHEAD(Word* word) {

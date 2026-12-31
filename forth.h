@@ -23,6 +23,7 @@ typedef uint64_t udint;
 #define CHAR_SZ 1
 #define CELL_SZ sizeof(int)
 #define DCELL_SZ sizeof(dint)
+#define FCELL_SZ sizeof(double)
 
 #define ALIGN(x, w) (((x) + (w) - 1) & ~((w) - 1))
 
