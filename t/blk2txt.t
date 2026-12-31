@@ -2,10 +2,6 @@
 
 BEGIN { use lib 't'; require 'testlib.pl'; }
 
-print "Current directory:\n";
-system("cd");
-system("dir");
-
 # no arguments
 capture_nok( "blk2txt", "Usage: blk2txt <block-file> <text-file-base>\n" );
 

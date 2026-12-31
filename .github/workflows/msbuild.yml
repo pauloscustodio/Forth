@@ -49,7 +49,10 @@ jobs:
     - name: Copy executable
       run: |
         copy /y msvc\Forth\${{ matrix.platform }}\${{ matrix.config }}\Forth.exe .
+        copy /y msvc\txt2blk\${{ matrix.platform }}\${{ matrix.config }}\txt2blk.exe .
+        copy /y msvc\blk2txt\${{ matrix.platform }}\${{ matrix.config }}\blk2txt.exe .
 
     - name: Run tests
       run: |
+        set HARNESS_ACTIVE=1 
         perl -S prove --state=slow,save t\*.t
