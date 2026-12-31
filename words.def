@@ -352,7 +352,50 @@ X("ABORT", ABORT, 0)
 X("ABORT\"", ABORT_QUOTE, F_IMMEDIATE)
 X("(ABORT\")", XABORT_QUOTE, F_HIDDEN)
 
+// facility
+X("AT-XY", AT_XY, 0)
+X("PAGE", PAGE, 0)
+
+X("KEY?", KEY_QUERY, 0)
+X("KEY", KEY, 0)
+X("EKEY?", EKEY_QUERY, 0)
+X("EKEY", EKEY, 0)
+X("EKEY>CHAR", EKEY_TO_CHAR, 0)
+X("EKEY>FKEY", EKEY_TO_FKEY, 0)
+X("EMIT?", EMIT_QUERY, 0)
+
+X("K-ALT-MASK", K_ALT_MASK, 0)
+X("K-CTRL-MASK", K_CTRL_MASK, 0)
+X("K-SHIFT-MASK", K_SHIFT_MASK, 0)
+
+X("K-UP", K_UP, 0)
+X("K-DOWN", K_DOWN, 0)
+X("K-LEFT", K_LEFT, 0)
+X("K-RIGHT", K_RIGHT, 0)
+X("K-HOME", K_HOME, 0)
+X("K-END", K_END, 0)
+X("K-INSERT", K_INSERT, 0)
+X("K-DELETE", K_DELETE, 0)
+X("K-PRIOR", K_PRIOR, 0)
+X("K-NEXT", K_NEXT, 0)
+X("K-F1", K_F1, 0)
+X("K-F2", K_F2, 0)
+X("K-F3", K_F3, 0)
+X("K-F4", K_F4, 0)
+X("K-F5", K_F5, 0)
+X("K-F6", K_F6, 0)
+X("K-F7", K_F7, 0)
+X("K-F8", K_F8, 0)
+X("K-F9", K_F9, 0)
+X("K-F10", K_F10, 0)
+X("K-F11", K_F11, 0)
+X("K-F12", K_F12, 0)
+
+X("MS", MS, 0)
+X("TIME&DATE", TIME_DATE, 0)
+
 #if 0
+
 
 // output
 X("COUNT", COUNT, 0, do_count(word))

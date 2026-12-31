@@ -6,6 +6,7 @@
 
 #include "forth.h"
 #include "math.h"
+#include "system.h"
 #include "utils.h"
 #include "utlist.h"
 #include "utstring.h"
@@ -97,11 +98,11 @@ int int_stack_depth(IntStack* stack) {
 }
 
 void int_stack_print(IntStack* stack, const char* name) {
-    printf("(%s ", name);
+    print_fmt("(%s ", name);
     for (int i = 0; i < stack->size; ++i) {
-        printf("%d ", stack->data[i]);
+        print_fmt("%d ", stack->data[i]);
     }
-    printf(")");
+    print_fmt(")");
 }
 
 void float_stack_clear(FloatStack* stack) {
@@ -149,11 +150,11 @@ int float_stack_depth(FloatStack* stack) {
 }
 
 void float_stack_print(FloatStack* stack, const char* name) {
-    printf("(%s ", name);
+    print_fmt("(%s ", name);
     for (int i = 0; i < stack->size; ++i) {
-        printf("%g ", stack->data[i]);
+        print_fmt("%g ", stack->data[i]);
     }
-    printf(")");
+    print_fmt(")");
 }
 
 void ptr_stack_clear(PtrStack* stack) {
@@ -184,11 +185,11 @@ int ptr_stack_depth(PtrStack* stack) {
 }
 
 void ptr_stack_print(PtrStack* stack, const char* name) {
-    printf("(%s ", name);
+    print_fmt("(%s ", name);
     for (int i = 0; i < stack->size; ++i) {
-        printf("%p ", stack->data[i]);
+        print_fmt("%p ", stack->data[i]);
     }
-    printf(")");
+    print_fmt(")");
 }
 
 void control_stack_clear(ControlStack* stack) {
@@ -581,7 +582,8 @@ void print_number_space(dint n) {
     numout_add_sign(sign);
     int len;
     const char* str = numout_finish(&len);
-    printf("%.*s ", len, str);
+    print_string(str, len);
+    print_char(BL);
 }
 
 void print_unsigned_number_space(udint n) {
@@ -589,7 +591,8 @@ void print_unsigned_number_space(udint n) {
     numout_convert_all_digits(&n, vm.user->base);
     int len;
     const char* str = numout_finish(&len);
-    printf("%.*s ", len, str);
+    print_string(str, len);
+    print_char(BL);
 }
 
 void print_number_width(dint n, int width) {
@@ -601,9 +604,9 @@ void print_number_width(dint n, int width) {
     int len;
     const char* str = numout_finish(&len);
     for (int i = 0; i < width - len; i++) {
-        putchar(BL);
+        print_char(BL);
     }
-    printf("%.*s", len, str);
+    print_string(str, len);
 }
 
 void print_unsigned_number_width(udint n, int width) {
@@ -612,23 +615,14 @@ void print_unsigned_number_width(udint n, int width) {
     int len;
     const char* str = numout_finish(&len);
     for (int i = 0; i < width - len; i++) {
-        putchar(BL);
+        print_char(BL);
     }
-    printf("%.*s", len, str);
-}
-
-void print_string(const char* str, int len) {
-    printf("%.*s", len, str);
+    print_string(str, len);
 }
 
 //-----------------------------------------------------------------------------
 // Input buffers
 //-----------------------------------------------------------------------------
-
-// ignore all control characters as spaces
-static bool is_space(char c) {
-    return c >= 0 && c <= BL;
-}
 
 static bool only_blanks(const char* str, int len) {
     for (int i = 0; i < len; ++i) {
@@ -2171,24 +2165,24 @@ void fTYPE(Word* word) {
 void fEMIT(Word* word) {
     (void)word;
     char c = (char)POP();
-    putchar(c);
+    print_char(c);
 }
 
 void fCR(Word* word) {
     (void)word;
-    putchar(CR);
+    print_char(CR);
 }
 
 void fSPACE(Word* word) {
     (void)word;
-    putchar(BL);
+    print_char(BL);
 }
 
 void fSPACES(Word* word) {
     (void)word;
     int n = POP();
     for (int i = 0; i < n; i++) {
-        putchar(BL);
+        print_char(BL);
     }
 }
 
@@ -3309,7 +3303,7 @@ void fQUIT_NEXT(Word* word) {
         }
         else {
             if (vm.user->trace) {
-                printf("\"%.*s\" ", len, next_word);
+                print_fmt("\"%.*s\" ", len, next_word);
             }
             vm.pending_xt = xtINTERPRET_NEXT;
         }
@@ -3598,6 +3592,216 @@ void fXABORT_QUOTE(Word* word) {
     }
 }
 
+void fAT_XY(Word* word) {
+    (void)word;
+    int y = POP();
+    int x = POP();
+    f_at_xy(x, y);
+}
+
+void fPAGE(Word* word) {
+    (void)word;
+    f_page();
+}
+
+void fKEY_QUERY(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(key_available()));
+}
+
+void fKEY(Word* word) {
+    (void)word;
+    int key = get_key();
+    PUSH(key);
+}
+
+void fEKEY_QUERY(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(key_available()));
+}
+
+void fEKEY(Word* word) {
+    (void)word;
+    uint32_t ekey = get_ekey();
+    PUSH(ekey);
+}
+
+void fEKEY_TO_CHAR(Word* word) {
+    (void)word;
+    uint32_t ekey = POP();
+    int c = ekey_to_char(ekey);
+    if (c == 0) {
+        PUSH(ekey);
+        PUSH(F_FALSE);
+    }
+    else {
+        PUSH(c);
+        PUSH(F_TRUE);
+    }
+}
+
+void fEKEY_TO_FKEY(Word* word) {
+    (void)word;
+    uint32_t ekey = POP();
+    int fkey = ekey_to_fkey(ekey);
+    if (fkey == 0) {
+        PUSH(ekey);
+        PUSH(F_FALSE);
+    }
+    else {
+        PUSH(fkey);
+        PUSH(F_TRUE);
+    }
+}
+
+void fEMIT_QUERY(Word* word) {
+    (void)word;
+    PUSH(F_TRUE);  // STDOUT is always ready for emitting
+}
+
+void fK_ALT_MASK(Word* word) {
+    (void)word;
+    PUSH(KMOD_ALT);
+}
+
+void fK_CTRL_MASK(Word* word) {
+    (void)word;
+    PUSH(KMOD_CTRL);
+}
+
+void fK_SHIFT_MASK(Word* word) {
+    (void)word;
+    PUSH(KMOD_SHIFT);
+}
+
+void fK_UP(Word* word) {
+    (void)word;
+    PUSH(KEY_UP);
+}
+
+void fK_DOWN(Word* word) {
+    (void)word;
+    PUSH(KEY_DOWN);
+}
+
+void fK_LEFT(Word* word) {
+    (void)word;
+    PUSH(KEY_LEFT);
+}
+
+void fK_RIGHT(Word* word) {
+    (void)word;
+    PUSH(KEY_RIGHT);
+}
+
+void fK_HOME(Word* word) {
+    (void)word;
+    PUSH(KEY_HOME);
+}
+
+void fK_END(Word* word) {
+    (void)word;
+    PUSH(KEY_END);
+}
+
+void fK_INSERT(Word* word) {
+    (void)word;
+    PUSH(KEY_INSERT);
+}
+
+void fK_DELETE(Word* word) {
+    (void)word;
+    PUSH(KEY_DELETE);
+}
+
+void fK_PRIOR(Word* word) {
+    (void)word;
+    PUSH(KEY_PRIOR);
+}
+
+void fK_NEXT(Word* word) {
+    (void)word;
+    PUSH(KEY_NEXT);
+}
+
+void fK_F1(Word* word) {
+    (void)word;
+    PUSH(KEY_F1);
+}
+
+void fK_F2(Word* word) {
+    (void)word;
+    PUSH(KEY_F2);
+}
+
+void fK_F3(Word* word) {
+    (void)word;
+    PUSH(KEY_F3);
+}
+
+void fK_F4(Word* word) {
+    (void)word;
+    PUSH(KEY_F4);
+}
+
+void fK_F5(Word* word) {
+    (void)word;
+    PUSH(KEY_F5);
+}
+
+void fK_F6(Word* word) {
+    (void)word;
+    PUSH(KEY_F6);
+}
+
+void fK_F7(Word* word) {
+    (void)word;
+    PUSH(KEY_F7);
+}
+
+void fK_F8(Word* word) {
+    (void)word;
+    PUSH(KEY_F8);
+}
+
+void fK_F9(Word* word) {
+    (void)word;
+    PUSH(KEY_F9);
+}
+
+void fK_F10(Word* word) {
+    (void)word;
+    PUSH(KEY_F10);
+}
+
+void fK_F11(Word* word) {
+    (void)word;
+    PUSH(KEY_F11);
+}
+
+void fK_F12(Word* word) {
+    (void)word;
+    PUSH(KEY_F12);
+}
+
+void fMS(Word* word) {
+    (void)word;
+    int milliseconds = POP();
+    f_ms(milliseconds);
+}
+
+void fTIME_DATE(Word* word) {
+    (void)word;
+    int year, mon, mday, hour, min, sec;
+    f_time_date(&year, &mon, &mday, &hour, &min, &sec);
+    PUSH(sec);
+    PUSH(min);
+    PUSH(hour);
+    PUSH(mday);
+    PUSH(mon);
+    PUSH(year);
+}
+
 //-----------------------------------------------------------------------------
 
 void fAHEAD(Word* word) {
@@ -3628,14 +3832,14 @@ void fWORDS(Word* word) {
         if (!w->hidden) {
             int name_len = (int)strlen(w->name);
             if (width + name_len + 1 > MAX_WIDTH) {
-                printf("\n");
+                print_char(CR);
                 width = 0;
             }
-            printf("%s ", w->name);
+            print_fmt("%s ", w->name);
             width += name_len + 1;
         }
     }
-    printf("\n");
+    print_char(CR);
 }
 
 void fCOUNT(Word* word) {
@@ -3687,7 +3891,7 @@ void fDOT_QUOTE(Word* word) {
         str_comma(str, len);
     }
     else {
-        printf("%.*s", len, str);
+        print_string(str, len);
     }
 }
 
@@ -3697,7 +3901,7 @@ void fXDOT_QUOTE(Word* word) {
     const char* str = (char*)vm.ip;
     // allocation was aligned to CELL_SZ
     vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
-    printf("%.*s", len, str);
+    print_string(str, len);
 }
 
 void fENVIRONMENT_Q(Word* word) {
@@ -4020,14 +4224,14 @@ void f_run(void) {
                      word->code != fQUIT_NEXT &&
                      word->code != fINTERPRET_NEXT;
         if (trace) {
-            printf("\n>> %s ", word->name);
+            print_fmt("\n>> %s ", word->name);
         }
 
         word->code(word);
 
         if (trace) {
             int_stack_print(&vm.data_stack, "");
-            putchar(BL);
+            print_char(BL);
         }
     }
 }
@@ -4036,6 +4240,8 @@ void f_run(void) {
 // main
 //-----------------------------------------------------------------------------
 int main(int argc, char* argv[]) {
+    init_console_input();
+
     // init VM
     vm.mem = xcalloc(MEM_SZ, 1);
     vm.mem_bot = 0;

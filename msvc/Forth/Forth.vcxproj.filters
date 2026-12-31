@@ -35,6 +35,9 @@
     <ClCompile Include="..\..\block.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\system.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\forth.h">
@@ -53,6 +56,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\utstring.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\system.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

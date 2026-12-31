@@ -83,6 +83,15 @@ void str_toupper(char* str) {
     }
 }
 
+// ignore all control characters as spaces
+bool is_space(char c) {
+    return c >= 0 && c <= 32;
+}
+
+bool is_printable(char c) {
+    return (c >= 32 && c <= 126);
+}
+
 static int numbered_file_suffix(const char* name, const char* base,
                                 int* number) {
     size_t base_len = strlen(base);

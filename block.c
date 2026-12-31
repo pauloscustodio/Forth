@@ -6,12 +6,10 @@
 
 #include "block.h"
 #include "forth.h"
+#include "system.h"
+#include "utils.h"
 #include "utils.h"
 #include <string.h>
-
-static bool is_printable(char c) {
-    return (c >= 32 && c <= 126);
-}
 
 static void init_block(Blocks* blocks, int index, int blk) {
     xassert(index >= 0 && index < NUM_BLK_BUFFERS);
@@ -254,19 +252,19 @@ void blocks_list(Blocks* blocks, int blk) {
 
     vm.user->scr = blk;
     Block* block = blocks_get(blocks, blk, true);
-    printf("\nBlock %d\n", blk);
+    print_fmt("\nBlock %d\n", blk);
     for (int row = 0; row < BLOCK_ROWS; ++row) {
-        printf("%2d  ", row + 1);
+        print_fmt("%2d  ", row + 1);
         for (int col = 0; col < BLOCK_COLS; ++col) {
             char c = block->data[row * BLOCK_COLS + col];
             if (is_printable(c)) {
-                putchar(c);
+                print_char(c);
             }
             else {
-                putchar('?');
+                print_char('?');
             }
         }
-        putchar('\n');
+        print_char(CR);
     }
 }
 

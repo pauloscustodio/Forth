@@ -34,7 +34,7 @@ TASKS 		?= 16
 #------------------------------------------------------------------------------
 # Object files
 #------------------------------------------------------------------------------
-FORTH_SRCS		= forth.c block.c math.c utils.c
+FORTH_SRCS		= forth.c block.c math.c system.c utils.c
 TXT2BLK_SRCS	= txt2blk.c utils.c
 BLK2TXT_SRCS	= blk2txt.c utils.c
 
@@ -75,7 +75,7 @@ README.md: $(FORTH_EXE) t/update_words.pl
 # test
 #------------------------------------------------------------------------------
 test: $(FORTH_EXE) $(TXT2BLK_EXE) $(BLK2TXT_EXE) README.md
-	perl -S prove --state=slow,save -j$(TASKS) t/*.t
+	HARNESS_ACTIVE=1 perl -S prove --state=slow,save -j$(TASKS) t/*.t
 
 #------------------------------------------------------------------------------
 # tidy

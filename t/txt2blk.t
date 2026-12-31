@@ -2,6 +2,8 @@
 
 BEGIN { use lib 't'; require 'testlib.pl'; }
 
+print "Current directory:\n";
+system("cd");
 system("dir");
 
 # no arguments

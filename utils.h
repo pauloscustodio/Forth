@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include <stdbool.h>
 #include <stddef.h>
 #include <stdlib.h>
 
@@ -50,6 +51,8 @@ char* xmalloc_strndup_(const char* str, size_t n);
 // strings
 int case_compare_n(const char* s1, const char* s2, int n);
 void str_toupper(char* str);
+bool is_space(char c);
+bool is_printable(char c);
 
 // Enumerate regular files named <base>-<digits>.fth, in unspecified order.
 // The callback's path is valid only for the duration of the call.

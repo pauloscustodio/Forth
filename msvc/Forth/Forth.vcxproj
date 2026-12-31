@@ -24,12 +24,14 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\block.c" />
+    <ClCompile Include="..\..\system.c" />
     <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\forth.c" />
     <ClCompile Include="..\..\utils.c" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\block.h" />
+    <ClInclude Include="..\..\system.h" />
     <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\forth.h" />
     <ClInclude Include="..\..\utils.h" />
