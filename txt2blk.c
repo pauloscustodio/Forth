@@ -16,18 +16,16 @@
 typedef struct {
     char* buffer;
     size_t size;
-    size_t capacity;
 } BlockBuffer;
 
 char* block_buffer(BlockBuffer* blocks, size_t block_nr) {
     // grow buffer if needed
     size_t needed_size = (block_nr + 1) * BLOCK_SZ;
-    if (blocks->capacity < needed_size) {
-        blocks->capacity = needed_size;
-        blocks->buffer = xrealloc(blocks->buffer, blocks->capacity);
-        memset(blocks->buffer + blocks->size, BL, blocks->capacity - blocks->size);
+    if (blocks->size < needed_size) {
+        blocks->buffer = xrealloc(blocks->buffer, needed_size);
+        memset(blocks->buffer + blocks->size, BL, needed_size - blocks->size);
+        blocks->size = needed_size;
     }
-    blocks->size = needed_size;
     return blocks->buffer + block_nr * BLOCK_SZ;
 }
 
