@@ -7,32 +7,12 @@
 #pragma once
 
 #include "block.h"
+#include "files.h"
+#include "types.h"
 #include "utstring.h"
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
-
-//-----------------------------------------------------------------------------
-// types
-//-----------------------------------------------------------------------------
-typedef unsigned char uchar;
-typedef unsigned int uint;
-typedef int64_t dint;
-typedef uint64_t udint;
-
-#define CHAR_SZ 1
-#define CELL_SZ sizeof(int)
-#define DCELL_SZ sizeof(dint)
-#define FCELL_SZ sizeof(double)
-
-#define ALIGN(x, w) (((x) + (w) - 1) & ~((w) - 1))
-
-_Static_assert(CELL_SZ == 4, "int must be 4 bytes");
-_Static_assert(DCELL_SZ == 8, "dint must be 8 bytes");
-
-#define UDINT_MAKE(high, low) (((udint)(high) << 32) | (uint)(low))
-#define UDINT_HIGH(d) ((uint)((d) >> 32))
-#define UDINT_LOW(d) ((uint)(d))
 
 //-----------------------------------------------------------------------------
 // constants
@@ -41,6 +21,7 @@ _Static_assert(DCELL_SZ == 8, "dint must be 8 bytes");
 
 #define MEM_SZ          (1024*1024)
 #define BUFFER_SZ       1024
+#define WORDBUF_SZ      (4*1024)
 #define INPUT_STACK     16
 #define NUMBER_SZ       256
 #define PAD_SZ          256
@@ -156,6 +137,7 @@ typedef struct InputBuffer {
     int size;                       // number of characters in buffer
     int pos;                        // current position in buffer
     int blk;                        // BLK if reading from a block, 0 otherwise
+    int file_id;                    // read via files_xxx() interface
     FILE* fp;                       // input stream, NULL for a string
     bool needs_close;               // need to close file handle
     dint file_offset;               // file offset of last string read
@@ -166,8 +148,8 @@ typedef struct User {
     char pad[PAD_SZ];               // buffer for temporary strings
     char number_buffer[NUMBER_SZ];  // buffer for number conversion
     int number_buffer_pos;          // position in number_buffer
-    char word_buffer[BUFFER_SZ];    // buffer for WORD
-    int word_buffer_pos;            // position in word_buffer
+    char wordbuf[WORDBUF_SZ];       // buffer for WORD and S"
+    int wordbuf_pos;                // position in word_buffer
     InputBuffer input_buffer[INPUT_STACK];  // stack of input buffers
     int input_depth;                // depth of input buffers
     Blocks blocks;                  // block buffers
@@ -218,10 +200,14 @@ typedef struct VM {
     // dictionary
     Word* words;
 
+    // files
+    Files files;                    // list of open files
+    IncludedFiles included_files;   // list of included files
+
     int* ip;                        // instruction pointer
     UT_string* error_message;       // error message from ABORT
     int pending_xt;                 // xt waiting execution, 0 for none
-    int interpret_continuation[2];  // continuation for INTERPRET_NEXT
+    int interpret_continuation[1];  // continuation for INTERPRET_NEXT
     int catch_continuation[1];      // continuation for CATCH
     const char* next_word;          // next word to execute
     int next_word_len;              // length of next word
@@ -364,8 +350,14 @@ int word_xt(Word* word);
 // WORD buffer
 //-----------------------------------------------------------------------------
 
-// returns pointer to counted string in word_buffer
-char* add_word_buffer(const char* word, int len);
+// return pointer to zero-terminated string in wordbuf
+char* add_stringz(const char* str, int len);
+
+// returns pointer to counted string in wordbuf
+char* add_counted_str(const char* word, int len);
+
+// return pointer to new string transient area
+char* add_transient_string(const char* str, int len);
 
 //-----------------------------------------------------------------------------
 // Number buffer
@@ -393,6 +385,7 @@ void input_push_fh(FILE* fp);
 void input_push_file(const char* filename);
 void input_push_str(const char* str, int len);
 void input_push_blk(int blk);
+void input_push_file_id(int file_id);
 void input_pop(void);
 bool refill_buffer(void);
 void f_evaluate(const char* str, int len);
@@ -404,6 +397,9 @@ const char* parse_word(char delimiter, int* len);
 
 // scan input up to given depth, return NULL if no more input
 const char* parse_word_to_depth(char delimiter, int min_depth, int* len);
+
+// scan for a backslash-escaped string, return NULL if no more input
+const char* parse_backslash_escaped_string(int* len);
 
 //-----------------------------------------------------------------------------
 // Number parsing

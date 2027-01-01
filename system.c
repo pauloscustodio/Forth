@@ -5,6 +5,7 @@
 //-----------------------------------------------------------------------------
 
 #include "system.h"
+#include "utils.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <time.h>
@@ -27,12 +28,25 @@ static HANDLE hStdin = NULL;
 
 void init_console_input() {
 #ifdef _WIN32
+    // create a console input handle to read the keyboard input
     if (!hStdin) {
         hStdin = GetStdHandle(STD_INPUT_HANDLE);
         if (hStdin == INVALID_HANDLE_VALUE) {
             fputs("Failed to get console input handle", stderr);
             exit(EXIT_FAILURE);
         }
+    }
+#endif
+}
+
+void init_console_output() {
+#ifdef _WIN32
+    // enable ANSI escape sequences on Windows 10 and later
+    HANDLE hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    DWORD dwMode = 0;
+    if (hOut != INVALID_HANDLE_VALUE &&
+            GetConsoleMode(hOut, &dwMode)) {
+        SetConsoleMode(hOut, dwMode | ENABLE_VIRTUAL_TERMINAL_PROCESSING);
     }
 #endif
 }
@@ -399,4 +413,33 @@ void f_time_date(int* year, int* mon, int* mday, int* hour, int* min,
     if (sec) {
         *sec = local.tm_sec;
     }
+}
+
+void f_dump(const char* data, int addr, int size) {
+    int addr_lo = addr & ~15;
+    int addr_hi = (addr + size + 15) & ~15;
+    for (int p = addr_lo; p < addr_hi; p += 16) {
+        printf("\n%08x  ", p);
+        for (int i = 0; i < 16; ++i) {
+            int offset = p + i - addr;
+            if (offset >= 0 && offset < size) {
+                printf("%02x ", (unsigned char)data[offset]);
+            }
+            else {
+                printf("   ");
+            }
+        }
+        printf(" ");
+        for (int i = 0; i < 16; ++i) {
+            int offset = p + i - addr;
+            if (offset >= 0 && offset < size) {
+                unsigned char c = (unsigned char)data[offset];
+                printf("%c", is_printable(c) ? c : '.');
+            }
+            else {
+                printf(" ");
+            }
+        }
+    }
+    printf("\n");
 }

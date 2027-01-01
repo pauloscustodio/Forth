@@ -24,6 +24,7 @@
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\block.c" />
+    <ClCompile Include="..\..\files.c" />
     <ClCompile Include="..\..\system.c" />
     <ClCompile Include="..\..\math.c" />
     <ClCompile Include="..\..\forth.c" />
@@ -31,9 +32,11 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\block.h" />
+    <ClInclude Include="..\..\files.h" />
     <ClInclude Include="..\..\system.h" />
     <ClInclude Include="..\..\math.h" />
     <ClInclude Include="..\..\forth.h" />
+    <ClInclude Include="..\..\types.h" />
     <ClInclude Include="..\..\utils.h" />
     <ClInclude Include="..\..\utlist.h" />
     <ClInclude Include="..\..\utstring.h" />

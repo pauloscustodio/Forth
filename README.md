@@ -23,6 +23,9 @@ In non-interactive mode, QUIT terminates script execution rather than switching 
 
 .S outputs the values in decimal, independently of BASE.
 
+Interpreted S" and S\" strings share a rotating transient buffer of 4k bytes. A string remains valid until
+its buffer is reused by a later interpreted string.
+
 # Implemented WORDS
 ```
 BLOCK:
@@ -46,10 +49,10 @@ CORE EXT:
     .R 0<> 0> 2>R 2R> 2R@ :NONAME <> ?DO ACTION-OF AGAIN BUFFER: CASE
     COMPILE, DEFER DEFER! DEFER@ ENDCASE ENDOF ERASE FALSE HEX HOLDS IS
     MARKER NIP OF PAD PARSE PARSE-NAME PICK REFILL RESTORE-INPUT ROLL
-    SAVE-INPUT SOURCE-ID TO TRUE TUCK U.R U> UNUSED VALUE WITHIN [COMPILE]
-    \
+    SAVE-INPUT SOURCE-ID S\" TO TRUE TUCK U.R U> UNUSED VALUE WITHIN
+    [COMPILE] \
   Missing:
-    .( C" S\"
+    .( C"
 
 DOUBLE:
     2CONSTANT 2LITERAL 2VARIABLE D+ D- D. D.R D0< D0= D2* D2/ D< D= D>S
@@ -74,16 +77,12 @@ FACILITY EXT:
     K-INSERT K-LEFT K-NEXT K-PRIOR K-RIGHT K-SHIFT-MASK K-UP MS TIME&DATE
 
 FILE:
-    ( S" SOURCE-ID
-  Missing:
-    BIN CLOSE-FILE CREATE-FILE DELETE-FILE FILE-POSITION FILE-SIZE
+    ( BIN CLOSE-FILE CREATE-FILE DELETE-FILE FILE-POSITION FILE-SIZE
     INCLUDE-FILE INCLUDED OPEN-FILE R/O R/W READ-FILE READ-LINE
-    REPOSITION-FILE RESIZE-FILE W/O WRITE-FILE WRITE-LINE
+    REPOSITION-FILE RESIZE-FILE S" SOURCE-ID W/O WRITE-FILE WRITE-LINE
 
 FILE EXT:
-    REFILL
-  Missing:
-    FILE-STATUS FLUSH-FILE INCLUDE RENAME-FILE REQUIRE REQUIRED S\"
+    FILE-STATUS FLUSH-FILE INCLUDE REFILL RENAME-FILE REQUIRE REQUIRED S\"
 
 FLOATING:
     >FLOAT F! F@ FCONSTANT FLITERAL FVARIABLE
@@ -130,9 +129,9 @@ STRING EXT:
     REPLACES SUBSTITUTE UNESCAPE
 
 TOOLS:
-    .S ? WORDS
+    .S ? DUMP WORDS
   Missing:
-    DUMP SEE
+    SEE
 
 TOOLS EXT:
     AHEAD BYE STATE
@@ -153,8 +152,9 @@ XCHAR EXT:
 
 NOT STANDARD:
     #! #IN #TIB -2ROT -ROT .FS .RS 0<= 0>= 2FIELD: <= >= CONVERT D0<= D0<>
-    D0> D0>= D<= D<> D> D>= DPL DU<= DU> DU>= EXPECT LATEST NUMBER NUMBER?
-    PARSE-WORD QUERY RDROP SPAN TIB TRACE U<= U>=
+    D0> D0>= D<= D<> D> D>= DPL DU<= DU> DU>= EXPECT FS-DIRECTORY
+    FS-EXECUTABLE FS-EXISTS FS-READABLE FS-REGULAR FS-SYMLINK FS-WRITABLE
+    LATEST NUMBER NUMBER? PARSE-WORD QUERY RDROP SPAN TIB TRACE U<= U>=
 ```
 
 # Documentation of not standard words
@@ -282,6 +282,45 @@ name Execution:
 ( addr1 -- addr2 )
 
 Add the offset calculated during the compile-time action to addr1 giving the address addr2.
+
+## FILE-STATUS
+
+Return the status of the file identified by the character string c-addr u. If the file exists, ior is zero; otherwise ior is the implementation-defined I/O result code. x contains implementation-defined information about the file.
+
+## FS-DIRECTORY 
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file is a directory.
+
+## FS-EXECUTABLE 
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file is executable.
+
+## FS-EXISTS 
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file exists.
+
+## FS-READABLE 
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file is reaadable.
+
+## FS-REGULAR 
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file is a regular file.
+
+## FS-SYMLINK 
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file is a symbolic link.
+
+## FS-WRITABLE
+( -- x )
+
+Returns the bitmask returned by FILE-STATUS if the file is writeable.
 
 ## RDROP
 (R: x -- )

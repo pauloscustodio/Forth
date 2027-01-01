@@ -507,20 +507,45 @@ int word_xt(Word* word) {
 // WORD buffer
 //-----------------------------------------------------------------------------
 
-// returns pointer to counted string in word_buffer
-char* add_word_buffer(const char* word, int len) {
+static char* copy_transient_string(const char* str,
+                                   int prefix_len, int len, int suffix_len
+                                  ) {
+    int total_len = prefix_len + len + suffix_len;
+    if (prefix_len < 0 || len < 0 || suffix_len < 0 || total_len > WORDBUF_SZ) {
+        die("Invalid string length: %d", total_len);
+    }
+    if (vm.user->wordbuf_pos + total_len > WORDBUF_SZ) {
+        vm.user->wordbuf_pos = 0;   // overwrite from start of buffer
+    }
+
+    char* buffer = vm.user->wordbuf + vm.user->wordbuf_pos;
+    vm.user->wordbuf_pos += total_len;
+    memset(buffer, 0, prefix_len);
+    memcpy(buffer + prefix_len, str, len);
+    memset(buffer + prefix_len + len, 0, suffix_len);
+    return buffer;
+}
+
+// returns pointer to zero-terminated string in wordbuf
+char* add_stringz(const char* str, int len) {
+    char* ptr = copy_transient_string(str, 0, len, 1);
+    ptr[len] = '\0'; // null terminator
+    return ptr;
+}
+
+// returns pointer to counted string in wordbuf
+char* add_counted_str(const char* word, int len) {
     if (len < 0 || len > 255) {
         die("Invalid word length: %d", len);
     }
-    if (vm.user->word_buffer_pos + len + 1 > BUFFER_SZ) {
-        vm.user->word_buffer_pos = 0;   // overwrite from start of buffer
-    }
-
-    char* ptr = vm.user->word_buffer + vm.user->word_buffer_pos;
+    char* ptr = copy_transient_string(word, 1, len, 0);
     ptr[0] = (char)len; // store length in first byte
-    memcpy(ptr + 1, word, len);
-    vm.user->word_buffer_pos += len + 1;
     return ptr;
+}
+
+// return pointer to new string transient area
+char* add_transient_string(const char* str, int len) {
+    return copy_transient_string(str, 0, len, 0);
 }
 
 //-----------------------------------------------------------------------------
@@ -655,6 +680,7 @@ static void alloc_buffer(void) {
     ib->size = 0;
     ib->pos = 0;
     ib->blk = 0;
+    ib->file_id = 0;
 }
 
 static InputBuffer* get_current_buffer(void) {
@@ -679,7 +705,6 @@ void input_push_fh(FILE* fp) {
     InputBuffer* ib = get_current_buffer();
     ib->fp = fp;
     ib->needs_close = false;
-    ib->blk = 0;
 }
 
 void input_push_file(const char* filename) {
@@ -697,7 +722,6 @@ void input_push_file(const char* filename) {
     InputBuffer* ib = get_current_buffer();
     ib->fp = fp;
     ib->needs_close = true;
-    ib->blk = 0;
 }
 
 void input_push_str(const char* str, int len) {
@@ -715,7 +739,6 @@ void input_push_str(const char* str, int len) {
     memcpy(ib->buffer, str, len);
     ib->pos = 0;
     ib->size = len;
-    ib->blk = 0;
 }
 
 void input_push_blk(int blk) {
@@ -731,6 +754,20 @@ void input_push_blk(int blk) {
     ib->pos = 0;
     ib->size = BLOCK_SZ;
     ib->blk = blk;
+}
+
+void input_push_file_id(int file_id) {
+    if (file_id <= 0) {
+        die("Invalid file ID %d", file_id);
+    }
+
+    if (vm.user->input_depth >= INPUT_STACK) {
+        die("Input stack overflow");
+    }
+
+    alloc_buffer();
+    InputBuffer* ib = get_current_buffer();
+    ib->file_id = file_id;
 }
 
 void input_pop(void) {
@@ -761,6 +798,24 @@ bool refill_buffer(void) {
         memcpy(ib->buffer, block->data, BLOCK_SZ);
         ib->pos = 0;
         ib->size = BLOCK_SZ;
+        return true;
+    }
+
+    // check if reading from file ID
+    if (ib->file_id > 0) {
+        int ec;
+        int ok;
+        int num_read = files_read_line(&vm.files, ib->file_id, ib->buffer, BUFFER_SZ,
+                                       &ok, &ec);
+        if (num_read < 0) {
+            die("Failed to read input file: %d", ec);
+        }
+        if (!ok) {
+            return false; // no more input
+        }
+        ib->pos = 0;
+        ib->size = num_read;
+        ib->source = ib->buffer;
         return true;
     }
 
@@ -873,7 +928,6 @@ static const char* collect_word(InputBuffer* ib, char delimiter, int* len) {
 
 const char* parse_word(char delimiter, int* len) {
     *len = 0;
-
     InputBuffer* ib = get_current_buffer();
     skip_leading_spaces(ib, delimiter);
     return collect_word(ib, delimiter, len);
@@ -911,6 +965,96 @@ const char* parse_word_to_depth(char delimiter, int min_depth, int* len) {
     }
 
     return NULL; // no more input
+}
+
+const char* parse_backslash_escaped_string(int* len) {
+    *len = 0;
+    UT_string* str;
+    utstring_new(str);
+
+    InputBuffer* ib = get_current_buffer();
+    while (ib->pos < ib->size) {
+        char c = ib->buffer[ib->pos++];
+        if (c == '\0') {
+            break; // end of buffer
+        }
+        else if (c == '"') {
+            ib->pos++; // skip the closing quote
+            break; // end of string
+        }
+        else if (c == '\\') {
+            if (ib->pos >= ib->size) {
+                break; // end of buffer
+            }
+            c = ib->buffer[ib->pos++];
+            switch (c) {
+            case 'a':
+                utstring_printf(str, "%c", '\a');
+                break;
+            case 'b':
+                utstring_printf(str, "%c", '\b');
+                break;
+            case 'e':
+                utstring_printf(str, "%c", 0x1b);
+                break;
+            case 'f':
+                utstring_printf(str, "%c", '\f');
+                break;
+            case 'l':
+                utstring_printf(str, "%c", '\n');
+                break;
+            case 'm':
+                utstring_printf(str, "%c%c", '\r', '\n');
+                break;
+            case 'n':
+                utstring_printf(str, "%c", '\n');
+                break;
+            case 'q':
+                utstring_printf(str, "%c", '"');
+                break;
+            case 'r':
+                utstring_printf(str, "%c", '\r');
+                break;
+            case 't':
+                utstring_printf(str, "%c", '\t');
+                break;
+            case 'v':
+                utstring_printf(str, "%c", '\v');
+                break;
+            case 'z':
+                utstring_printf(str, "%c", 0);
+                break;
+            case '"':
+                utstring_printf(str, "%c", '"');
+                break;
+            case '\\':
+                utstring_printf(str, "%c", '\\');
+                break;
+            case 'x':
+                if (ib->pos + 1 < ib->size &&
+                        is_xdigit(ib->buffer[ib->pos]) &&
+                        is_xdigit(ib->buffer[ib->pos + 1])
+                   ) {
+                    char hex[3] = { ib->buffer[ib->pos], ib->buffer[ib->pos + 1], '\0' };
+                    int hex_value = (int)strtol(hex, NULL, 16);
+                    utstring_printf(str, "%c", (char)hex_value);
+                    ib->pos += 2;
+                }
+                break;
+            default:
+                break; // ignore all other characters after backslash
+            }
+        }
+        else {
+            utstring_printf(str, "%c", c);
+        }
+    }
+
+    // return copy of string in word buffer
+    *len = (int)utstring_len(str);
+    const char* ret = add_stringz(utstring_body(str), *len);
+    utstring_free(str);
+    return ret;
 }
 
 //-----------------------------------------------------------------------------
@@ -1932,6 +2076,7 @@ void fXMARKER(Word* word) {
         DL_DELETE(vm.words, w);
     }
     set_here(save_here);
+    delete_included_paths(&vm.included_files);
 }
 
 void fWORD(Word* word) {
@@ -1939,7 +2084,7 @@ void fWORD(Word* word) {
     char delimiter = (char)POP();
     int len;
     const char* name = parse_word(delimiter, &len);
-    char* cname = add_word_buffer(name, len);
+    const char* cname = add_counted_str(name, len);
     PUSH(mem_addr(cname));
 }
 
@@ -2033,8 +2178,11 @@ void fSOURCE_ID(Word* word) {
     else if (ib->fp == stdin) {
         PUSH(0);        // stdin input
     }
+    else if (ib->file_id > 0) {
+        PUSH(ib->file_id);  // file input with ID
+    }
     else {
-        PUSH(fileno(ib->fp)); // file input
+        PUSH(fileno(ib->fp)); // file input via FILE* pointer
     }
 }
 
@@ -2302,9 +2450,9 @@ void fINTERPRET_NEXT(Word* word) {
         }
         else {
             // create continuation to schedule execution
-            vm.interpret_continuation[0] = xt;
-            vm.interpret_continuation[1] = xtQUIT_NEXT;
+            vm.interpret_continuation[0] = xtQUIT_NEXT;
             vm.ip = vm.interpret_continuation;
+            vm.pending_xt = xt;
             return;
         }
     }
@@ -3883,6 +4031,316 @@ void fEND_STRUCTURE(Word* word) {
     store(addr, offset); // store size of structure
 }
 
+void fR_O(Word* word) {
+    (void)word;
+    PUSH(R_O);
+}
+
+void fW_O(Word* word) {
+    (void)word;
+    PUSH(W_O);
+}
+
+void fR_W(Word* word) {
+    (void)word;
+    PUSH(R_W);
+}
+
+void fBIN(Word* word) {
+    (void)word;
+    // no-op, all files opened in binary mode
+}
+
+void fCREATE_FILE(Word* word) {
+    (void)word;
+    int mode = POP();
+    int len = POP();
+    const char* path = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    File* file = files_create(&vm.files, path, len, mode, &ec);
+    if (file == NULL) {
+        PUSH(0);
+        PUSH(ec);
+    }
+    else {
+        PUSH(file->id);
+        PUSH(0);
+    }
+}
+
+void fOPEN_FILE(Word* word) {
+    (void)word;
+    int mode = POP();
+    int len = POP();
+    const char* path = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    File* file = files_open(&vm.files, path, len, mode, &ec);
+    if (file == NULL) {
+        PUSH(0);
+        PUSH(ec);
+    }
+    else {
+        PUSH(file->id);
+        PUSH(0);
+    }
+}
+
+void fREAD_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int len = POP();
+    char* buf = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    int bytes_read = files_read_bytes(&vm.files, file_id, buf, len, &ec);
+    if (bytes_read < 0) {
+        PUSH(0);
+        PUSH(ec);
+    }
+    else {
+        PUSH(bytes_read);
+        PUSH(0);
+    }
+}
+
+void fWRITE_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int len = POP();
+    char* buf = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    if (!files_write_bytes(&vm.files, file_id, buf, len, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fREAD_LINE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int len = POP();
+    char* buf = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    int ok = false;
+    int bytes_read = files_read_line(&vm.files, file_id, buf, len, &ok, &ec);
+    if (bytes_read < 0) {
+        PUSH(0);
+        PUSH(F_FALSE);
+        PUSH(ec);
+    }
+    else {
+        PUSH(bytes_read);
+        PUSH(F_BOOL(ok));
+        PUSH(0);
+    }
+}
+
+void fWRITE_LINE(Word* word) {
+    (void)word;
+    (void)word;
+    int file_id = POP();
+    int len = POP();
+    char* buf = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    if (!files_write_line(&vm.files, file_id, buf, len, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fFILE_POSITION(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int ec = ErrorNone;
+    dint fpos = files_position(&vm.files, file_id, &ec);
+    if (fpos < 0) {
+        DPUSH(0);
+        PUSH(ec);
+    }
+    else {
+        DPUSH(fpos);
+        PUSH(0);
+    }
+}
+
+void fREPOSITION_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    dint fpos = DPOP();
+    int ec = ErrorNone;
+    files_reposition(&vm.files, file_id, fpos, &ec);
+    if (ec != ErrorNone) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fFILE_SIZE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int ec = ErrorNone;
+    dint fpos = files_size(&vm.files, file_id, &ec);
+    if (fpos < 0) {
+        DPUSH(0);
+        PUSH(ec);
+    }
+    else {
+        DPUSH(fpos);
+        PUSH(0);
+    }
+}
+
+void fRESIZE_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    dint fpos = DPOP();
+    int ec = ErrorNone;
+    if (!files_resize(&vm.files, file_id, fpos, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fFLUSH_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int ec = ErrorNone;
+    if (!files_flush(&vm.files, file_id, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fCLOSE_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    int ec = ErrorNone;
+    if (!files_close(&vm.files, file_id, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fDELETE_FILE(Word* word) {
+    (void)word;
+    int len = POP();
+    const char* path = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    if (!file_delete(path, len, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fRENAME_FILE(Word* word) {
+    (void)word;
+    int len2 = POP();
+    const char* path2 = (char*)mem_ptr(POP());
+    int len1 = POP();
+    const char* path1 = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    if (!file_rename(path1, len1, path2, len2, &ec)) {
+        PUSH(ec);
+    }
+    else {
+        PUSH(0);
+    }
+}
+
+void fINCLUDED(Word* word) {
+    (void)word;
+    int len = POP();
+    const char* path = (char*)mem_ptr(POP());
+    files_included(&vm.files, &vm.included_files, path, len);
+}
+
+void fINCLUDE_FILE(Word* word) {
+    (void)word;
+    int file_id = POP();
+    files_include_file(&vm.files, &vm.included_files, file_id);
+}
+
+void fINCLUDE(Word* word) {
+    (void)word;
+    int len;
+    const char* path = parse_word(BL, &len);
+    files_included(&vm.files, &vm.included_files, path, len);
+}
+
+void fREQUIRE(Word* word) {
+    (void)word;
+    int len;
+    const char* path = parse_word(BL, &len);
+    files_required(&vm.files, &vm.included_files, path, len);
+}
+
+void fREQUIRED(Word* word) {
+    (void)word;
+    int len = POP();
+    const char* path = (char*)mem_ptr(POP());
+    files_required(&vm.files, &vm.included_files, path, len);
+}
+
+void fFILE_STATUS(Word* word) {
+    (void)word;
+    int len = POP();
+    const char* path = (char*)mem_ptr(POP());
+    int ec = ErrorNone;
+    FileStatus status = file_status(path, len, &ec);
+    PUSH((int)status);
+    PUSH(ec);
+}
+
+void fFS_EXISTS(Word* word) {
+    (void)word;
+    PUSH(FS_EXISTS);
+}
+
+void fFS_REGULAR(Word* word) {
+    (void)word;
+    PUSH(FS_REGULAR);
+}
+
+void fFS_DIRECTORY(Word* word) {
+    (void)word;
+    PUSH(FS_DIRECTORY);
+}
+
+void fFS_SYMLINK(Word* word) {
+    (void)word;
+    PUSH(FS_SYMLINK);
+}
+
+void fFS_READABLE(Word* word) {
+    (void)word;
+    PUSH(FS_READABLE);
+}
+
+void fFS_WRITABLE(Word* word) {
+    (void)word;
+    PUSH(FS_WRITABLE);
+}
+
+void fFS_EXECUTABLE(Word* word) {
+    (void)word;
+    PUSH(FS_EXECUTABLE);
+}
+
+
+
 
 //-----------------------------------------------------------------------------
 
@@ -3953,7 +4411,7 @@ void fS_QUOTE(Word* word) {
         str_comma(str, len);
     }
     else {
-        PUSH(mem_addr(str));
+        PUSH(mem_addr(add_transient_string(str, len)));
         PUSH(len);
     }
 }
@@ -3993,16 +4451,45 @@ void fENVIRONMENT_Q(Word* word) {
     f_environment_q(query, len);
 }
 
+void fS_BACKSLASH_QUOTE(Word* word) {
+    (void)word;
+    int len;
+    const char* str = parse_backslash_escaped_string(&len);
+    if (vm.user->state == STATE_COMPILE) {
+        comma(xtXS_BACKSLASH_QUOTE);
+        comma(len);
+        str_comma(str, len);
+    }
+    else {
+        PUSH(mem_addr(add_transient_string(str, len)));
+        PUSH(len);
+    }
+}
+
+void fXS_BACKSLASH_QUOTE(Word* word) {
+    (void)word;
+    int len = *vm.ip++;
+    const char* str = (char*)vm.ip;
+    // allocation was aligned to CELL_SZ
+    vm.ip += ALIGN(len + 1, CELL_SZ) / CELL_SZ;
+    PUSH(mem_addr(str));
+    PUSH(len);
+}
+
+void fDUMP(Word* word) {
+    (void)word;
+    int len = POP();
+    int addr = POP();
+    f_dump((char*)mem_ptr(addr), addr, len);
+}
+
 //-----------------------------------------------------------------------------
 // environment queries
 //-----------------------------------------------------------------------------
-void f_environment_q(const char* query_, int len) {
-    UT_string* query;
-    utstring_new(query);
-    utstring_bincpy(query, query_, len);
-    str_toupper(utstring_body(query));
-
-#define IS(s) strcmp(utstring_body(query), s) == 0
+void f_environment_q(const char* query, int len) {
+    char* query_str = add_stringz(query, len);
+    str_toupper(query_str);
+#define IS(s) strcmp(query_str, s) == 0
 
     if (IS("/COUNTED-STRING")) {
         PUSH(MAX_CSTRING_SZ);
@@ -4159,7 +4646,6 @@ void f_environment_q(const char* query_, int len) {
         PUSH(F_FALSE);
     }
 #undef IS
-    utstring_free(query);
 }
 
 //-----------------------------------------------------------------------------
@@ -4323,6 +4809,8 @@ void f_run(void) {
 //-----------------------------------------------------------------------------
 int main(int argc, char* argv[]) {
     init_console_input();
+    init_console_output();
+    files_init(&vm.files, &vm.included_files);
 
     // init VM
     vm.mem = xcalloc(MEM_SZ, 1);
@@ -4372,6 +4860,7 @@ int main(int argc, char* argv[]) {
 
     // terminate
     blocks_close(&vm.user->blocks);
+    files_cleanup(&vm.files, &vm.included_files);
 
     // free memory
     xfree(vm.mem);

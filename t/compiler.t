@@ -211,18 +211,21 @@ forth_ok( <<'END',        "( 1 7 )" );
 		.S
 END
 
-diag "Skip, needs INCLUDED support";
-if (0) {
-    path("$test.inc")->spew(<<'END');
+path("$test.inc")->spew(<<'END');
 21 (
 22
 23
 END
-    forth_ok( <<END, "( 1 21 )" );
+forth_ok( <<END, "( 1 21 )" );
 		1 S" $test.inc" INCLUDED
 		.S
 END
-}
+
+# Repeated REFILL at included-file EOF must not restart that file.
+path("$test.inc")->spew_raw("21 REFILL REFILL 22");
+forth_ok( <<END, "( 1 21 0 0 22 3 )" );
+		1 S" $test.inc" INCLUDED 3 .S
+END
 
 forth_ok( ": x 1 ( 2 3)4 ; x .S", "( 1 4 )" );
 

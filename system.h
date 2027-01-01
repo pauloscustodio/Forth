@@ -39,6 +39,7 @@
 #define KEY_F12     0x0000021B
 
 void init_console_input();
+void init_console_output();
 
 // Pack key_code and modifiers into a 32-bit ekey
 uint32_t pack_ekey(uint32_t key_code, uint32_t modifiers);
@@ -72,3 +73,5 @@ void f_page(void);
 
 void f_ms(int milliseconds);
 void f_time_date(int* year, int* mon, int* mday, int* hour, int* min, int* sec);
+
+void f_dump(const char* data, int addr, int size);

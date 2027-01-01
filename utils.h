@@ -53,6 +53,8 @@ int case_compare_n(const char* s1, const char* s2, int n);
 void str_toupper(char* str);
 bool is_space(char c);
 bool is_printable(char c);
+bool is_digit(char c);
+bool is_xdigit(char c);
 
 // Enumerate regular files named <base>-<digits>.fth, in unspecified order.
 // The callback's path is valid only for the duration of the call.

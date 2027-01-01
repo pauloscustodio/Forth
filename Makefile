@@ -34,7 +34,7 @@ TASKS 		?= 16
 #------------------------------------------------------------------------------
 # Object files
 #------------------------------------------------------------------------------
-FORTH_SRCS		= forth.c block.c math.c system.c utils.c
+FORTH_SRCS		= forth.c block.c math.c files.c system.c utils.c
 TXT2BLK_SRCS	= txt2blk.c utils.c
 BLK2TXT_SRCS	= blk2txt.c utils.c
 

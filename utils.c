@@ -92,6 +92,14 @@ bool is_printable(char c) {
     return (c >= 32 && c <= 126);
 }
 
+bool is_digit(char c) {
+    return (c >= '0' && c <= '9');
+}
+
+bool is_xdigit(char c) {
+    return is_digit(c) || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
+}
+
 static int numbered_file_suffix(const char* name, const char* base,
                                 int* number) {
     size_t base_len = strlen(base);
