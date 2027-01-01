@@ -85,18 +85,16 @@ FILE EXT:
     FILE-STATUS FLUSH-FILE INCLUDE REFILL RENAME-FILE REQUIRE REQUIRED S\"
 
 FLOATING:
-    >FLOAT F! F@ FCONSTANT FLITERAL FVARIABLE
-  Missing:
-    D>F F* F+ F- F/ F0< F0= F< F>D FALIGN FALIGNED FDEPTH FDROP FDUP FLOAT+
-    FLOATS FLOOR FMAX FMIN FNEGATE FOVER FROT FROUND FSWAP REPRESENT
+    >FLOAT D>F F! F* F+ F- F/ F0< F0= F< F>D F@ FALIGN FALIGNED FCONSTANT
+    FDEPTH FDROP FDUP FLITERAL FLOAT+ FLOATS FLOOR FMAX FMIN FNEGATE FOVER
+    FROT FROUND FSWAP FVARIABLE REPRESENT
 
 FLOATING EXT:
-    DFFIELD: FFIELD: FVALUE SFFIELD:
-  Missing:
-    DF! DF@ DFALIGN DFALIGNED DFLOAT+ DFLOATS F** F. F>S FABS FACOS FACOSH
-    FALOG FASIN FASINH FATAN FATAN2 FATANH FCOS FCOSH FE. FEXP FEXPM1 FLN
-    FLNP1 FLOG FS. FSIN FSINCOS FSINH FSQRT FTAN FTANH FTRUNC F~ PRECISION
-    S>F SET-PRECISION SF! SF@ SFALIGN SFALIGNED SFLOAT+ SFLOATS
+    DF! DF@ DFALIGN DFALIGNED DFFIELD: DFLOAT+ DFLOATS F** F. F>S FABS
+    FACOS FACOSH FALOG FASIN FASINH FATAN FATAN2 FATANH FCOS FCOSH FE. FEXP
+    FEXPM1 FFIELD: FLN FLNP1 FLOG FS. FSIN FSINCOS FSINH FSQRT FTAN FTANH
+    FTRUNC FVALUE F~ PRECISION S>F SET-PRECISION SF! SF@ SFALIGN SFALIGNED
+    SFFIELD: SFLOAT+ SFLOATS
 
 LOCAL:
   Missing:
@@ -151,10 +149,11 @@ XCHAR EXT:
     X\STRING-
 
 NOT STANDARD:
-    #! #IN #TIB -2ROT -ROT .FS .RS 0<= 0>= 2FIELD: <= >= CONVERT D0<= D0<>
-    D0> D0>= D<= D<> D> D>= DPL DU<= DU> DU>= EXPECT FS-DIRECTORY
-    FS-EXECUTABLE FS-EXISTS FS-READABLE FS-REGULAR FS-SYMLINK FS-WRITABLE
-    LATEST NUMBER NUMBER? PARSE-WORD QUERY RDROP SPAN TIB TRACE U<= U>=
+    #! #IN #TIB -2ROT -FROT -ROT .FS .RS 0<= 0>= 2FIELD: <= >= CONVERT D0<=
+    D0<> D0> D0>= D<= D<> D> D>= DPL DU<= DU> DU>= EXPECT F0<= F0<> F0>
+    F0>= F<= F<> F= F> F>= FS-DIRECTORY FS-EXECUTABLE FS-EXISTS FS-READABLE
+    FS-REGULAR FS-SYMLINK FS-WRITABLE LATEST NUMBER NUMBER? PARSE-WORD
+    QUERY RDROP SPAN TIB TRACE U<= U>=
 ```
 
 # Documentation of not standard words
@@ -270,6 +269,57 @@ of the stack, the opposite of ROT.
 
 Rotate the top three cell pairs on the stack bringing cell pair x5 x6 to the 
 bottom of the stack, the opposite of 2ROT.
+
+## -FROT
+(F: r1 r2 r3 -- r3 r1 r2 )
+
+Rotate the top three floating-point stack entries bringing cell r3 to the bottom
+of the stack, the opposite of FROT.
+
+## F0<=
+( -- flag ) (F: r -- )
+
+flag is true if and only if r is less or equal to zero.
+
+## F0<>
+( -- flag ) (F: r -- )
+
+flag is true if and only if r is different from zero.
+
+## F0>
+( -- flag ) (F: r -- )
+
+flag is true if and only if r is greater than zero.
+
+## F0>=
+( -- flag ) (F: r -- )
+
+flag is true if and only if r is greater or equal to zero.
+
+## F<=
+( -- flag ) (F: r1 r2 -- )
+
+flag is true if and only if r1 is less or equal than r2.
+
+## F<>
+( -- flag ) (F: r1 r2 -- )
+
+flag is true if and only if r1 is different than r2.
+
+## F=
+( -- flag ) (F: r1 r2 -- )
+
+flag is true if and only if r1 is equal to r2.
+
+## F>
+( -- flag ) (F: r1 r2 -- )
+
+flag is true if and only if r1 is greater than r2.
+
+## F>=
+( -- flag ) (F: r1 r2 -- )
+
+flag is true if and only if r1 is greater or equal to r2.
 
 ## 2FIELD:
 ( n1 "<spaces>name" -- n2 )

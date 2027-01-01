@@ -6,7 +6,9 @@
 
 #include "math.h"
 #include "utils.h"
+#include <float.h>
 #include <limits.h>
+#include <math.h>
 
 int f_mod(int a, int b) {
     if (b == 0) {
@@ -146,3 +148,57 @@ bool f_within(uint x, uint lo, uint hi) {
     // implement the same logic as Forth's WITHIN word
     return (x - lo) < (hi - lo);
 }
+
+void f_represent(double x, int significant_digits, 
+    UT_string* digits, int* exponent, bool* is_negative
+){
+    *exponent = 0;
+
+    // handle sign
+    *is_negative = signbit(x);
+    x = fabs(x);
+
+    // use scientific notation to extract exponent and digits
+    // e.g., "1.234567890123456e+03"
+    utstring_clear(digits);
+    utstring_printf(digits, "%.*e", significant_digits - 1, x);
+
+    // parse digits and exponent
+    char* e_pos = strchr(utstring_body(digits), 'e');
+    xassert(e_pos != NULL);
+    *exponent = atoi(e_pos + 1) + 1;
+    *e_pos = '\0';  // terminate digits before 'e'
+
+    // remove decimal point
+    char* dot_pos = strchr(utstring_body(digits), '.');
+    if (dot_pos) {
+        memmove(dot_pos, dot_pos + 1, strlen(dot_pos));  // remove
+    }
+
+    // fix UT_string length
+    utstring_len(digits) = strlen(utstring_body(digits));
+}
+
+// Bitwise comparison for exact encoding (handles +0 vs -0)
+static bool bitwise_equal(double a, double b) {
+    _Static_assert(sizeof(double) == sizeof(uint64_t), "Unexpected double size");
+    uint64_t ua, ub;
+    memcpy(&ua, &a, sizeof(double));
+    memcpy(&ub, &b, sizeof(double));
+    return ua == ub;
+}
+
+bool f_f_tilde(double a, double b, double tolerance) {
+    if (tolerance > 0.0) {
+        return fabs(a - b) < tolerance;
+    }
+    else if (fabs(tolerance) < DBL_EPSILON) {
+        return bitwise_equal(a, b);
+    }
+    else {
+        double scaled_tolerance =
+            fabs(tolerance) * (fabs(a) + fabs(b));
+        return fabs(a - b) < scaled_tolerance;
+    }
+}
+

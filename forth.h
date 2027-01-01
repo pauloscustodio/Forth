@@ -41,6 +41,9 @@
 #define F_IMMEDIATE 1
 #define F_HIDDEN    2
 
+#define PRECISION       7
+#define MAX_PRECISION   15
+
 //-----------------------------------------------------------------------------
 // error codes
 //-----------------------------------------------------------------------------
@@ -213,6 +216,8 @@ typedef struct VM {
     int next_word_len;              // length of next word
 
     bool running;                   // set to FALSE to stop f_run() loop
+
+    int precision;                  // number of digits after decimal point for F. and F.
 } VM;
 
 //-----------------------------------------------------------------------------
@@ -334,6 +339,7 @@ char* str_comma(const char* str, int len);
 int here(void);
 void set_here(int addr);
 void align(void);
+void falign(void);
 void allot(int size);
 int unused(void);
 
@@ -375,7 +381,9 @@ void print_number_space(dint n);
 void print_unsigned_number_space(udint n);
 void print_number_width(dint n, int width);
 void print_unsigned_number_width(udint n, int width);
-void print_string(const char* str, int len);
+void print_number_fixed(double n);
+void print_number_engineering(double n);
+void print_number_scientific(double n);
 
 //-----------------------------------------------------------------------------
 // Input buffers

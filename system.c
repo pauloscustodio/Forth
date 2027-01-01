@@ -6,6 +6,8 @@
 
 #include "system.h"
 #include "utils.h"
+#include <float.h>
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <time.h>
@@ -18,7 +20,6 @@
 #include <fcntl.h>
 #include <sys/select.h>
 #include <termios.h>
-#include <time.h>
 #include <unistd.h>
 #endif
 

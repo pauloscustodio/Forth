@@ -12,6 +12,7 @@
 #include "utstring.h"
 #include <float.h>
 #include <limits.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -116,21 +117,21 @@ void float_stack_push(FloatStack* stack, double elem) {
 
 double float_stack_pop(FloatStack* stack) {
     if (stack->size <= 0) {
-        die("Stack underflow");
+        die("floating point stack underflow");
     }
     return stack->data[--stack->size];
 }
 
 double float_stack_peek(FloatStack* stack, int depth) {
     if (depth < 0 || depth >= stack->size) {
-        die("Stack underflow");
+        die("floating point stack underflow");
     }
     return stack->data[stack->size - depth - 1];
 }
 
 void float_stack_roll(FloatStack* stack, int depth) {
     if (depth < 0 || depth >= stack->size) {
-        die("Stack underflow");
+        die("floating point stack underflow");
     }
     if (depth == 0) {
         ; // ignore
@@ -432,6 +433,14 @@ void align(void) {
     }
 }
 
+void falign(void)
+{
+    vm.mem_bot = ALIGN(vm.mem_bot, FCELL_SZ);
+    if (vm.mem_bot > vm.mem_top) {
+        die("Memory overflow");
+    }
+}
+
 void allot(int size) {
     int mem_bot = vm.mem_bot + size;
     if (mem_bot < 0 || mem_bot > vm.mem_top) {
@@ -643,6 +652,97 @@ void print_unsigned_number_width(udint n, int width) {
         print_char(BL);
     }
     print_string(str, len);
+}
+
+static void number_to_fixed(UT_string* digits, double n, int precision, bool remove_period) {
+    utstring_clear(digits);
+    utstring_printf(digits, "%.*f", precision - 1, n);
+
+    // Trim trailing zeros and decimal point
+    while (utstring_len(digits) > 0 &&
+        utstring_body(digits)[utstring_len(digits) - 1] == '0') {
+        utstring_body(digits)[utstring_len(digits) - 1] = '\0';
+        utstring_len(digits)--;
+    }
+    if (remove_period && 
+        utstring_len(digits) > 0 &&
+        utstring_body(digits)[utstring_len(digits) - 1] == '.') {
+        utstring_body(digits)[utstring_len(digits) - 1] = '\0';
+        utstring_len(digits)--;
+    }
+}
+
+void print_number_fixed(double n)
+{
+    if (fabs(n) < DBL_EPSILON) {
+        printf("0. ");
+    }
+    else {
+        UT_string* digits;
+        utstring_new(digits);
+        number_to_fixed(digits, n, vm.precision, false);
+        printf("%s ", utstring_body(digits));
+        utstring_free(digits);
+    }
+}
+
+void print_number_engineering(double n)
+{
+    if (n == 0.0) {
+        printf("0. ");
+    }
+    else if (!isfinite(n)) {
+        printf("%g ", n);
+    }
+    else {
+        char scientific[64];
+        snprintf(scientific, sizeof(scientific), "%.16e", n);
+        char* exponent_pos = strchr(scientific, 'e');
+        xassert(exponent_pos != NULL);
+        int exponent = atoi(exponent_pos + 1);
+        *exponent_pos = '\0';
+        int eng_exponent = exponent >= 0
+            ? exponent - (exponent % 3)
+            : exponent - ((exponent % 3 + 3) % 3);
+        double significand = strtod(scientific, NULL) * pow(10.0, exponent - eng_exponent);
+
+        UT_string* digits;
+        utstring_new(digits);
+        number_to_fixed(digits, significand, vm.precision, true);
+        if (strcmp(utstring_body(digits), "1000") == 0 ||
+            strcmp(utstring_body(digits), "-1000") == 0) {
+            eng_exponent += 3;
+            number_to_fixed(digits, significand / 1000.0, vm.precision, true);
+        }
+
+        utstring_printf(digits, "E%d ", eng_exponent);
+        printf("%s", utstring_body(digits));
+        utstring_free(digits);
+    }
+}
+
+void print_number_scientific(double n)
+{
+    char digits[64];
+    snprintf(digits, sizeof(digits), "%.*E", vm.precision - 1, n);
+    char* exponent_pos = strchr(digits, 'E');
+    if (exponent_pos == NULL) {
+        printf("%s ", digits);
+        return;
+    }
+
+    int exponent = atoi(exponent_pos + 1);
+    *exponent_pos = '\0';
+    char* end = exponent_pos;
+    if (strchr(digits, '.') != NULL) {
+        while (end > digits && end[-1] == '0') {
+            *--end = '\0';
+        }
+        if (end > digits && end[-1] == '.') {
+            *--end = '\0';
+        }
+    }
+    printf("%sE%+d ", digits, exponent);
 }
 
 //-----------------------------------------------------------------------------
@@ -2757,7 +2857,7 @@ void fTO(Word* word) {
         if (vm.user->state == STATE_COMPILE) {
             comma(xtXLITERAL);
             comma(found_word->param);
-            comma(xtFSTORE);
+            comma(xtF_STORE);
         }
         else {
             fstore(found_word->param, F_POP());
@@ -4339,6 +4439,476 @@ void fFS_EXECUTABLE(Word* word) {
     PUSH(FS_EXECUTABLE);
 }
 
+void fTO_FLOAT(Word* word) {
+    (void)word;
+    f_to_float();
+}
+
+void fD_TO_F(Word* word) {
+    (void)word;
+    dint d = DPOP();
+    double f = (double)d;
+    F_PUSH(f);
+}
+
+void fF_TO_D(Word* word) {
+    (void)word;
+    double f = F_POP();
+    dint d = (dint)f;
+    DPUSH(d);
+}
+
+void fF_STORE(Word* word) {
+    (void)word;
+    int a = POP();
+    fstore(a, F_POP());
+}
+
+void fF_FETCH(Word* word) {
+    (void)word;
+    int a = POP();
+    F_PUSH(ffetch(a));
+}
+
+void fDF_STORE(Word* word) {
+    (void)word;
+    int a = POP();
+    fstore(a, F_POP());
+}
+
+void fDF_FETCH(Word* word) {
+    (void)word;
+    int a = POP();
+    F_PUSH(ffetch(a));
+}
+
+void fSF_STORE(Word* word) {
+    (void)word;
+    int a = POP();
+    fstore(a, F_POP());
+}
+
+void fSF_FETCH(Word* word) {
+    (void)word;
+    int a = POP();
+    F_PUSH(ffetch(a));
+}
+
+void fF_PLUS(Word* word) {
+    (void)word;
+    F_PUSH(F_POP() + F_POP());
+}
+
+void fF_MULT(Word* word) {
+    (void)word;
+    F_PUSH(F_POP() * F_POP());
+}
+
+void fF_MINUS(Word* word) {
+    (void)word;
+    double b = F_POP();
+    F_PUSH(F_POP() - b);
+}
+
+void fF_DIV(Word* word) {
+    (void)word;
+    double b = F_POP();
+    F_PUSH(F_POP() / b);
+}
+
+void fF_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() == F_POP()));
+}
+
+void fF_DIFFERENT(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() != F_POP()));
+}
+
+void fF_LESS(Word* word) {
+    (void)word;
+    double b = F_POP();
+    PUSH(F_BOOL(F_POP() < b));
+}
+
+void fF_GREATER(Word* word) {
+    (void)word;
+    double b = F_POP();
+    PUSH(F_BOOL(F_POP() > b));
+}
+
+void fF_LESS_EQUAL(Word* word) {
+    (void)word;
+    double b = F_POP();
+    PUSH(F_BOOL(F_POP() <= b));
+}
+
+void fF_GREATER_EQUAL(Word* word) {
+    (void)word;
+    double b = F_POP();
+    PUSH(F_BOOL(F_POP() >= b));
+}
+
+void fF_ZERO_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() == 0));
+}
+
+void fF_ZERO_DIFFERENT(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() != 0));
+}
+
+void fF_ZERO_LESS(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() < 0));
+}
+
+void fF_ZERO_GREATER(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() > 0));
+}
+
+void fF_ZERO_LESS_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() <= 0));
+}
+
+void fF_ZERO_GREATER_EQUAL(Word* word) {
+    (void)word;
+    PUSH(F_BOOL(F_POP() >= 0));
+}
+
+void fFALIGN(Word* word) {
+    (void)word;
+    falign();
+}
+
+void fFALIGNED(Word* word) {
+    (void)word;
+    PUSH(ALIGN(POP(), FCELL_SZ));
+}
+
+void fDFALIGN(Word* word) {
+    (void)word;
+    falign();
+}
+
+void fDFALIGNED(Word* word) {
+    (void)word;
+    PUSH(ALIGN(POP(), FCELL_SZ));
+}
+
+void fSFALIGN(Word* word) {
+    (void)word;
+    falign();
+}
+
+void fSFALIGNED(Word* word) {
+    (void)word;
+    PUSH(ALIGN(POP(), FCELL_SZ));
+}
+
+void fFDROP(Word* word) {
+    (void)word;
+    F_POP();
+}
+
+void fFSWAP(Word* word) {
+    (void)word;
+    double a = F_POP();
+    double b = F_POP();
+    F_PUSH(a);
+    F_PUSH(b);
+}
+
+void fFDUP(Word* word) {
+    (void)word;
+    F_PUSH(F_PEEK(0));
+}
+
+void fFOVER(Word* word) {
+    (void)word;
+    F_PUSH(F_PEEK(1));
+}
+
+void fFROT(Word* word) {
+    (void)word;
+    double c = F_POP();
+    double b = F_POP();
+    double a = F_POP();
+    F_PUSH(b);
+    F_PUSH(c);
+    F_PUSH(a);
+}
+
+void fMINUS_FROT(Word* word) {
+    (void)word;
+    double c = F_POP();
+    double b = F_POP();
+    double a = F_POP();
+    F_PUSH(c);
+    F_PUSH(a);
+    F_PUSH(b);
+}
+
+void fFDEPTH(Word* word) {
+    (void)word;
+    PUSH(F_DEPTH());
+}
+
+void fFLOAT_PLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + FCELL_SZ);
+}
+
+void fFLOATS(Word* word) {
+    (void)word;
+    PUSH(POP() * FCELL_SZ);
+}
+
+void fDFLOAT_PLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + FCELL_SZ);
+}
+
+void fDFLOATS(Word* word) {
+    (void)word;
+    PUSH(POP() * FCELL_SZ);
+}
+
+void fSFLOAT_PLUS(Word* word) {
+    (void)word;
+    PUSH(POP() + FCELL_SZ);
+}
+
+void fSFLOATS(Word* word) {
+    (void)word;
+    PUSH(POP() * FCELL_SZ);
+}
+
+void fFLOOR(Word* word) {
+    (void)word;
+    F_PUSH(floor(F_POP()));
+}
+
+void fFMAX(Word* word) {
+    (void)word;
+    double b = F_POP();
+    double a = F_POP();
+    F_PUSH(a>b ? a : b);
+}
+
+void fFMIN(Word* word) {
+    (void)word;
+    double b = F_POP();
+    double a = F_POP();
+    F_PUSH(a<b ? a : b);
+}
+
+void fFNEGATE(Word* word) {
+    (void)word;
+    F_PUSH(-F_POP());
+}
+
+void fFROUND(Word* word) {
+    (void)word;
+    F_PUSH(round(F_POP()));
+}
+
+void fFABS(Word* word) {
+    (void)word;
+    F_PUSH(fabs(F_POP()));
+}
+
+void fREPRESENT(Word* word) {
+    (void)word;
+    int len = POP();
+    char* buf = (char*)mem_ptr(POP());
+    double x = F_POP();
+
+    UT_string* digits;
+    utstring_new(digits);
+    int significant_digits = len;
+    int exponent = 0;
+    bool is_negative = false;
+
+    f_represent(x, significant_digits, digits, &exponent, &is_negative);
+    xassert(utstring_len(digits) <= (size_t)len);
+    memcpy(buf, utstring_body(digits), utstring_len(digits));
+    memset(buf + utstring_len(digits), BL, len - utstring_len(digits));
+    PUSH(exponent);
+    PUSH(is_negative ? F_TRUE : F_FALSE);
+    PUSH(F_TRUE);
+
+    utstring_free(digits);
+}
+
+void fF_STAR_STAR(Word* word) {
+    (void)word;
+    double e = F_POP();
+    F_PUSH(pow(F_POP(), e));
+}
+
+void fF_DOT(Word* word) {
+    (void)word;
+    print_number_fixed(F_POP());
+}
+
+void fF_E_DOT(Word* word) {
+    (void)word;
+    print_number_engineering(F_POP());
+}
+
+void fF_S_DOT(Word* word) {
+    (void)word;
+    print_number_scientific(F_POP());
+}
+
+void fS_TO_F(Word* word) {
+    (void)word;
+    F_PUSH((double)POP());
+}
+
+void fF_TO_S(Word* word) {
+    (void)word;
+    PUSH((int)F_POP());
+}
+
+void fFSIN(Word* word) {
+    (void)word;
+    F_PUSH(sin(F_POP()));
+}
+
+void fFCOS(Word* word) {
+    (void)word;
+    F_PUSH(cos(F_POP()));
+}
+
+void fFTAN(Word* word) {
+    (void)word;
+    F_PUSH(tan(F_POP()));
+}
+
+void fFSINH(Word* word) {
+    (void)word;
+    F_PUSH(sinh(F_POP()));
+}
+
+void fFCOSH(Word* word) {
+    (void)word;
+    F_PUSH(cosh(F_POP()));
+}
+
+void fFTANH(Word* word) {
+    (void)word;
+    F_PUSH(tanh(F_POP()));
+}
+
+void fFASIN(Word* word) {
+    (void)word;
+    F_PUSH(asin(F_POP()));
+}
+
+void fFACOS(Word* word) {
+    (void)word;
+    F_PUSH(acos(F_POP()));
+}
+
+void fFATAN(Word* word) {
+    (void)word;
+    F_PUSH(atan(F_POP()));
+}
+
+void fFASINH(Word* word) {
+    (void)word;
+    F_PUSH(asinh(F_POP()));
+}
+
+void fFACOSH(Word* word) {
+    (void)word;
+    F_PUSH(acosh(F_POP()));
+}
+
+void fFATANH(Word* word) {
+    (void)word;
+    F_PUSH(atanh(F_POP()));
+}
+
+void fFATAN2(Word* word) {
+    (void)word;
+    double b = F_POP();
+    F_PUSH(atan2(F_POP(), b));
+}
+
+void fFSINCOS(Word* word) {
+    (void)word;
+    double a = F_POP();
+    F_PUSH(sin(a));
+    F_PUSH(cos(a));
+}
+
+void fFLOG(Word* word) {
+    (void)word;
+    F_PUSH(log10(F_POP()));
+}
+
+void fFALOG(Word* word) {
+    (void)word;
+    F_PUSH(pow(10.0, F_POP()));
+}
+
+void fFEXP(Word* word) {
+    (void)word;
+    F_PUSH(exp(F_POP()));
+}
+
+void fFLN(Word* word) {
+    (void)word;
+    F_PUSH(log(F_POP()));
+}
+
+void fFEXPM1(Word* word) {
+    (void)word;
+    F_PUSH(expm1(F_POP()));
+}
+
+void fFLNP1(Word* word) {
+    (void)word;
+    F_PUSH(log1p(F_POP()));
+}
+
+void fFSQRT(Word* word) {
+    (void)word;
+    F_PUSH(sqrt(F_POP()));
+}
+
+void fFTRUNC(Word* word) {
+    (void)word;
+    F_PUSH(trunc(F_POP()));
+}
+
+void fF_TILDE(Word* word) {
+    (void)word;
+    double tolerance = F_POP();
+    double b = F_POP();
+    double a = F_POP();
+    PUSH(F_BOOL(f_f_tilde(a, b, tolerance)));
+}
+
+void fPRECISION(Word* word) {
+    (void)word;
+    PUSH(vm.precision);
+}
+
+void fSET_PRECISION(Word* word) {
+    (void)word;
+    uint p = POP();
+    if (p < 1) p = 1;
+    if (p > MAX_PRECISION) p = MAX_PRECISION;
+    vm.precision = p;
+}
 
 
 
@@ -4414,11 +4984,6 @@ void fS_QUOTE(Word* word) {
         PUSH(mem_addr(add_transient_string(str, len)));
         PUSH(len);
     }
-}
-
-void fTO_FLOAT(Word* word) {
-    (void)word;
-    f_to_float();
 }
 
 void fDOT_QUOTE(Word* word) {
@@ -4821,6 +5386,7 @@ int main(int argc, char* argv[]) {
     // define user variables
     vm.user = (User*)alloc_bot(sizeof(User), DCELL_SZ);
     vm.user->base = 10;
+    vm.precision = PRECISION;
 
     // init structures
     blocks_open(&vm.user->blocks);
