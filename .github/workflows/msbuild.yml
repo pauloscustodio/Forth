@@ -55,4 +55,6 @@ jobs:
     - name: Run tests
       run: |
         set HARNESS_ACTIVE=1 
+        perl t/input.t
+        perl t/parser.t
         perl -S prove --state=slow,save t\*.t
