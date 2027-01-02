@@ -17,7 +17,7 @@ END
 
 note "Test PARSE";
 path("$test.fs")->spew_raw("'!' PARSE\nTYPE .S");
-capture_ok("forth $test.fs", "( )" );
+capture_ok( "forth $test.fs", "( )" );
 forth_ok( "'!' PARSE ! TYPE .S",                                 "( )" );
 forth_ok( "'!' PARSE abc! TYPE '!' EMIT '!' PARSE def! TYPE .S", "abc!def( )" );
 

@@ -149,9 +149,9 @@ bool f_within(uint x, uint lo, uint hi) {
     return (x - lo) < (hi - lo);
 }
 
-void f_represent(double x, int significant_digits, 
-    UT_string* digits, int* exponent, bool* is_negative
-){
+void f_represent(double x, int significant_digits,
+                 UT_string* digits, int* exponent, bool* is_negative
+                ) {
     *exponent = 0;
 
     // handle sign

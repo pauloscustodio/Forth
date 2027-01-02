@@ -41,6 +41,9 @@
     <ClCompile Include="..\..\files.c">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\locals.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\forth.h">
@@ -68,6 +71,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="..\..\types.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\locals.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>

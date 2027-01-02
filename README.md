@@ -97,11 +97,9 @@ FLOATING EXT:
     SFFIELD: SFLOAT+ SFLOATS
 
 LOCAL:
-  Missing:
     (LOCAL)
 
 LOCAL EXT:
-  Missing:
     LOCALS| {:
 
 MEMORY:
@@ -153,7 +151,7 @@ NOT STANDARD:
     D0<> D0> D0>= D<= D<> D> D>= DPL DU<= DU> DU>= EXPECT F0<= F0<> F0>
     F0>= F<= F<> F= F> F>= FS-DIRECTORY FS-EXECUTABLE FS-EXISTS FS-READABLE
     FS-REGULAR FS-SYMLINK FS-WRITABLE LATEST NUMBER NUMBER? PARSE-WORD
-    QUERY RDROP SPAN TIB TRACE U<= U>=
+    QUERY RDROP SPAN TIB TRACE U<= U>= {
 ```
 
 # Documentation of not standard words
@@ -467,3 +465,14 @@ set by the program, or by the forth interpreter being called with the -t option,
 before each word execution the name of the word is output, and after execution
 the contents of the stack is output.
 
+## {
+( "a b c | d e f -- x y z }" )
+
+Same as {:, define local variables a b c from stack, define local variables 
+d e f as zero.
+
+#
+
+Copyright (c) Paulo Custodio, 2020-2026
+
+License: [GPL3](https://www.gnu.org/licenses/gpl-3.0.html) 

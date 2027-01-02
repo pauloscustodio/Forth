@@ -433,8 +433,7 @@ void align(void) {
     }
 }
 
-void falign(void)
-{
+void falign(void) {
     vm.mem_bot = ALIGN(vm.mem_bot, FCELL_SZ);
     if (vm.mem_bot > vm.mem_top) {
         die("Memory overflow");
@@ -654,26 +653,26 @@ void print_unsigned_number_width(udint n, int width) {
     print_string(str, len);
 }
 
-static void number_to_fixed(UT_string* digits, double n, int precision, bool remove_period) {
+static void number_to_fixed(UT_string* digits, double n, int precision,
+                            bool remove_period) {
     utstring_clear(digits);
     utstring_printf(digits, "%.*f", precision - 1, n);
 
     // Trim trailing zeros and decimal point
     while (utstring_len(digits) > 0 &&
-        utstring_body(digits)[utstring_len(digits) - 1] == '0') {
+            utstring_body(digits)[utstring_len(digits) - 1] == '0') {
         utstring_body(digits)[utstring_len(digits) - 1] = '\0';
         utstring_len(digits)--;
     }
-    if (remove_period && 
-        utstring_len(digits) > 0 &&
-        utstring_body(digits)[utstring_len(digits) - 1] == '.') {
+    if (remove_period &&
+            utstring_len(digits) > 0 &&
+            utstring_body(digits)[utstring_len(digits) - 1] == '.') {
         utstring_body(digits)[utstring_len(digits) - 1] = '\0';
         utstring_len(digits)--;
     }
 }
 
-void print_number_fixed(double n)
-{
+void print_number_fixed(double n) {
     if (fabs(n) < DBL_EPSILON) {
         printf("0. ");
     }
@@ -686,8 +685,7 @@ void print_number_fixed(double n)
     }
 }
 
-void print_number_engineering(double n)
-{
+void print_number_engineering(double n) {
     if (n == 0.0) {
         printf("0. ");
     }
@@ -702,15 +700,16 @@ void print_number_engineering(double n)
         int exponent = atoi(exponent_pos + 1);
         *exponent_pos = '\0';
         int eng_exponent = exponent >= 0
-            ? exponent - (exponent % 3)
-            : exponent - ((exponent % 3 + 3) % 3);
-        double significand = strtod(scientific, NULL) * pow(10.0, exponent - eng_exponent);
+                           ? exponent - (exponent % 3)
+                           : exponent - ((exponent % 3 + 3) % 3);
+        double significand = strtod(scientific, NULL) * pow(10.0,
+                             exponent - eng_exponent);
 
         UT_string* digits;
         utstring_new(digits);
         number_to_fixed(digits, significand, vm.precision, true);
         if (strcmp(utstring_body(digits), "1000") == 0 ||
-            strcmp(utstring_body(digits), "-1000") == 0) {
+                strcmp(utstring_body(digits), "-1000") == 0) {
             eng_exponent += 3;
             number_to_fixed(digits, significand / 1000.0, vm.precision, true);
         }
@@ -721,8 +720,7 @@ void print_number_engineering(double n)
     }
 }
 
-void print_number_scientific(double n)
-{
+void print_number_scientific(double n) {
     char digits[64];
     snprintf(digits, sizeof(digits), "%.*E", vm.precision - 1, n);
     char* exponent_pos = strchr(digits, 'E');
@@ -2538,6 +2536,24 @@ void fINTERPRET_NEXT(Word* word) {
     double fvalue = 0.0;
     bool is_double = false;
 
+    // search local variables
+    VarName* found_local = locals_find_name(&vm.locals.names, vm.next_word,
+                                            vm.next_word_len);
+    if (found_local != NULL) {
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(found_local->index);
+            comma(xtXGET_LOCAL);
+
+            vm.pending_xt = xtQUIT_NEXT;
+        }
+        else {
+            error(ErrorInterpretingACompileOnlyWord,
+                  "%.*s", vm.next_word_len, vm.next_word);
+        }
+        return;
+    }
+
     // search dictionary
     Word* found_word = find_word(vm.next_word, vm.next_word_len);
     if (found_word != NULL) {
@@ -2545,26 +2561,26 @@ void fINTERPRET_NEXT(Word* word) {
         if (vm.user->state == STATE_COMPILE && !found_word->immediate) {
             // compile
             comma(xt);
+
             vm.pending_xt = xtQUIT_NEXT;
-            return;
         }
         else {
             // create continuation to schedule execution
             vm.interpret_continuation[0] = xtQUIT_NEXT;
             vm.ip = vm.interpret_continuation;
+
             vm.pending_xt = xt;
-            return;
         }
+        return;
     }
-    // parse number
-    else if (parse_number(vm.next_word, vm.next_word_len, &is_double, &value)) {
+
+    // parse integer
+    if (parse_number(vm.next_word, vm.next_word_len, &is_double, &value)) {
         if (is_double) {
             // double number
             if (vm.user->state == STATE_COMPILE) {
-                comma(xtXLITERAL);
-                comma(value & 0xFFFFFFFF);
-                comma(xtXLITERAL);
-                comma(value >> 32);
+                comma(xtX2LITERAL);
+                dcomma(value);
             }
             else {
                 DPUSH(value);
@@ -2574,15 +2590,18 @@ void fINTERPRET_NEXT(Word* word) {
             // single number
             if (vm.user->state == STATE_COMPILE) {
                 comma(xtXLITERAL);
-                comma(value & 0xFFFFFFFF);
+                comma((int)value);
             }
             else {
                 PUSH((int)value);
             }
         }
+        vm.pending_xt = xtQUIT_NEXT;
+        return;
     }
+
     // parse float
-    else if (parse_float(vm.next_word, vm.next_word_len, true, &fvalue)) {
+    if (parse_float(vm.next_word, vm.next_word_len, true, &fvalue)) {
         if (vm.user->state == STATE_COMPILE) {
             comma(xtXFLOAT);
             f_comma(fvalue);
@@ -2590,12 +2609,11 @@ void fINTERPRET_NEXT(Word* word) {
         else {
             F_PUSH(fvalue);
         }
-    }
-    else {
-        die("Undefined word: %.*s", vm.next_word_len, vm.next_word);
+        vm.pending_xt = xtQUIT_NEXT;
+        return;
     }
 
-    vm.pending_xt = xtQUIT_NEXT;
+    die("Undefined word: %.*s", vm.next_word_len, vm.next_word);
     return;
 }
 
@@ -2618,7 +2636,7 @@ void fEXIT(Word* word) {
         vm.running = false;
     }
     else {
-        vm.ip = XT_POP();
+        f_leave_func();  // leave the current stack frame and return to caller
     }
 }
 
@@ -2633,7 +2651,7 @@ void fCOLON(Word* word) {
         die("Compiler nesting");
     }
 
-    // TODO: clear locals
+    locals_clear(&vm.locals);   // clear locals
 
     // enter colon to stack
     ControlStackElem elem;
@@ -2687,8 +2705,7 @@ void fSEMICOLON(Word* word) {
 
 void fDOCOL(Word* word) {
     (void)word;
-    XT_PUSH(vm.ip);
-    vm.ip = (int*)mem_ptr(word->param);
+    f_enter_func(word->param);  // enter a stack frame, jump to the DOES> code
 }
 
 void fL_BRACKET(Word* word) {
@@ -2822,6 +2839,19 @@ void fTO(Word* word) {
         die("Missing word name");
     }
 
+    VarName* var = locals_find_name(&vm.locals.names, name, len);
+    if (var != NULL) { // local found
+        if (vm.user->state == STATE_COMPILE) {
+            comma(xtXLITERAL);
+            comma(var->index);
+            comma(xtXSET_LOCAL);
+        }
+        else {
+            error(ErrorInterpretingACompileOnlyWord, "%.*s", len, name);
+        }
+        return;
+    }
+
     Word* found_word = find_word(name, len);
     if (!found_word) {
         die("Undefined word: %.*s", len, name);
@@ -2875,13 +2905,24 @@ void fLITERAL(Word* word) {
     comma(value);
 }
 
+void fXLITERAL(Word* word) {
+    (void)word;
+    int value = *vm.ip++;
+    PUSH(value);
+}
+
 void f2LITERAL(Word* word) {
     (void)word;
     dint value = DPOP();
-    comma(xtXLITERAL);
-    comma(value & 0xFFFFFFFF);
-    comma(xtXLITERAL);
-    comma(value >> 32);
+    comma(xtX2LITERAL);
+    dcomma(value);
+}
+
+void fX2LITERAL(Word* word) {
+    (void)word;
+    dint value = *(dint*)vm.ip;
+    vm.ip = (int*)((char*)vm.ip + DCELL_SZ);
+    DPUSH(value);
 }
 
 void fFLITERAL(Word* word) {
@@ -2891,17 +2932,11 @@ void fFLITERAL(Word* word) {
     f_comma(value);
 }
 
-void fXLITERAL(Word* word) {
-    (void)word;
-    int value = *vm.ip++;
-    PUSH(value);
-}
-
 void fXFLOAT(Word* word) {
     (void)word;
     double value;
     memcpy(&value, vm.ip, sizeof(double));
-    vm.ip = (int*)((char*)vm.ip + sizeof(double));
+    vm.ip = (int*)((char*)vm.ip + FCELL_SZ);
     F_PUSH(value);
 }
 
@@ -2914,7 +2949,7 @@ x .
 // called while VAR is being compiled
 void fDOES(Word* word) {
     (void)word;
-    // TODO: clear locals
+    locals_clear(&vm.locals);               // clear locals for DOES>
     comma(xtXDOES_DEFINE);                  // set this word as having DOES>
     // run code starts here: @ EXIT
 }
@@ -2933,8 +2968,8 @@ void fXDOES_DEFINE(Word* word) {
 void fXDOES_RUN(Word* word) {
     (void)word;
     PUSH(word->param);                      // PUSH parameter field address
-    XT_PUSH(vm.ip);                         // enter a stack frame
-    vm.ip = (int*)mem_ptr(word->does);      // jump to the DOES> code
+    f_enter_func(
+        word->does);               // enter a stack frame, jump to the DOES> code
 }
 
 void fPOSTPONE(Word* word) {
@@ -3509,6 +3544,7 @@ void fQUIT(Word* word) {
     control_stack_clear(&vm.control_stack);
     interpret_stack_clear(&vm.interpret_stack);
     except_stack_clear(&vm.except_stack);
+    locals_clear(&vm.locals);
 
     // clear input buffers
     clear_input();
@@ -3803,7 +3839,7 @@ void fXCATCH_DONE(Word* word) {
     (void)word;
     ES_POP();           // remove catch frame
     PUSH(ErrorNone);    // signal no-error
-    vm.ip = XT_POP();   // return to caller just after CATCH
+    f_leave_func();     // leave the current stack frame and return to caller just after CATCH
 }
 
 void fABORT(Word* word) {
@@ -4697,14 +4733,14 @@ void fFMAX(Word* word) {
     (void)word;
     double b = F_POP();
     double a = F_POP();
-    F_PUSH(a>b ? a : b);
+    F_PUSH(a > b ? a : b);
 }
 
 void fFMIN(Word* word) {
     (void)word;
     double b = F_POP();
     double a = F_POP();
-    F_PUSH(a<b ? a : b);
+    F_PUSH(a < b ? a : b);
 }
 
 void fFNEGATE(Word* word) {
@@ -4905,12 +4941,76 @@ void fPRECISION(Word* word) {
 void fSET_PRECISION(Word* word) {
     (void)word;
     uint p = POP();
-    if (p < 1) p = 1;
-    if (p > MAX_PRECISION) p = MAX_PRECISION;
+    if (p < 1) {
+        p = 1;
+    }
+    if (p > MAX_PRECISION) {
+        p = MAX_PRECISION;
+    }
     vm.precision = p;
 }
 
+void fPAREN_LOCAL(Word* word) {
+    (void)word;
+    int len = POP();
+    const char* name = (char*)mem_ptr(POP());
+    f_locals_add_name(&vm.locals, name, len, VT_INT, vm.locals.index++);
+}
 
+void fLOCALS_BAR(Word* word) {
+    (void)word;
+    while (true) {
+        int len;
+        const char* name = parse_word(BL, &len);
+        if (len == 0 || (len == 1 && name[0] == '|')) {
+            break;  // end of locals
+        }
+        f_locals_add_name(&vm.locals, name, len, VT_INT, vm.locals.index++);
+    }
+}
+
+void fLOCALS_BRACKET_COLON(Word* word) {
+    (void)word;
+    f_locals_parse(&vm.locals);
+}
+
+void fLOCALS_BRACKET(Word* word) {
+    (void)word;
+    f_locals_parse(&vm.locals);
+}
+
+void fXGET_LOCAL(Word* word) {
+    (void)word;
+    int index = POP();
+    f_locals_get(&vm.locals, index);
+}
+
+void fXSET_LOCAL(Word* word) {
+    (void)word;
+    int index = POP();
+    f_locals_set(&vm.locals, index);
+}
+
+void fXW_TO_LOCAL(Word* word) {
+    (void)word;
+    int value = POP();
+    VarValue* vv = varvalue_add(&vm.locals, VT_INT);
+    vv->value.n = value;
+}
+
+void fXD_TO_LOCAL(Word* word) {
+    (void)word;
+    dint value = DPOP();
+    VarValue* vv = varvalue_add(&vm.locals, VT_DINT);
+    vv->value.d = value;
+}
+
+void fXF_TO_LOCAL(Word* word) {
+    (void)word;
+    double value = F_POP();
+    VarValue* vv = varvalue_add(&vm.locals, VT_FLOAT);
+    vv->value.f = value;
+}
 
 //-----------------------------------------------------------------------------
 
@@ -5283,6 +5383,8 @@ void f_throw(int ec) {
     vm.xt_stack.size = elem.xt_stack_depth;
     vm.control_stack.size = elem.control_stack_depth;
     vm.interpret_stack.size = elem.interpret_stack_depth;
+    vm.locals.size = elem.locals_depth;
+    vm.locals.frame = elem.locals_frame;
 
     // restore input buffers
     while (vm.user->input_depth > elem.input_depth) {
@@ -5302,6 +5404,8 @@ void f_catch(int xt) {
     elem.xt_stack_depth = vm.xt_stack.size;
     elem.control_stack_depth = vm.control_stack.size;
     elem.interpret_stack_depth = vm.interpret_stack.size;
+    elem.locals_depth = vm.locals.size;
+    elem.locals_frame = vm.locals.frame;
     elem.input_depth = vm.user->input_depth;
     ES_PUSH(elem);
 
@@ -5329,6 +5433,7 @@ void f_abort(int ec, const char* fmt, ...) {
     control_stack_clear(&vm.control_stack);
     interpret_stack_clear(&vm.interpret_stack);
     except_stack_clear(&vm.except_stack);
+    locals_clear(&vm.locals);
 
     f_throw(ec);
 }
@@ -5369,6 +5474,17 @@ void f_run(void) {
     }
 }
 
+void f_enter_func(int called_ip) {
+    XT_PUSH(vm.ip);                  // return address
+    vm.ip = (int*)mem_ptr(called_ip);
+    locals_enter_frame(&vm.locals);
+}
+
+void f_leave_func(void) {
+    vm.ip = XT_POP();                // recover return address
+    locals_leave_frame(&vm.locals);
+}
+
 //-----------------------------------------------------------------------------
 // main
 //-----------------------------------------------------------------------------
@@ -5376,6 +5492,7 @@ int main(int argc, char* argv[]) {
     init_console_input();
     init_console_output();
     files_init(&vm.files, &vm.included_files);
+    locals_init(&vm.locals);
 
     // init VM
     vm.mem = xcalloc(MEM_SZ, 1);
@@ -5427,6 +5544,7 @@ int main(int argc, char* argv[]) {
     // terminate
     blocks_close(&vm.user->blocks);
     files_cleanup(&vm.files, &vm.included_files);
+    locals_cleanup(&vm.locals);
 
     // free memory
     xfree(vm.mem);

@@ -46,7 +46,7 @@ note "Test EXPECT";
 note "Test SPAN";
 path("$test.txt")->spew_raw("hello\n");
 capture_ok(
-    'forth -e "PAD 255 EXPECT SPAN @ . .S PAD SPAN @ TYPE" <'."$test.txt",
+    'forth -e "PAD 255 EXPECT SPAN @ . .S PAD SPAN @ TYPE" <' . "$test.txt",
     "5 ( )hello" );
 
 note "Test SOURCE-ID";

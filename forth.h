@@ -8,6 +8,7 @@
 
 #include "block.h"
 #include "files.h"
+#include "locals.h"
 #include "types.h"
 #include "utstring.h"
 #include <stdbool.h>
@@ -123,8 +124,9 @@ typedef struct ExceptStackElem {
     int xt_stack_depth;             // xt stack depth at the time of catch
     int control_stack_depth;        // control stack depth at the time of catch
     int interpret_stack_depth;      // interpret stack depth at the time of catch
+    int locals_depth;               // locals stack depth at the time of catch
+    int locals_frame;               // locals frame at the time of catch
     int input_depth;                // input depth at the time of catch
-    // TODO: add local variables stack depth if implemented
 } ExceptStackElem;
 
 typedef struct ExceptStack {
@@ -184,13 +186,14 @@ struct Word {
 
 typedef struct VM {
     // stacks
-    IntStack data_stack;
-    FloatStack float_stack;
-    IntStack return_stack;
-    PtrStack xt_stack;
-    ControlStack control_stack;
-    InterpretStack interpret_stack;
-    ExceptStack except_stack;
+    IntStack data_stack;            // stack of integers
+    FloatStack float_stack;         // stack of floating point numbers
+    IntStack return_stack;          // stack of return addresses (>R and R>)
+    PtrStack xt_stack;              // stack of execution tokens (xt)
+    ControlStack control_stack;     // stack of control structures
+    InterpretStack interpret_stack; // stack of interpret frames
+    ExceptStack except_stack;       // exception stack for CATCH and THROW
+    Locals locals;                  // local variables stack
 
     // user variables
     User* user;
@@ -437,6 +440,8 @@ void f_abort(int ec, const char* fmt, ...);
 // main Forth interpreter loop
 //-----------------------------------------------------------------------------
 void f_run(void);
+void f_enter_func(int called_ip);
+void f_leave_func(void);
 
 //-----------------------------------------------------------------------------
 // declare xtWORDS and their functions

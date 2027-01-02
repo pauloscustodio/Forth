@@ -206,16 +206,16 @@ forth_ok( "HERE FALIGN HERE SWAP - .S",      "( 0 )" );
 forth_ok( "1 C, HERE FALIGN HERE SWAP - .S", "( 7 )" );
 
 note "Test FALIGNED";
-forth_ok( "0 FALIGNED .S", "( 0 )" );
-forth_ok( "1 FALIGNED .S", "( 8 )" );
-forth_ok( "2 FALIGNED .S", "( 8 )" );
-forth_ok( "3 FALIGNED .S", "( 8 )" );
-forth_ok( "4 FALIGNED .S", "( 8 )" );
-forth_ok( "5 FALIGNED .S", "( 8 )" );
-forth_ok( "6 FALIGNED .S", "( 8 )" );
-forth_ok( "7 FALIGNED .S", "( 8 )" );
-forth_ok( "8 FALIGNED .S", "( 8 )" );
-forth_ok( "9 FALIGNED .S", "( 16 )" );
+forth_ok( "0 FALIGNED .S",  "( 0 )" );
+forth_ok( "1 FALIGNED .S",  "( 8 )" );
+forth_ok( "2 FALIGNED .S",  "( 8 )" );
+forth_ok( "3 FALIGNED .S",  "( 8 )" );
+forth_ok( "4 FALIGNED .S",  "( 8 )" );
+forth_ok( "5 FALIGNED .S",  "( 8 )" );
+forth_ok( "6 FALIGNED .S",  "( 8 )" );
+forth_ok( "7 FALIGNED .S",  "( 8 )" );
+forth_ok( "8 FALIGNED .S",  "( 8 )" );
+forth_ok( "9 FALIGNED .S",  "( 16 )" );
 forth_ok( "10 FALIGNED .S", "( 16 )" );
 forth_ok( "11 FALIGNED .S", "( 16 )" );
 forth_ok( "12 FALIGNED .S", "( 16 )" );
@@ -365,7 +365,7 @@ forth_ok( "100e 3e F/ PAD 5 REPRESENT PAD 5 TYPE .S",  "33333( 2 0 -1 )" );
 forth_ok( "0.02e 3e F/ PAD 5 REPRESENT PAD 5 TYPE .S", "66667( -2 0 -1 )" );
 forth_ok( "0.1e PAD 1 REPRESENT PAD 1 TYPE .S",        "1( 0 0 -1 )" );
 forth_ok( "9.999e PAD 3 REPRESENT PAD 3 TYPE .S",      "100( 2 0 -1 )" );
-forth_ok( "-0.09999e PAD 3 REPRESENT PAD 3 TYPE .S",  "100( 0 -1 -1 )" );
+forth_ok( "-0.09999e PAD 3 REPRESENT PAD 3 TYPE .S",   "100( 0 -1 -1 )" );
 
 note "Test F**";
 forth_ok( "2e 5e F** .FS",    "(F: 32 )" );
@@ -384,16 +384,17 @@ forth_ok( "1e FE.",           "1E0 " );            # 1 ? "1e0 "
 forth_ok( "123.456e FE.",     "123.456E0 " );      # 123.456 ? "123.456e0 "
 forth_ok( "0.00123e FE.",     "1.23E-3 " );        # 0.00123 ? "1.23e-3 "
 forth_ok( "1000000e FE.",     "1E6 " );            # 1,000,000 ? "1e6 "
-forth_ok( "-987654.321e FE.", "-987.654321E3 " );  # -987654.321 ? "-987.654321e3 "
+forth_ok( "-987654.321e FE.", "-987.654321E3 " )
+    ;    # -987654.321 ? "-987.654321e3 "
 forth_ok( "3.1415926535e FE.", "3.141593E0 " );    # p ? "3.141593e0 "
 forth_ok( "2.718281828e FE.",  "2.718282E0 " );    # e ? "2.718282e0 "
 forth_ok( "0.000000987e FE.",  "987E-9 " );        # 9.87e-7 ? "987e-9 "
 forth_ok( "-0.000456e FE.",    "-456E-6 " );       # -4.56e-4 ? "-456e-6 "
 is( path("$test.out")->slurp_raw, "-456E-6 ", "FE. emits a trailing space" );
-forth_ok( "1e-20 FE.", "10E-21 " );
-forth_ok( "1e-320 FE.", "9.999889E-321 " );
-forth_ok( "1e308 FE.", "100E306 " );
-forth_ok( "999.9999999e FE.", "1E3 " );
+forth_ok( "1e-20 FE.",         "10E-21 " );
+forth_ok( "1e-320 FE.",        "9.999889E-321 " );
+forth_ok( "1e308 FE.",         "100E306 " );
+forth_ok( "999.9999999e FE.",  "1E3 " );
 forth_ok( "-999.9999999e FE.", "-1E3 " );
 
 note "Test FS.";
@@ -408,7 +409,7 @@ forth_ok( "2.718281828e FS.",  "2.718282E+0 " );  # e ? "2.718282E0 "
 forth_ok( "0.000000987e FS.",  "9.87E-7 " );      # 9.87e-7 ? "9.87E-7 "
 forth_ok( "-0.000456e FS.",    "-4.56E-4 " );     # -4.56e-4 ? "-4.56E-4 "
 is( path("$test.out")->slurp_raw, "-4.56E-4 ", "FS. emits a trailing space" );
-forth_ok( "1e-20 FS.", "1E-20 " );
+forth_ok( "1e-20 FS.",      "1E-20 " );
 forth_ok( "9.9999999e FS.", "1E+1 " );
 
 note "Test S>F";
@@ -425,20 +426,20 @@ forth_ok( "0.5235987756e FSIN F.", "0.5" );         # sin(p/6) = 0.5
 forth_ok( "0.7853981634e FSIN F.", "0.707107" );    # sin(p/4) = v2/2
 forth_ok( "1.5707963268e FSIN F.", "1." );          # sin(p/2) = 1
 forth_ok( "3.1415926536e FSIN 0e 1e-10 F~ .S .FS", "( -1 ) (F: )" );
-forth_ok( "4.7123889804e FSIN F.", "-1." );         # sin(3p/2) = -1
+forth_ok( "4.7123889804e FSIN F.",                 "-1." );    # sin(3p/2) = -1
 
 note "Test FCOS";
-forth_ok( "0e FCOS F.",            "1." );          # cos(0) = 1
-forth_ok( "0.5235987756e FCOS F.", "0.866025" );    # cos(p/6) = v3/2
-forth_ok( "0.7853981634e FCOS F.", "0.707107" );    # cos(p/4) = v2/2
+forth_ok( "0e FCOS F.",            "1." );                     # cos(0) = 1
+forth_ok( "0.5235987756e FCOS F.", "0.866025" );               # cos(p/6) = v3/2
+forth_ok( "0.7853981634e FCOS F.", "0.707107" );               # cos(p/4) = v2/2
 forth_ok( "1.5707963268e FCOS 0e 1e-10 F~ .S .FS", "( -1 ) (F: )" );
-forth_ok( "3.1415926536e FCOS F.", "-1." );         # cos(p) = -1
+forth_ok( "3.1415926536e FCOS F.",                 "-1." );    # cos(p) = -1
 forth_ok( "4.7123889804e FCOS 0e 1e-10 F~ .S .FS", "( -1 ) (F: )" );
 
 note "Test FTAN";
-forth_ok( "0e FTAN F.",            "0." );          # tan(0) = 0
-forth_ok( "0.5235987756e FTAN F.", "0.57735" );     # tan(p/6) = 1/v3
-forth_ok( "0.7853981634e FTAN F.", "1." );          # tan(p/4) = 1
+forth_ok( "0e FTAN F.",            "0." );                     # tan(0) = 0
+forth_ok( "0.5235987756e FTAN F.", "0.57735" );                # tan(p/6) = 1/v3
+forth_ok( "0.7853981634e FTAN F.", "1." );                     # tan(p/4) = 1
 forth_ok( "3.1415926536e FTAN 0e 1e-10 F~ .S .FS", "( -1 ) (F: )" );
 
 note "Test FASIN";
@@ -509,12 +510,15 @@ forth_ok( "-1e 1e FATAN2 F.",  "-0.785398" );         # atan2(-1, 1) = -p/4
 note "Test FSINCOS";
 forth_ok( "0e FSINCOS .FS",            "(F: 0 1 )" );   # sin(0) = 0, cos(0) = 1
 forth_ok( "0.5235987756e FSINCOS .FS", "(F: 0.5 0.866025 )" )
-  ;                                                     # sin(p/6), cos(p/6)
+    ;                                                   # sin(p/6), cos(p/6)
 forth_ok( "0.7853981634e FSINCOS .FS", "(F: 0.707107 0.707107 )" )
-  ;                                                     # sin(p/4), cos(p/4)
-forth_ok( "1.5707963268e FSINCOS 0e 1e-10 F~ 1e 1e-10 F~ .S .FS", "( -1 -1 ) (F: )" );
-forth_ok( "3.1415926536e FSINCOS -1e 1e-10 F~ 0e 1e-10 F~ .S .FS", "( -1 -1 ) (F: )" );
-forth_ok( "4.7123889804e FSINCOS 0e 1e-10 F~ -1e 1e-10 F~ .S .FS", "( -1 -1 ) (F: )" );
+    ;                                                   # sin(p/4), cos(p/4)
+forth_ok( "1.5707963268e FSINCOS 0e 1e-10 F~ 1e 1e-10 F~ .S .FS",
+    "( -1 -1 ) (F: )" );
+forth_ok( "3.1415926536e FSINCOS -1e 1e-10 F~ 0e 1e-10 F~ .S .FS",
+    "( -1 -1 ) (F: )" );
+forth_ok( "4.7123889804e FSINCOS 0e 1e-10 F~ -1e 1e-10 F~ .S .FS",
+    "( -1 -1 ) (F: )" );
 
 note "Test FLOG";
 forth_ok( "1e FLOG F.",    "0." );                      # log10(1) = 0
@@ -562,7 +566,7 @@ forth_ok( "2e FLNP1 F.",         "1.098612" );    # ln(3) = 1.098612
 forth_ok( "-0.5e FLNP1 F.",      "-0.693147" );   # ln(0.5) = -0.693147
 forth_ok( "0.000001e FLNP1 F.",  "0.000001" );    # small x: ln(1 + x) = x
 forth_ok( "-0.000001e FLNP1 F.", "-0.000001" )
-  ;    # small negative x: ln(1 + x) = x
+    ;    # small negative x: ln(1 + x) = x
 
 note "Test FSQRT";
 forth_ok( "0e FSQRT .FS",     "(F: 0 )" );          # v0 = 0
@@ -595,8 +599,9 @@ forth_ok( "1e 1e 0e F~ .",            "-1" );    # exact match
 forth_ok( "1e 1.0000000001e 0e F~ .", "0" );     # not exactly equal
 
 # Negative tolerance: relative comparison
-forth_ok( "1.000001e 1.0e -0.00001e F~ .",   "-1" );# relative difference OK
-forth_ok( "1.000001e 1.0e -0.0000001e F~ .", "0" ); # relative difference too large
+forth_ok( "1.000001e 1.0e -0.00001e F~ .",   "-1" );    # relative difference OK
+forth_ok( "1.000001e 1.0e -0.0000001e F~ .", "0" )
+    ;    # relative difference too large
 forth_ok( "100e 99e -0.1e F~ .", "-1" );    # small relative tolerance OK
 forth_ok( "0e 1e -0.0001e F~ .", "0" );     # large relative difference
 
