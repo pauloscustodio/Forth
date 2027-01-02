@@ -473,6 +473,6 @@ d e f as zero.
 
 #
 
-Copyright (c) Paulo Custodio, 2020-2026
+Copyright (c) Paulo Custodio, 2020-2027
 
 License: [GPL3](https://www.gnu.org/licenses/gpl-3.0.html) 
